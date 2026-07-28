@@ -58,10 +58,7 @@ export function prepareDocumentForAgePolicy({
     if (
       !normalizedTrusted?.ok ||
       !isCompleteYoungArcadeDocument(normalizedTrusted.document) ||
-      !documentsMatch(
-        normalizedCandidate.document,
-        normalizedTrusted.document,
-      )
+      !documentsMatch(normalizedCandidate.document, normalizedTrusted.document)
     ) {
       return { ok: false, error: "Could not verify this game's age settings." };
     }
@@ -93,9 +90,23 @@ export function prepareDocumentForAgePolicy({
   }
   protectedArcade.difficulty = { ...YOUNG_ARCADE_DIFFICULTY };
   if (protectedArcade.hazards) {
+    const safeTypeWeights =
+      protectedArcade.hazards.types.length > 1
+        ? Object.fromEntries(
+            Object.entries(protectedArcade.hazards.tuning?.types ?? {}).flatMap(
+              ([hazardTypeId, tuning]) =>
+                tuning.spawnWeight === undefined
+                  ? []
+                  : [[hazardTypeId, { spawnWeight: tuning.spawnWeight }]],
+            ),
+          )
+        : {};
     protectedArcade.hazards.tuning = {
       maxConcurrent: 1,
       movementVariety: "straight-only",
+      ...(Object.keys(safeTypeWeights).length === 0
+        ? {}
+        : { types: safeTypeWeights }),
     };
   }
   for (const entity of protectedResult.document.scenes.flatMap(
@@ -125,14 +136,11 @@ export function filterDomainOperationsForAgePolicy(
   blocked: boolean;
   guidance?: string;
 } {
-  if (
-    ageBand !== "5-7" ||
-    !findArcadeSystem(authoritativeDocument)
-  ) {
+  if (ageBand !== "5-7" || !findArcadeSystem(authoritativeDocument)) {
     return { envelope, blocked: false };
   }
   const operations = envelope.operations.filter(
-    (operation) => !isYoungProtectedOperation(operation),
+    (operation) => !isYoungProtectedOperation(operation, authoritativeDocument),
   );
   const blocked = operations.length !== envelope.operations.length;
   return {
@@ -145,7 +153,10 @@ export function filterDomainOperationsForAgePolicy(
   };
 }
 
-function isYoungProtectedOperation(operation: DomainOperation): boolean {
+function isYoungProtectedOperation(
+  operation: DomainOperation,
+  authoritativeDocument: GameDocument,
+): boolean {
   switch (operation.type) {
     case "make-player-move-faster":
     case "set-arcade-difficulty":
@@ -162,6 +173,10 @@ function isYoungProtectedOperation(operation: DomainOperation): boolean {
     case "set-arcade-hazard-type-motion":
     case "set-arcade-spawn-rate":
       return true;
+    case "increase-arcade-hazard-type-abundance":
+      return (
+        findArcadeSystem(authoritativeDocument)?.hazards?.types.length === 1
+      );
     case "make-player-jump-higher":
     case "set-arcade-lives":
     case "set-arcade-timer":
@@ -200,10 +215,7 @@ function restoreProtectedYoungGeometry(
   if (candidateArcade.hazards && currentArcade.hazards) {
     if (
       !sameIds(candidateArcade.hazards.types, currentArcade.hazards.types) ||
-      !sameHazardPool(
-        candidateArcade.hazards.pool,
-        currentArcade.hazards.pool,
-      )
+      !sameHazardPool(candidateArcade.hazards.pool, currentArcade.hazards.pool)
     ) {
       return { ok: false, error: "Could not verify this game's age settings." };
     }
@@ -369,7 +381,7 @@ function isCompleteYoungArcadeDocument(document: GameDocument): boolean {
       tuning.movementVariety !== "straight-only" ||
       tuning.frequencyMultiplier !== undefined ||
       tuning.globalSpeedMultiplier !== undefined ||
-      tuning.types !== undefined
+      !hasOnlyYoungSafeHazardTypeTuning(arcade)
     ) {
       return false;
     }
@@ -396,6 +408,29 @@ function isCompleteYoungArcadeDocument(document: GameDocument): boolean {
     }
   }
   return true;
+}
+
+function hasOnlyYoungSafeHazardTypeTuning(
+  arcade: Extract<GameSystem, { id: "arcade-loop" }>,
+): boolean {
+  const hazards = arcade.hazards;
+  const typeTuning = hazards?.tuning?.types;
+  if (!hazards || typeTuning === undefined) {
+    return true;
+  }
+  if (hazards.types.length < 2 || Object.keys(typeTuning).length === 0) {
+    return false;
+  }
+  const configuredTypeIds = new Set(hazards.types.map((type) => type.id));
+  return Object.entries(typeTuning).every(
+    ([hazardTypeId, tuning]) =>
+      configuredTypeIds.has(hazardTypeId) &&
+      Number.isInteger(tuning.spawnWeight) &&
+      (tuning.spawnWeight ?? 0) >= 1 &&
+      (tuning.spawnWeight ?? 0) <= 5 &&
+      tuning.speedMultiplier === undefined &&
+      tuning.motionProfiles === undefined,
+  );
 }
 
 function usesHazardPool(mode: ArcadeLoopSystem["mode"]): boolean {

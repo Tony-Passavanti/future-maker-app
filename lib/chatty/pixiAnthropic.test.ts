@@ -63,6 +63,21 @@ const configureStarterHazardMotionSupport = (document: GameDocument) => {
   }
 };
 
+const addSecondStarterHazardType = (document: GameDocument) => {
+  const arcade = document.systems.find((system) => system.id === "arcade-loop");
+  if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  const secondType = {
+    ...structuredClone(arcade.hazards.types[0]!),
+    id: "snowball-type",
+    label: "Snowballs",
+  };
+  arcade.hazards.types.push(secondType);
+  arcade.hazards.pool[1]!.hazardTypeId = secondType.id;
+  return secondType;
+};
+
 describe("fakePixiChattyModelClient", () => {
   it("maps a jump-height request to a Pixi domain operation", async () => {
     const result = await fakePixiChattyModelClient({
@@ -710,6 +725,37 @@ describe("fakePixiChattyModelClient", () => {
             type: "set-arcade-hazard-type-motion",
             hazardTypeId: hazardType.id,
             motionProfiles: ["straight", "weave"],
+          },
+        ],
+      },
+    });
+  });
+
+  it("maps canonical named same-type abundance", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+
+    await expect(
+      fakePixiChattyModelClient({
+        prompt: "Add more snowballs.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I added more Snowballs.",
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "increase-arcade-hazard-type-abundance",
+            hazardTypeId: snowballs.id,
           },
         ],
       },
@@ -1909,6 +1955,31 @@ describe("fakePixiChattyModelClient", () => {
 });
 
 describe("pixiAnthropicChattyModelClient", () => {
+  it("instructs the provider to map named same-type abundance", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: "Sorry, I can't do that yet." }],
+        }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await pixiAnthropicChattyModelClient({
+      prompt: "Add more snowballs.",
+      document: createDefaultGameDocument(),
+    });
+
+    const request = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(request.system).toContain(
+      "Emit exactly one increase-arcade-hazard-type-abundance operation",
+    );
+    expect(request.system).toContain("This operation adds no new hazard type");
+  });
+
   it("instructs the provider to map global and named hazard-motion requests", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const fetchSpy = vi.fn(async (...args: Parameters<typeof fetch>) => {
@@ -2671,6 +2742,204 @@ describe("pixiAnthropicChattyModelClient", () => {
       reply: "I updated your game.",
       envelope: { schemaVersion: 1, operations: [operation] },
     });
+  });
+
+  it("accepts a named same-type abundance tool output", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+    const operation = {
+      type: "increase-arcade-hazard-type-abundance",
+      hazardTypeId: snowballs.id,
+    } as const;
+    stubAnthropicToolOperations([operation]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Please add more snowballs.",
+        document: outcome.document,
+      }),
+    ).resolves.toEqual({
+      kind: "operations",
+      reply: "I updated your game.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+  });
+
+  it("rejects same-type abundance output for a different configured label", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const rocks =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : undefined;
+    if (!rocks) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: rocks.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: `Add more ${snowballs.label.toLowerCase()}.`,
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects same-type abundance output for an existing non-abundance command", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: snowballs.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Make the snowballs slower.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects abundance output for a capitalized named-label edit", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: snowballs.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Rename the Snowballs hazard to Icicles.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects abundance output when the prompt names two distinct configured types", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const fallingSnowballs = addSecondStarterHazardType(outcome.document);
+    fallingSnowballs.label = "Falling Snowballs";
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: fallingSnowballs.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add more rocks and falling snowballs.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects ambiguous same-type abundance labels", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const duplicate = addSecondStarterHazardType(outcome.document);
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    arcade.hazards.types[0]!.label = duplicate.label;
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: duplicate.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add more snowballs.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
+  });
+
+  it("rejects multiple same-type abundance operations", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const snowballs = addSecondStarterHazardType(outcome.document);
+    stubAnthropicToolOperations([
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: snowballs.id,
+      },
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: snowballs.id,
+      },
+    ]);
+
+    await expect(
+      pixiAnthropicChattyModelClient({
+        prompt: "Add more snowballs.",
+        document: outcome.document,
+      }),
+    ).rejects.toMatchObject({ name: "PixiChattyInvalidEditError" });
   });
 
   it("does not treat words inside a configured hazard label as another command", async () => {

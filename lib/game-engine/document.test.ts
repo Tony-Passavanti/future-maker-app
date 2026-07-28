@@ -1188,6 +1188,16 @@ describe("V1 game document normalization", () => {
       code: "invalid_range",
     },
     {
+      name: "out-of-range tuned spawn weight",
+      mutate: ({ hazards }: HazardPoolFixture) => {
+        hazards.tuning = {
+          types: { [hazards.types[0].id]: { spawnWeight: 6 } },
+        };
+      },
+      path: "systems[2].hazards.tuning.types.snow-clump.spawnWeight",
+      code: "invalid_range",
+    },
+    {
       name: "out-of-range speed variation",
       mutate: ({ hazards }: HazardPoolFixture) => {
         hazards.types[0].speedVariation = 0.26;

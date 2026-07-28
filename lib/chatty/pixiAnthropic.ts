@@ -86,6 +86,8 @@ const HAZARD_SPEED_SYSTEM_CONSTRAINT =
   "Hazard-speed routing: Only handle hazard speed when current_document has an enabled arcade-loop with configured hazards. Map make hazards faster or slower to one change-arcade-hazard-global-speed operation. For one unambiguous existing hazard label, map a named faster or slower request to one change-arcade-hazard-type-speed operation using that type's exact id from current_document. Otherwise decline. Decline exact hazard-speed multipliers and ambiguous or unknown named targets. Never emit more than one hazard-speed operation in one response. ";
 const HAZARD_MOTION_SYSTEM_CONSTRAINT =
   "Hazard-motion routing: Only handle hazard motion when current_document has an enabled arcade-loop with configured hazards. Map make movement less predictable to one set-arcade-hazard-movement-variety operation, advancing only one closed step from straight-only to mixed or mixed to varied. For one unambiguous existing hazard label that supports weave, map a named zigzag request to one set-arcade-hazard-type-motion operation using that type's exact id and the closed straight plus weave profile subset. Otherwise decline. Never emit unseeded randomness or more than one hazard-motion operation. ";
+const HAZARD_ABUNDANCE_SYSTEM_CONSTRAINT =
+  "Hazard-abundance routing: Only handle a request to add more of one unambiguous existing hazard label. Emit exactly one increase-arcade-hazard-type-abundance operation using that type's exact id from current_document. This operation adds no new hazard type and must not be used for global concurrency, spawn frequency, speed, motion, difficulty, unknown labels, or ambiguous labels. ";
 const hasConfiguredArcadeHazards = (document: GameDocument): boolean =>
   document.systems.some(
     (system) =>
@@ -308,6 +310,15 @@ export const PIXI_CHATTY_OPERATION_TOOL_SCHEMA = {
                   enum: ["straight", "diagonal", "weave", "horizontal-sweep"],
                 },
               },
+            },
+          },
+          {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "hazardTypeId"],
+            properties: {
+              type: { const: "increase-arcade-hazard-type-abundance" },
+              hazardTypeId: { type: "string", minLength: 1, maxLength: 80 },
             },
           },
           {
@@ -546,7 +557,8 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
         HAZARD_FREQUENCY_SYSTEM_CONSTRAINT +
         HAZARD_SPEED_SYSTEM_CONSTRAINT +
         HAZARD_MOTION_SYSTEM_CONSTRAINT +
-        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, relative arcade hazard spawn frequency, relative global or named arcade hazard speed, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation. Decline exact hazard-frequency requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
+        HAZARD_ABUNDANCE_SYSTEM_CONSTRAINT +
+        "You are Chatty, a kid-friendly Pixi JSON game editing assistant.\n\nUse only structured Pixi domain operations. You can make the player move faster, make the player jump higher, change arcade lives, arcade timer duration, arcade difficulty, simultaneous arcade hazard concurrency, relative arcade hazard spawn frequency, relative global or named arcade hazard speed, increase one existing named hazard type's abundance, or arcade spawn rate for games that already have an arcade loop, rename arcade catch or avoid object labels for games that already have an arcade loop, add an arcade checkpoint for games that already have an arcade loop, add a treasure chest containing a gem, replace an existing compatible visual using short descriptive terms, apply one visual theme to compatible existing visuals, add one shared catalog decoration by safe tag or alias, swap the player avatar to one compatible shared catalog player-character by safe tag or alias, add a connected night forest scene, add one simple key-door quest to a game that already has an unlocked goal, make an existing unlocked goal require an existing inventory item, or generate one to three short guide support lines for an existing key-door game. Map relative difficulty wording such as make it harder or make it easier to one change-arcade-difficulty operation. Map an exact supported difficulty label to set-arcade-difficulty; the only labels are very-easy, easy, normal, hard, and very-hard. Map add more hazards to one change-arcade-hazard-concurrency increase operation. For hazard concurrency, emit only change-arcade-hazard-concurrency with direction increase. Decline exact concurrency and fewer-hazard requests. Map spawn more hazards or spawn hazards more often to one change-arcade-hazard-frequency increase operation. Map spawn hazards less often or make hazards spawn slower to one change-arcade-hazard-frequency decrease operation. Decline exact hazard-frequency requests. Do not map spawn more hazards to concurrency; it refers to spawn frequency. Do not map hazard rate, frequency, or more-often requests to concurrency. Do not map hazard interval requests such as every second or per second to concurrency. Do not map hazard-relative speed wording such as faster, slower, speed, quickly, or rapidly to concurrency. Do not map requests for a new, different, type, or kind of hazard to concurrency. Do not map named or qualified hazard requests such as add more rock hazards to concurrency. Qualified requests include both more rock hazards and more hazards of the rock type. Do not map add falling branches as another hazard to concurrency. Do not increase concurrency for one-at-a-time, singly, or individually wording. Use replace-visual-from-shared-catalog for one existing arcade player, collectible, hazard, or background, or one existing adventure player-character, npc, collectible, item, or prop. Use apply-shared-catalog-pack only for whole-theme requests. Supply only a closed role, one to three short descriptive terms, and an entityId only when current_document makes the target unambiguous; never supply asset IDs or URLs. Arcade object label changes must keep the object's current catch/avoid role and must not change score or life effects. Shared catalog decorations must use short safe tags or aliases from the requested object, such as mushroom, bush, rock, tree, sign, or bridge; player avatar swaps must use short safe tags or aliases for a compatible player character, such as girl or girl avatar; do not generate a new image for these operations. Guide support lines must be safe, plain text, based only on the structured current_document, and must not quote or preserve the child's wording. Child-facing reply text must describe visible objects or the theme without mentioning catalogs, warehouses, packs, libraries, existing/reused assets, or claiming that an image was newly drawn or generated. If the request does not map to those operations, reply with a short friendly decline. Do not generate code, imports, package changes, JSON patches, arbitrary scripts, open-ended dialogue graphs, relationship memory, or alternate endings.",
       messages: [
         {
           role: "user",
@@ -1080,6 +1092,78 @@ export const pixiAnthropicChattyModelClient: PixiChattyModelClient = async ({
     throw new PixiChattyInvalidEditError();
   }
 
+  const hazardAbundanceOperations = operations.filter(
+    (
+      operation,
+    ): operation is Extract<
+      DomainOperation,
+      { type: "increase-arcade-hazard-type-abundance" }
+    > => operation.type === "increase-arcade-hazard-type-abundance",
+  );
+  if (hazardAbundanceOperations.length > 0) {
+    const abundanceOperation = hazardAbundanceOperations[0]!;
+    const boundedPrompt = ` ${canonicalPrompt} `;
+    const abundanceLabelMatches = configuredHazardTypes
+      .map((hazardType) => ({
+        hazardType,
+        canonicalLabel: hazardLabelIdentity(hazardType.label),
+      }))
+      .map(({ hazardType, canonicalLabel }) => {
+        const needle = ` ${canonicalLabel} `;
+        const spans: Array<{ start: number; end: number }> = [];
+        let searchFrom = 0;
+        while (canonicalLabel.length > 0 && searchFrom < boundedPrompt.length) {
+          const start = boundedPrompt.indexOf(needle, searchFrom);
+          if (start < 0) break;
+          spans.push({ start, end: start + needle.length });
+          searchFrom = start + needle.length;
+        }
+        return { hazardType, canonicalLabel, spans };
+      })
+      .filter(({ spans }) => spans.length > 0);
+    const promptTypes = abundanceLabelMatches
+      .filter(({ canonicalLabel, spans }) =>
+        spans.some(
+          (span) =>
+            !abundanceLabelMatches.some(
+              (other) =>
+                other.canonicalLabel.length > canonicalLabel.length &&
+                other.spans.some(
+                  (otherSpan) =>
+                    otherSpan.start <= span.start && otherSpan.end >= span.end,
+                ),
+            ),
+        ),
+      )
+      .map(({ hazardType }) => hazardType);
+    const targetType = configuredHazardTypes.find(
+      (hazardType) => hazardType.id === abundanceOperation.hazardTypeId,
+    );
+    const hasOneMatchingTarget =
+      targetType !== undefined &&
+      promptTypes.length === 1 &&
+      promptTypes[0]?.id === targetType.id &&
+      configuredHazardLabelCounts.get(hazardLabelIdentity(targetType.label)) ===
+        1;
+    const knownPromptOperation = deterministicOperationFromPrompt(
+      prompt.toLowerCase(),
+      document,
+    );
+    const promptMapsToKnownNonAbundanceOperation =
+      knownPromptOperation !== null &&
+      knownPromptOperation.type !== "increase-arcade-hazard-type-abundance";
+    if (
+      operations.length !== 1 ||
+      hazardAbundanceOperations.length !== 1 ||
+      !hasConfiguredArcadeHazards(document) ||
+      hasExplicitPromptProhibition(normalizedPrompt) ||
+      promptMapsToKnownNonAbundanceOperation ||
+      !hasOneMatchingTarget
+    ) {
+      throw new PixiChattyInvalidEditError();
+    }
+  }
+
   const hazardMotionOperations = operations.filter(
     (
       operation,
@@ -1238,6 +1322,13 @@ const deterministicOperationFromPrompt = (
     )
   ) {
     return null;
+  }
+
+  const arcadeHazardAbundance = hasConfiguredArcadeHazards(document)
+    ? arcadeHazardAbundanceFromPrompt(prompt, document)
+    : null;
+  if (arcadeHazardAbundance !== null) {
+    return arcadeHazardAbundance;
   }
 
   const arcadeHazardMotion = hasConfiguredArcadeHazards(document)
@@ -1967,6 +2058,32 @@ const arcadeHazardMotionFromPrompt = (
       };
 };
 
+const arcadeHazardAbundanceFromPrompt = (
+  prompt: string,
+  document: GameDocument,
+): Extract<
+  DomainOperation,
+  { type: "increase-arcade-hazard-type-abundance" }
+> | null => {
+  const arcade = document.systems.find(
+    (system) => system.id === "arcade-loop" && system.enabled,
+  );
+  if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+    return null;
+  }
+  const normalizedPrompt = normalizePromptLabel(prompt);
+  const matches = arcade.hazards.types.filter(
+    (hazardType) =>
+      normalizedPrompt === `add more ${normalizePromptLabel(hazardType.label)}`,
+  );
+  return matches.length === 1
+    ? {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: matches[0]!.id,
+      }
+    : null;
+};
+
 const canonicalHazardLabelTokens = (value: string): string[] =>
   normalizePromptLabel(value)
     .split(" ")
@@ -2359,6 +2476,16 @@ const replyForOperation = (
       return hazardLabel
         ? `I made ${hazardLabel} move in a gentle weave.`
         : `I changed ${operation.hazardTypeId} hazard movement.`;
+    }
+    case "increase-arcade-hazard-type-abundance": {
+      const hazardLabel = document?.systems
+        .find((system) => system.id === "arcade-loop")
+        ?.hazards?.types.find(
+          (hazardType) => hazardType.id === operation.hazardTypeId,
+        )?.label;
+      return hazardLabel
+        ? `I added more ${hazardLabel}.`
+        : `I increased ${operation.hazardTypeId} hazard abundance.`;
     }
     case "set-arcade-spawn-rate":
       return `I changed the arcade spawn rate to ${operation.spawnRateMultiplier}.`;

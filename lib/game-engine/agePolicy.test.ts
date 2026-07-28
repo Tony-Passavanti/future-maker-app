@@ -9,6 +9,7 @@ import {
 import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import type { DomainOperationEnvelope } from "./domainOperations";
+import { applyGameDocumentOperation } from "./operations";
 import { buildStarterPromptCreationOutcome } from "../starter-prompts/starterGeneration";
 
 function youngArcadeDocument() {
@@ -105,24 +106,27 @@ describe("young arcade age policy", () => {
       gameName: "Tiny Dot Reef",
       prompt: "make a game where a fish swims and eats tiny dots",
     },
-  ])("accepts a trusted first young $mode starter", ({ mode, gameName, prompt }) => {
-    const candidate = youngArcadeDocumentFor(gameName, prompt);
+  ])(
+    "accepts a trusted first young $mode starter",
+    ({ mode, gameName, prompt }) => {
+      const candidate = youngArcadeDocumentFor(gameName, prompt);
 
-    const result = prepareDocumentForAgePolicy({
-      candidate,
-      currentDocument: null,
-      ageBand: "5-7",
-      trustedInitialDocument: structuredClone(candidate),
-    });
+      const result = prepareDocumentForAgePolicy({
+        candidate,
+        currentDocument: null,
+        ageBand: "5-7",
+        trustedInitialDocument: structuredClone(candidate),
+      });
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) {
-      throw new Error(result.error);
-    }
-    expect(
-      result.document.systems.find((system) => system.id === "arcade-loop"),
-    ).toMatchObject({ mode, difficulty: YOUNG_ARCADE_DIFFICULTY });
-  });
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+      expect(
+        result.document.systems.find((system) => system.id === "arcade-loop"),
+      ).toMatchObject({ mode, difficulty: YOUNG_ARCADE_DIFFICULTY });
+    },
+  );
 
   it.each([
     {
@@ -475,6 +479,88 @@ describe("young arcade age policy", () => {
       blocked: true,
       guidance: YOUNG_ARCADE_POLICY_GUIDANCE,
     });
+  });
+
+  it("blocks one-type abundance but allows bounded multi-type weight changes for young games", () => {
+    const oneTypeDocument = youngArcadeDocument();
+    const oneTypeArcade = oneTypeDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const oneTypeHazard =
+      oneTypeArcade?.id === "arcade-loop"
+        ? oneTypeArcade.hazards?.types[0]
+        : undefined;
+    if (!oneTypeHazard) {
+      throw new Error("Expected a young arcade hazard.");
+    }
+    const operation = {
+      type: "increase-arcade-hazard-type-abundance",
+      hazardTypeId: oneTypeHazard.id,
+    } as const;
+
+    expect(
+      filterDomainOperationsForAgePolicy(
+        { schemaVersion: 1, operations: [operation] },
+        "5-7",
+        oneTypeDocument,
+      ),
+    ).toEqual({
+      envelope: null,
+      blocked: true,
+      guidance: YOUNG_ARCADE_POLICY_GUIDANCE,
+    });
+
+    const multiTypeDocument = structuredClone(oneTypeDocument);
+    const multiTypeArcade = multiTypeDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (multiTypeArcade?.id !== "arcade-loop" || !multiTypeArcade.hazards) {
+      throw new Error("Expected configured young arcade hazards.");
+    }
+    const secondType = {
+      ...structuredClone(multiTypeArcade.hazards.types[0]!),
+      id: "snowball-type",
+      label: "Snowballs",
+    };
+    multiTypeArcade.hazards.types.push(secondType);
+    multiTypeArcade.hazards.pool[1]!.hazardTypeId = secondType.id;
+    const multiTypeOperation = {
+      ...operation,
+      hazardTypeId: secondType.id,
+    };
+
+    expect(
+      filterDomainOperationsForAgePolicy(
+        { schemaVersion: 1, operations: [multiTypeOperation] },
+        "5-7",
+        multiTypeDocument,
+      ),
+    ).toEqual({
+      envelope: { schemaVersion: 1, operations: [multiTypeOperation] },
+      blocked: false,
+    });
+
+    const applied = applyGameDocumentOperation(
+      multiTypeDocument,
+      multiTypeOperation,
+    );
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const prepared = prepareDocumentForAgePolicy({
+      candidate: applied.document,
+      currentDocument: multiTypeDocument,
+      ageBand: "5-7",
+    });
+    expect(prepared.ok).toBe(true);
+    if (!prepared.ok) {
+      throw new Error(prepared.error);
+    }
+    expect(
+      prepared.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.tuning?.types,
+    ).toEqual({ [secondType.id]: { spawnWeight: 2 } });
   });
 
   it("leaves young non-arcade operations available", () => {

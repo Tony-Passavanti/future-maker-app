@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { createDefaultGameDocument } from "./defaultDocument";
+import { applyGameDocumentOperation } from "./operations";
 import {
   createTrustedYoungArcadeInitialBaseline,
   loadGameDocumentForUser,
@@ -445,9 +446,7 @@ describe("V1 game document persistence", () => {
     const loadedHazard = loaded.document.scenes
       .flatMap((scene) => scene.entities)
       .find((entity) => entity.id === hazard.id);
-    expect(loadedArcade?.hazards?.types).toEqual(
-      initialArcade?.hazards?.types,
-    );
+    expect(loadedArcade?.hazards?.types).toEqual(initialArcade?.hazards?.types);
     expect(loadedHazard?.components.spawner).toEqual(
       initialHazard?.components.spawner,
     );
@@ -486,6 +485,79 @@ describe("V1 game document persistence", () => {
       error: "Could not verify this game's age settings.",
     });
     expect(root).toBeNull();
+  });
+
+  test("persists bounded multi-type abundance for a young arcade game", async () => {
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", alice.childProfileId);
+    const initialDocument = youngArcadeDocument();
+    const arcade = initialDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured young arcade hazards.");
+    }
+    const secondType = {
+      ...structuredClone(arcade.hazards.types[0]!),
+      id: "snowball-type",
+      label: "Snowballs",
+      spawnWeight: 1,
+    };
+    arcade.hazards.types.push(secondType);
+    arcade.hazards.pool[1]!.hazardTypeId = secondType.id;
+    const initial = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: initialDocument,
+      expectedVersionId: null,
+      trustedYoungArcadeInitialBaseline:
+        createTrustedYoungArcadeInitialBaseline(initialDocument),
+    });
+    if (!initial.ok) {
+      throw new Error(initial.error);
+    }
+
+    const applied = applyGameDocumentOperation(initial.document, {
+      type: "increase-arcade-hazard-type-abundance",
+      hazardTypeId: secondType.id,
+    });
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const saved = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: applied.document,
+      expectedVersionId: initial.versionId,
+    });
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) {
+      throw new Error(saved.error);
+    }
+    expect(
+      saved.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.tuning,
+    ).toEqual({
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+      types: { [secondType.id]: { spawnWeight: 2 } },
+    });
+
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+    });
+    expect(
+      loaded.ok
+        ? loaded.document?.systems.find((system) => system.id === "arcade-loop")
+            ?.hazards?.tuning?.types
+        : undefined,
+    ).toEqual({ [secondType.id]: { spawnWeight: 2 } });
   });
 
   test.each([
