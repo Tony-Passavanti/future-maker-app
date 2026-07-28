@@ -253,6 +253,7 @@ export type ArcadeHazardPoolMember = {
 
 export type ArcadeHazardTypeTuning = {
   speedMultiplier?: number;
+  spawnWeight?: number;
   motionProfiles?: HazardMotionProfile[];
 };
 
@@ -525,6 +526,10 @@ export type GameDocumentOperation =
       type: "set-arcade-hazard-type-motion";
       hazardTypeId: string;
       motionProfiles: HazardMotionProfile[];
+    }
+  | {
+      type: "increase-arcade-hazard-type-abundance";
+      hazardTypeId: string;
     }
   | {
       type: "set-arcade-spawn-rate";

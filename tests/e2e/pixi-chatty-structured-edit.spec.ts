@@ -760,6 +760,83 @@ test("Chatty changes only one named hazard motion for a semantic dodge/collect g
   ).toEqual(["straight", "weave"]);
 });
 
+test("Chatty increases only one existing hazard type's abundance", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-arcade-abundance-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const targetType = beforeArcade?.hazards?.types?.find(
+    (type) => type.label === "Burnt Toast",
+  );
+  if (!targetType?.id) {
+    throw new Error("Expected the semantic starter's Burnt Toast hazard type.");
+  }
+  const prompt = "Add more burnt toast";
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added more Burnt Toast.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", prompt)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    types: {
+      ...beforeArcade?.hazards?.tuning?.types,
+      [targetType.id]: { spawnWeight: 2 },
+    },
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.types?.[targetType.id]?.spawnWeight,
+  ).toBe(2);
+});
+
 test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({
   page,
 }) => {

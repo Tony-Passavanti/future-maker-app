@@ -294,7 +294,15 @@ The current Pixi JSON editor surface shows:
   only that type's future activations to the closed straight-plus-weave subset.
   Unknown or ambiguous names, unsupported profiles, combined motion edits, and
   requests beyond `varied` are declined; the protected 5-7 profile remains
-  straight-only with no named override. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
+  straight-only with no named override. A request to add more of one
+  unambiguous existing hazard label increases that type's observable abundance:
+  one-type games gain one simultaneous pool member up to their bounded pool
+  capacity, while multi-type games increase only that type's relative spawn
+  weight by one up to five. Unknown or ambiguous labels are declined, boundary
+  requests return server-owned unchanged guidance, and no path adds a new type
+  or changes difficulty, frequency, speed, or motion. The protected 5-7 profile
+  blocks the one-type concurrency form while retaining bounded multi-type
+  weighting. Chatty can also tune legacy spawn rate for other spawner-backed arcade games with
   requests such as "Make rocks spawn faster" and add a bounded arcade
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
@@ -402,6 +410,11 @@ The current Pixi JSON editor surface shows:
   inactive members by deterministic type weight, staggers initial warnings,
   consumes blocked opportunities without a later burst, and reuses members
   after collision or exit
+- an existing named hazard type has a bounded one-through-five tuning weight.
+  Multi-type scheduling uses that override instead of the authored base weight,
+  so increasing one type changes only its deterministic relative selection
+  share; one-type abundance uses concurrency instead because changing a sole
+  type's relative weight would have no visible effect
 - pooled hazard spawn frequency is an independent, closed tuning axis from 0.5
   through 2.0 in one-decimal steps: exact and relative operations preserve
   difficulty and concurrency, boundary requests return server-owned no-op

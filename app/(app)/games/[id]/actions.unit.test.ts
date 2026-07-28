@@ -152,6 +152,24 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       guidance: "Arcade hazard frequency is already at minimum.",
     },
     {
+      name: "one-type abundance request at the pool maximum",
+      operation: {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: "falling-rock-type",
+      } satisfies DomainOperation,
+      document: () => starterDocument(1),
+      guidance: "Arcade hazard abundance is already at maximum for this game.",
+    },
+    {
+      name: "multi-type abundance request at the weight maximum",
+      operation: {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: "snowball-type",
+      } satisfies DomainOperation,
+      document: () => starterDocumentWithSecondHazardWeight(5),
+      guidance: "Snowballs are already at maximum abundance.",
+    },
+    {
       name: "global hazard speed request at the maximum",
       operation: {
         type: "change-arcade-hazard-global-speed",
@@ -645,6 +663,89 @@ describe("sendPixiChattyMessage no-op guidance", () => {
     );
   });
 
+  it("increases only one named hazard type weight and logs the accepted operation", async () => {
+    const document = starterDocumentWithAllHazardTuning();
+    const sourceArcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (sourceArcade?.id !== "arcade-loop" || !sourceArcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const secondType = {
+      ...structuredClone(sourceArcade.hazards.types[0]!),
+      id: "snowball-type",
+      label: "Snowballs",
+      spawnWeight: 1,
+    };
+    sourceArcade.hazards.types.push(secondType);
+    sourceArcade.hazards.pool[1]!.hazardTypeId = secondType.id;
+    const difficultyBefore = structuredClone(sourceArcade.difficulty);
+    const tuningBefore = structuredClone(sourceArcade.hazards.tuning);
+    const operation = {
+      type: "increase-arcade-hazard-type-abundance",
+      hazardTypeId: secondType.id,
+    } satisfies DomainOperation;
+    setLoadedDocument(document);
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: `I added more ${secondType.label}.`,
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "add more snowballs",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: `I added more ${secondType.label}.`,
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof starterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          types: sourceArcade.hazards.types,
+          tuning: {
+            ...tuningBefore,
+            types: {
+              ...tuningBefore?.types,
+              [secondType.id]: { spawnWeight: 2 },
+            },
+          },
+        }),
+      }),
+    );
+    expect(mocks.logV1ChattyOperations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        responseText: `I added more ${secondType.label}.`,
+        proposedOperations: [operation],
+        appliedOperations: [operation],
+        responseDisposition: "accepted",
+      }),
+    );
+  });
+
   it("excludes a boundary no-op from a mixed envelope's applied log", async () => {
     const document = starterDocument(2);
     setLoadedDocument(document);
@@ -883,6 +984,13 @@ describe("sendPixiChattyMessage no-op guidance", () => {
         motionProfiles: ["straight", "weave"],
       },
     ],
+    [
+      "add more rocks",
+      {
+        type: "increase-arcade-hazard-type-abundance",
+        hazardTypeId: "falling-rock-type",
+      },
+    ],
   ] satisfies Array<[string, DomainOperation]>)(
     "returns friendly unchanged guidance for a protected young arcade edit: %s",
     async (prompt, operation) => {
@@ -922,6 +1030,72 @@ describe("sendPixiChattyMessage no-op guidance", () => {
       expect(mocks.saveGameDocumentForUser).not.toHaveBeenCalled();
     },
   );
+
+  it("allows bounded multi-type abundance for a young arcade game", async () => {
+    const document = youngStarterDocument();
+    const arcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcade?.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured young arcade hazards.");
+    }
+    const secondType = {
+      ...structuredClone(arcade.hazards.types[0]!),
+      id: "snowball-type",
+      label: "Snowballs",
+      spawnWeight: 1,
+    };
+    arcade.hazards.types.push(secondType);
+    arcade.hazards.pool[1]!.hazardTypeId = secondType.id;
+    mocks.childProfile = {
+      age_bracket: "7-9",
+      birth_year: new Date().getUTCFullYear() - 6,
+    };
+    setLoadedDocument(document);
+    const operation = {
+      type: "increase-arcade-hazard-type-abundance",
+      hazardTypeId: secondType.id,
+    } satisfies DomainOperation;
+    mocks.modelClient.mockResolvedValue({
+      kind: "operations",
+      reply: "I added more Snowballs.",
+      envelope: { schemaVersion: 1, operations: [operation] },
+    });
+    mocks.saveGameDocumentForUser.mockImplementationOnce(
+      async (_admin, input) => ({
+        ok: true,
+        document: input.document,
+        gameDocumentId: "document-1",
+        versionId: "version-2",
+        version: 2,
+      }),
+    );
+
+    const result = await sendPixiChattyMessage(
+      "project-1",
+      document,
+      "add more snowballs",
+      "session-1",
+      "version-1",
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      reply: "I added more Snowballs.",
+      responseDisposition: "accepted",
+    });
+    const savedInput = mocks.saveGameDocumentForUser.mock.calls[0]?.[1] as
+      | { document: ReturnType<typeof youngStarterDocument> }
+      | undefined;
+    const savedArcade = savedInput?.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(savedArcade?.hazards?.tuning).toEqual({
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+      types: { [secondType.id]: { spawnWeight: 2 } },
+    });
+  });
 
   it("fails closed for a malformed server-owned child profile", async () => {
     const document = youngStarterDocument();
@@ -1097,6 +1271,32 @@ function starterDocumentWithAllHazardTuning() {
         speedMultiplier: 0.8,
         motionProfiles: ["straight"],
       },
+    },
+  };
+  return document;
+}
+
+function starterDocumentWithSecondHazardWeight(spawnWeight: number) {
+  const document = starterDocumentWithAllHazardTuning();
+  const arcadeSystem = document.systems.find(
+    (system) => system.id === "arcade-loop",
+  );
+  if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+    throw new Error("Expected configured arcade hazards.");
+  }
+  const secondType = {
+    ...structuredClone(arcadeSystem.hazards.types[0]!),
+    id: "snowball-type",
+    label: "Snowballs",
+    spawnWeight: 1,
+  };
+  arcadeSystem.hazards.types.push(secondType);
+  arcadeSystem.hazards.pool[1]!.hazardTypeId = secondType.id;
+  arcadeSystem.hazards.tuning = {
+    ...arcadeSystem.hazards.tuning,
+    types: {
+      ...arcadeSystem.hazards.tuning?.types,
+      [secondType.id]: { spawnWeight },
     },
   };
   return document;

@@ -285,6 +285,22 @@ const operationChangesDocument = (
       ? current < ARCADE_HAZARD_SPEED_MAX
       : current > ARCADE_HAZARD_SPEED_MIN;
   }
+  if (operation.type === "increase-arcade-hazard-type-abundance") {
+    const arcadeSystem = findArcadeLoopSystem(document);
+    const hazards = arcadeSystem.hazards!;
+    if (hazards.types.length === 1) {
+      return (
+        effectiveArcadeHazardConcurrency(arcadeSystem) < hazards.poolCapacity
+      );
+    }
+    const hazardType = hazards.types.find(
+      (type) => type.id === operation.hazardTypeId,
+    )!;
+    const current =
+      hazards.tuning?.types?.[operation.hazardTypeId]?.spawnWeight ??
+      hazardType.spawnWeight;
+    return current < 5;
+  }
   return true;
 };
 
@@ -490,6 +506,38 @@ const applyValidatedOperation = (
           },
         },
       };
+      return;
+    }
+    case "increase-arcade-hazard-type-abundance": {
+      const arcadeSystem = findArcadeLoopSystem(document);
+      const hazards = arcadeSystem.hazards!;
+      if (hazards.types.length === 1) {
+        const current = effectiveArcadeHazardConcurrency(arcadeSystem);
+        const next = Math.min(hazards.poolCapacity, 5, current + 1);
+        if (next !== current) {
+          hazards.tuning = { ...hazards.tuning, maxConcurrent: next };
+        }
+        return;
+      }
+      const hazardType = hazards.types.find(
+        (type) => type.id === operation.hazardTypeId,
+      )!;
+      const current =
+        hazards.tuning?.types?.[operation.hazardTypeId]?.spawnWeight ??
+        hazardType.spawnWeight;
+      const next = Math.min(5, current + 1);
+      if (next !== current) {
+        hazards.tuning = {
+          ...hazards.tuning,
+          types: {
+            ...hazards.tuning?.types,
+            [operation.hazardTypeId]: {
+              ...hazards.tuning?.types?.[operation.hazardTypeId],
+              spawnWeight: next,
+            },
+          },
+        };
+      }
       return;
     }
     case "set-arcade-spawn-rate": {
@@ -991,6 +1039,11 @@ const validateOperation = (
           operation.motionProfiles,
           "motionProfiles",
         ),
+      ];
+    case "increase-arcade-hazard-type-abundance":
+      return [
+        ...validateArcadeHazardConfiguration(document),
+        ...validateArcadeHazardTypeId(document, operation.hazardTypeId),
       ];
     case "set-arcade-spawn-rate":
       return [
@@ -2707,6 +2760,26 @@ const summarizeOperation = (
       return `Set arcade hazard movement variety to ${operation.movementVariety}.`;
     case "set-arcade-hazard-type-motion":
       return `Set ${operation.hazardTypeId} hazard motion profiles.`;
+    case "increase-arcade-hazard-type-abundance": {
+      const arcadeSystem = source ? findArcadeLoopSystem(source) : undefined;
+      const hazards = arcadeSystem?.hazards;
+      if (hazards?.types.length === 1) {
+        return arcadeSystem &&
+          effectiveArcadeHazardConcurrency(arcadeSystem) >= hazards.poolCapacity
+          ? "Arcade hazard abundance is already at maximum for this game."
+          : `Added another possible ${operation.hazardTypeId} hazard.`;
+      }
+      const hazardType = hazards?.types.find(
+        (type) => type.id === operation.hazardTypeId,
+      );
+      const current = hazardType
+        ? (hazards?.tuning?.types?.[operation.hazardTypeId]?.spawnWeight ??
+          hazardType.spawnWeight)
+        : 1;
+      return current >= 5
+        ? `${hazardType?.label ?? operation.hazardTypeId} are already at maximum abundance.`
+        : `Increased ${operation.hazardTypeId} hazard abundance.`;
+    }
     case "set-arcade-spawn-rate":
       return `Set arcade spawn rate to ${operation.spawnRateMultiplier}.`;
     case "add-arcade-checkpoint":

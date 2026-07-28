@@ -2659,7 +2659,7 @@ describe("V1 game runtime state", () => {
           label: "Heavy",
           baseSpeed: 200,
           speedVariation: 0,
-          spawnWeight: 3,
+          spawnWeight: 1,
           allowedEntries: ["top"],
           motionProfiles: ["straight"],
         },
@@ -2669,6 +2669,9 @@ describe("V1 game runtime state", () => {
         { entityId: "rock-two", hazardTypeId: "heavy-type" },
         { entityId: "rock-three", hazardTypeId: "heavy-type" },
       ],
+      tuning: {
+        types: { "heavy-type": { spawnWeight: 3 } },
+      },
     };
     const normalized = normalizeGameDocument(source);
     expect(normalized.ok).toBe(true);

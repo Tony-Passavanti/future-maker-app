@@ -161,6 +161,10 @@ export type DomainOperation =
       motionProfiles: HazardMotionProfile[];
     }
   | {
+      type: "increase-arcade-hazard-type-abundance";
+      hazardTypeId: string;
+    }
+  | {
       type: "set-arcade-spawn-rate";
       spawnRateMultiplier: number;
     }
@@ -650,6 +654,24 @@ const parseDomainOperation = (
           type: operation.type,
           hazardTypeId: operation.hazardTypeId,
           motionProfiles: operation.motionProfiles as HazardMotionProfile[],
+        },
+      };
+    }
+    case "increase-arcade-hazard-type-abundance": {
+      if (
+        typeof operation.hazardTypeId !== "string" ||
+        operation.hazardTypeId.length === 0
+      ) {
+        return invalidOperation(
+          `${path}.hazardTypeId`,
+          "Domain operation hazardTypeId must be a non-empty string.",
+        );
+      }
+      return {
+        ok: true,
+        operation: {
+          type: operation.type,
+          hazardTypeId: operation.hazardTypeId,
         },
       };
     }
@@ -1376,6 +1398,8 @@ const convertDomainOperation = (
     case "set-arcade-hazard-movement-variety":
     case "set-arcade-hazard-type-motion":
       return convertArcadeHazardMotion(document, operation);
+    case "increase-arcade-hazard-type-abundance":
+      return convertArcadeHazardTypeAbundance(document, operation);
     case "set-arcade-spawn-rate":
       return convertArcadeSpawnRate(document, operation.spawnRateMultiplier);
     case "add-arcade-checkpoint":
@@ -2276,6 +2300,36 @@ const convertArcadeHazardMotion = (
         "Domain operation motion profiles must be a non-empty configured subset for the hazard type.",
       );
     }
+  }
+  return { ok: true, operations: [operation] };
+};
+
+const convertArcadeHazardTypeAbundance = (
+  document: GameDocument,
+  operation: Extract<
+    DomainOperation,
+    { type: "increase-arcade-hazard-type-abundance" }
+  >,
+): DomainOperationResult => {
+  if (!hasConfiguredArcadeHazards(document)) {
+    return invalidOperation(
+      "arcade-loop.hazards",
+      "Domain operation requires a configured arcade hazard pool.",
+    );
+  }
+  if (
+    !document.systems.some(
+      (system) =>
+        system.id === "arcade-loop" &&
+        system.hazards?.types.some(
+          (type) => type.id === operation.hazardTypeId,
+        ),
+    )
+  ) {
+    return invalidOperation(
+      "hazardTypeId",
+      "Domain operation must reference an existing hazard type.",
+    );
   }
   return { ok: true, operations: [operation] };
 };

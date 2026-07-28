@@ -2378,6 +2378,17 @@ const normalizeArcadeHazardTypeTuning = (
       return [
         hazardTypeId,
         {
+          ...(value.spawnWeight === undefined
+            ? {}
+            : {
+                spawnWeight: readIntegerInRange(
+                  value.spawnWeight,
+                  `${entryPath}.spawnWeight`,
+                  1,
+                  5,
+                  issues,
+                ),
+              }),
           ...(value.speedMultiplier === undefined
             ? {}
             : {

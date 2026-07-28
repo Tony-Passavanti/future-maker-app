@@ -182,6 +182,10 @@ export const summarizeGameDocumentOperation = (
       return {
         direction: operation.direction,
       };
+    case "increase-arcade-hazard-type-abundance":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+      };
     case "set-arcade-hazard-concurrency":
       return {
         max_concurrent: operation.maxConcurrent,

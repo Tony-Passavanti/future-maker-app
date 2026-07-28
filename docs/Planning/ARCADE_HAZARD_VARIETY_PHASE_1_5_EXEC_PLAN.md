@@ -1750,7 +1750,7 @@ request to only that type`. Why it fails now: H4D already supplies closed
       explicitly triaged rather than extending the deterministic validator into
       another English parser. They are evidence for the semantic
       classification/extraction boundary, not authorized H10 regex work.
-- [ ] H11: Map Chatty global and named-type motion commands.
+- [x] (2026-07-27) H11: Map Chatty global and named-type motion commands.
       Slice plan — behavior: an accepted global or unambiguous named hazard
       motion request changes only the selected closed motion setting. Zone: 3
       UI with the existing Zone 4 young-user boundary. Test level: integration,
@@ -1869,8 +1869,63 @@ tool output`. Why it fails now: H4E already supplies the closed motion
       That language-classification requirement is explicitly deferred to the
       semantic follow-up under Tony's anti-regex boundary; H11 continues to
       fail closed where structural evidence exists without adding a target-cue
-      phrase matrix.
+      phrase matrix. The latest-head GitHub reviewer repeated that semantic
+      target-classification suggestion without identifying a new structural
+      defect. It was answered and resolved under Tony's approved anti-regex
+      boundary. PR #283 completed its latest-head review cycle and squash-
+      merged into `feat/ai-first-semantic-starters` as `469a3cd`.
 - [ ] H12: Map Chatty same-type abundance commands.
+      Slice plan recorded before implementation on
+      `feat/chatty-hazard-abundance` from integration commit `469a3cd`.
+      Behavior: a named existing-hazard abundance request increases that
+      type's observable abundance within server-owned bounds. TDD zone: Zone 1
+      pure logic, with the established authenticated boundary, component, and
+      browser regressions added after the domain behavior is green. Primary
+      test level: unit. First failing test:
+      `lib/game-engine/domainOperations.test.ts`, `maps add more of a named
+  hazard to its weight without adding a type`. It fails now because the
+      closed domain-operation union and converter have no existing-type
+      abundance operation. Out of scope: adding a distinct hazard type,
+      changing global difficulty, frequency, speed, or motion, expanding the
+      pool, weakening young-profile policy, and adding open-ended phrase or
+      regex routing. Files likely to change:
+      `lib/game-engine/domainOperations.ts`,
+      `lib/game-engine/domainOperations.test.ts`, `lib/game-engine/types.ts`,
+      `lib/game-engine/document.ts`, `lib/game-engine/document.test.ts`,
+      `lib/game-engine/operations.ts`, `lib/game-engine/operations.test.ts`,
+      `lib/chatty/pixiAnthropic.ts`, `lib/chatty/pixiAnthropic.test.ts`,
+      `app/(app)/games/[id]/actions.unit.test.ts`,
+      `components/game-engine/PixiChattyPanel.test.tsx`,
+      `tests/e2e/pixi-chatty-structured-edit.spec.ts`,
+      `docs/product/working-features.md`, and this ExecPlan. Red was captured
+      before production code: the named multi-type operation returned
+      `converted.ok === false`, so the planned test failed at
+      `domainOperations.test.ts:516` with one failed and 83 skipped tests.
+      Green adds one closed `increase-arcade-hazard-type-abundance` operation.
+      In a one-type game it advances bounded concurrency; in a multi-type game
+      it writes only the selected type's one-through-five tuning weight, which
+      deterministic runtime selection consumes in preference to the authored
+      base weight. The live provider boundary requires exactly one operation,
+      one existing ID, and one uniquely matched configured-label span from the
+      prompt. It rejects distinct multiple targets, known non-abundance command
+      classes, explicit prohibitions, and mismatched or ambiguous targets. The
+      deterministic provider owns only the canonical `add more <configured
+      label>` fixture rather than a vocabulary matrix. Authenticated age policy
+      blocks the one-type concurrency result for ages 5-7 while preserving only
+      bounded multi-type spawn-weight tuning through authoritative save
+      preparation; speed and motion overrides remain stripped. A genuine age-
+      policy Red showed the allowed weight disappearing, and the real local-
+      Supabase save/load regression now passes 1/1. Required local review's
+      three structural P1 findings were fixed with configured-label span
+      containment, the existing deterministic class-conflict guard, normalized
+      conflict input, and the young save-boundary change. Final local re-review
+      found no code issues; its documentation-only placement finding is fixed
+      here. Focused verification passes 772/772 across nine files; lint,
+      typecheck, and diff-check pass. The port-3013 Chromium journey creates a
+      two-type semantic bakery game, increases only Burnt Toast abundance,
+      verifies the accepted logged interaction and unchanged unrelated axes,
+      reloads, and passes 1/1. With local fake image generation disabled for
+      unit validation, the complete suite passes 1,483/1,483 across 87 files.
 - [ ] H13: Add distinct hazard types through Chatty atomically.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.

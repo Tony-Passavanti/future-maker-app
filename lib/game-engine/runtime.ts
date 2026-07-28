@@ -974,13 +974,16 @@ const chooseWeightedPooledHazard = (
     candidates.some((candidate) => candidate.hazardTypeId === type.id),
   );
   const totalWeight = availableTypes.reduce(
-    (total, type) => total + type.spawnWeight,
+    (total, type) =>
+      total +
+      (hazards.tuning?.types?.[type.id]?.spawnWeight ?? type.spawnWeight),
     0,
   );
   let ticket = (hashSpawnerSeed(hazards.seed) + sequence) % totalWeight;
   const selectedType =
     availableTypes.find((type) => {
-      ticket -= type.spawnWeight;
+      ticket -=
+        hazards.tuning?.types?.[type.id]?.spawnWeight ?? type.spawnWeight;
       return ticket < 0;
     }) ?? availableTypes[0];
   const typeCandidates = candidates.filter(
