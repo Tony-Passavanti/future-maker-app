@@ -1981,8 +1981,10 @@ document and manifest unchanged when hazard type addition fails`. It
       passes 632/632 across nine files. With local fake image generation disabled,
       the complete suite passes 1,510/1,510 across 88 files; lint, typecheck, and
       diff-check pass. Port-3013 Chromium proves both successful atomic addition
-      and the unchanged three-type limit in 2/2 journeys. Commit, PR, GitHub
-      review, and integration merge remain pending.
+      and the unchanged three-type limit in 2/2 journeys. Implementation commit
+      `7337138` opened PR #285 against `feat/ai-first-semantic-starters`.
+      GitHub reports no configured checks; latest-head review and integration
+      merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
