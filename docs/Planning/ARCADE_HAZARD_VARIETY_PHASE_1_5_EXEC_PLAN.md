@@ -2133,7 +2133,20 @@ a five-member pool through warning collision and retry`. It fails now
       unresolved threads and a `+1` from `chatgpt-codex-connector[bot]`. PR
       #286 then squash-merged into `feat/ai-first-semantic-starters` as
       `2aab5cb`. The latest `origin/main` commit `bc9a5a8` remains an ancestor
-      of that integration head, so no reconciliation commit was required.
+      of that integration head, so no reconciliation commit was required. PR
+      #255's first full Phase 1.5 latest-head review found one environment-
+      inventory omission: the existing E2E-only semantic-completeness switch
+      was used by the provider and Playwright but absent from `.env.example`
+      and `docs/development/env.md`. Follow-up branch
+      `docs/semantic-completeness-env` owns only that documentation correction;
+      runtime and fake-provider behavior are unchanged. The required local
+      `code-reviewer` returned no findings. Lint and typecheck pass. An initial
+      full-test attempt lacked `.env.local` and stopped 22 Supabase-backed
+      suites before collection; after the ignored local env was installed,
+      1,511/1,517 tests passed and six unchanged image-generation tests exposed
+      the local Playwright fake-image switch. With that E2E-only switch set to
+      non-enabling `0` for the process, its focused suite passes 7/7 and the
+      complete suite passes 1,517/1,517 across 88 files.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
@@ -4283,3 +4296,11 @@ H14 automated integration evidence and manual runbook into the integration
 branch. This checkpoint records that merge and the measured retrospective while
 leaving H14 and the manual gate unchecked until PR #255 completes its own
 latest-head review and Tony explicitly accepts the manual results.
+
+Revision note (2026-07-28): PR #255's first full Phase 1.5 review identified an
+existing E2E semantic-completeness switch missing from the two canonical
+environment inventories. The follow-up documents that switch without changing
+provider, Playwright, prompt-routing, or production behavior. Required local
+review returned no findings, and the exact-worktree full suite, lint, typecheck,
+format, and inventory checks pass; H14 remains open for the follow-up and final
+exact-head review.
