@@ -2016,7 +2016,21 @@ document and manifest unchanged when hazard type addition fails`. It
       across all scenes. Focused Green passes 15/15, local re-review returns no
       findings, lint, typecheck, and diff-check pass, the complete suite passes
       1,515/1,515 across 88 files, and both targeted Chromium journeys pass 2/2.
-      The latest-head GitHub review cycle and integration merge remain pending.
+      Review of follow-up commit `263cda9` found that the exact guard still
+      differed from the canonical punctuation/plural identity already used by
+      later named routing, and that full-pool size validation used the source
+      scene even when the donor lived elsewhere. A genuine identity Red proved
+      `Burnt Toasts!` could bypass a configured `Burnt Toast`; the geometry Red
+      was re-planned after its first fixture was itself invalid, then used a
+      valid 46-by-46 donor scene that fits its current 44px member but not the
+      proposed 48px asset. Green extracts the existing routing identity into one
+      dependency-neutral shared helper consumed by both paths and validates
+      growth against the source scene but reassignment against the donor scene.
+      No new phrase cases were added. Focused service/provider Green passes
+      372/372, local re-review returns no findings, lint, typecheck, and
+      diff-check pass, the complete suite passes 1,516/1,516 across 88 files,
+      and both targeted Chromium journeys pass 2/2. The latest-head GitHub
+      review cycle and integration merge remain pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is

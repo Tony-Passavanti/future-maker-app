@@ -37,6 +37,8 @@ import {
   validatedStarterAgeBandFromChild,
 } from "@/lib/starter-prompts/ageBand";
 
+import { hazardLabelIdentity } from "./hazardLabelIdentity";
+
 export type ResolveHazardTypeAsset = (input: {
   descriptionTerms: readonly string[];
   excludedCatalogEntryIds: ReadonlySet<string>;
@@ -177,8 +179,7 @@ export async function addHazardTypeToSavedGame({
   const label = toTitleLabel(operation.descriptionTerms[0]!);
   if (
     arcade.hazards.types.some(
-      (type) =>
-        normalizeHazardLabel(type.label) === normalizeHazardLabel(label),
+      (type) => hazardLabelIdentity(type.label) === hazardLabelIdentity(label),
     )
   ) {
     return {
@@ -307,13 +308,6 @@ function buildHazardTypeAdditionDocument({
       Math.round(selectedAsset.defaultSize.height * geometryScale),
     ),
   };
-  if (
-    selectedSize.width > sourceScene.world.size.width ||
-    selectedSize.height > sourceScene.world.size.height
-  ) {
-    return null;
-  }
-
   const hazardTypeId = uniqueId(
     `${slugify(selectedAsset.id)}-type`,
     new Set(arcade.hazards.types.map((type) => type.id)),
@@ -327,6 +321,7 @@ function buildHazardTypeAdditionDocument({
   arcade.hazards.types.push(newType);
 
   if (arcade.hazards.pool.length < 5) {
+    if (!sizeFitsScene(selectedSize, sourceScene)) return null;
     const entityId = uniqueId(
       `${slugify(selectedAsset.id)}-hazard`,
       new Set(
@@ -376,6 +371,7 @@ function buildHazardTypeAdditionDocument({
     donor.hazardTypeId = hazardTypeId;
     const donorLocation = findEntityLocation(candidate, donor.entityId);
     if (!donorLocation) return null;
+    if (!sizeFitsScene(selectedSize, donorLocation.scene)) return null;
     donorLocation.scene.entities[donorLocation.entityIndex] =
       applyCatalogAssetToHazardEntity(
         donorLocation.entity,
@@ -433,6 +429,16 @@ function findEntityLocation(document: GameDocument, entityId: string) {
     }
   }
   return undefined;
+}
+
+function sizeFitsScene(
+  size: { width: number; height: number },
+  scene: GameDocument["scenes"][number],
+): boolean {
+  return (
+    size.width <= scene.world.size.width &&
+    size.height <= scene.world.size.height
+  );
 }
 
 function configuredHazardAssetUsage(
@@ -543,8 +549,4 @@ function toTitleLabel(value: string): string {
     .split(/\s+/)
     .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
     .join(" ");
-}
-
-function normalizeHazardLabel(value: string): string {
-  return value.trim().toLocaleLowerCase().split(/\s+/).join(" ");
 }

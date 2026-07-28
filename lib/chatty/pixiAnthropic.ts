@@ -10,6 +10,12 @@ import {
 import { parseSupportTextLines } from "@/lib/game-engine/supportText";
 import type { GameDocument } from "@/lib/game-engine/types";
 
+import {
+  canonicalHazardLabelTokens,
+  canonicalizeHazardLabelToken,
+  hazardLabelIdentity,
+} from "./hazardLabelIdentity";
+
 export type PixiChattyModelResult =
   | {
       kind: "operations";
@@ -114,26 +120,6 @@ const ARCADE_SPEED_WORDED_DIRECT_MAGNITUDE_PATTERN = new RegExp(
 );
 const ARCADE_TIME_UNIT = String.raw`(?:milliseconds?|frames?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
 const ARCADE_SINGULAR_TIME_UNIT = String.raw`(?:millisecond|frame|second|minute|hour|day|week|month|year)`;
-const canonicalizeHazardLabelToken = (token: string): string => {
-  let singular = token;
-  if (token.length > 3 && token.endsWith("ies")) {
-    singular = token.slice(0, -3);
-  } else if (
-    token.length > 3 &&
-    token.endsWith("s") &&
-    !token.endsWith("ss") &&
-    !token.endsWith("us") &&
-    !token.endsWith("is")
-  ) {
-    singular = token.slice(0, -1);
-  }
-  if (singular.length > 2 && singular.endsWith("ie")) {
-    return singular.slice(0, -2);
-  }
-  return singular.length > 3 && singular.endsWith("y")
-    ? singular.slice(0, -1)
-    : singular;
-};
 const ARCADE_CADENCE_PHRASE = String.raw`(?:(?:every|per|each)\s+(?:${ARCADE_COUNT_TOKEN}\s+)?${ARCADE_TIME_UNIT}|(?:once|twice|thrice)\s+(?:a|an|every)\s+${ARCADE_SINGULAR_TIME_UNIT}|${ARCADE_COUNT_TOKEN}\s+times?\s+(?:a|an|every|per|each)\s+${ARCADE_SINGULAR_TIME_UNIT})`;
 const ARCADE_HAZARD_CADENCE_AFTER_PATTERN = new RegExp(
   String.raw`\bhazards?\b[^.!?]{0,40}\b${ARCADE_CADENCE_PHRASE}\b`,
@@ -2147,24 +2133,17 @@ const arcadeHazardAbundanceFromPrompt = (
     : null;
 };
 
-const canonicalHazardLabelTokens = (value: string): string[] =>
-  normalizePromptLabel(value)
-    .split(" ")
-    .filter(Boolean)
-    .map(canonicalizeHazardLabelToken);
-
-const hazardLabelIdentity = (value: string): string =>
-  canonicalHazardLabelTokens(value).join(" ");
-
 const hazardReferenceTokens = (value: string): string[] =>
-  canonicalHazardLabelTokens(value).filter(
-    (token) =>
-      token.length >= 3 &&
-      token !== "the" &&
-      token !== "type" &&
-      token !== "hazard" &&
-      token !== "hazards",
-  );
+  hazardLabelIdentity(value)
+    .split(" ")
+    .filter(
+      (token) =>
+        token.length >= 3 &&
+        token !== "the" &&
+        token !== "type" &&
+        token !== "hazard" &&
+        token !== "hazards",
+    );
 
 const hazardSpeedDirectionFromPrompt = (
   prompt: string,

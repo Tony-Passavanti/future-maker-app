@@ -253,7 +253,7 @@ describe("Chatty hazard type addition persistence", () => {
       projectId: parent.projectId,
       expectedVersionId: initialSave.versionId,
       authoritativeDocument: initialSave.document,
-      descriptionTerms: ["burnt toast"],
+      descriptionTerms: ["burnt toasts!"],
       resolveAsset,
     });
 
@@ -262,7 +262,7 @@ describe("Chatty hazard type addition persistence", () => {
       changed: false,
       document: initialSave.document,
       guidance:
-        "Burnt Toast is already a hazard type. Try asking to add more hazards instead.",
+        "Burnt Toasts! is already a hazard type. Try asking to add more hazards instead.",
     });
     expect(resolveAsset).not.toHaveBeenCalled();
     const loaded = await loadGameDocumentForUser(admin, {
@@ -388,6 +388,80 @@ describe("Chatty hazard type addition persistence", () => {
             resolveSharedAssetCatalogEntry("aurora-ice-puff").assetIds[0],
         },
       },
+    });
+  });
+
+  test("rejects a full-pool asset that does not fit the donor scene", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = arcadeDocument();
+    const arcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const donor = arcade?.hazards?.pool.at(-1);
+    if (!donor) throw new Error("Expected a full-pool donor.");
+    moveEntitiesToSecondaryScene(document, [donor.entityId]);
+    const secondaryScene = document.scenes.find(
+      (scene) => scene.id === "secondary-scene",
+    );
+    if (!secondaryScene) throw new Error("Expected a secondary scene.");
+    secondaryScene.world.size = { width: 46, height: 46 };
+    const donorEntity = secondaryScene.entities.find(
+      (entity) => entity.id === donor.entityId,
+    );
+    if (
+      !donorEntity?.components.transform ||
+      !donorEntity.components.fallingMotion ||
+      !donorEntity.components.spawner
+    ) {
+      throw new Error("Expected a movable full-pool donor.");
+    }
+    donorEntity.components.transform.position = { x: 1, y: 1 };
+    donorEntity.components.fallingMotion = {
+      ...donorEntity.components.fallingMotion,
+      bottomY: 46,
+      laneX: 1,
+      resetY: -44,
+    };
+    donorEntity.components.spawner = {
+      ...donorEntity.components.spawner,
+      lanes: [1],
+    };
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["icy puffs"],
+      resolveAsset: vi
+        .fn()
+        .mockResolvedValue(resolveSharedAssetCatalogEntry("aurora-ice-puff")),
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: "I couldn't add that hazard right now. Your game is unchanged.",
+    });
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    expect(loaded).toMatchObject({
+      ok: true,
+      versionId: initialSave.versionId,
+      document: initialSave.document,
     });
   });
 
