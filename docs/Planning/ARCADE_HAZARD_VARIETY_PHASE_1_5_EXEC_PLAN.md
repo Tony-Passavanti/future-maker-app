@@ -1979,12 +1979,22 @@ document and manifest unchanged when hazard type addition fails`. It
       an ordinary later save. Re-review returned no findings. The focused
       service/provider/domain/resolver/logging/action/component/save-policy set
       passes 632/632 across nine files. With local fake image generation disabled,
-      the complete suite passes 1,510/1,510 across 88 files; lint, typecheck, and
+      the complete suite passes 1,511/1,511 across 88 files; lint, typecheck, and
       diff-check pass. Port-3013 Chromium proves both successful atomic addition
       and the unchanged three-type limit in 2/2 journeys. Implementation commit
       `7337138` opened PR #285 against `feat/ai-first-semantic-starters`.
-      GitHub reports no configured checks; latest-head review and integration
-      merge remain pending.
+      GitHub reports no configured checks. Initial GitHub review found that a
+      source-less legacy hazard manifest entry could evade catalog-ID exclusion;
+      after a genuine Red added a defensive post-selection asset-ID overlap
+      check, local re-review found that exclusion also had to occur before
+      ranking so an eligible runner-up was not discarded. A second genuine Red
+      proved the configured catalog entry was absent from resolver input. Green
+      now maps configured visual asset IDs through the server-owned compatible
+      hazard catalog before ranking and retains the post-selection overlap guard.
+      The focused real-Supabase suite passes 11/11, final local re-review returns
+      no findings, the complete 1,511-test gate and 2/2 browser journeys pass,
+      and the latest-head GitHub review cycle and integration merge remain
+      pending.
 - [ ] H14: Integrate, balance, document, review, and publish the Phase 1.5 manual
       test runbook.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is

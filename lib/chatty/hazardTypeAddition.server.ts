@@ -172,10 +172,11 @@ export async function addHazardTypeToSavedGame({
     };
   }
 
-  const excludedCatalogEntryIds = configuredHazardCatalogEntryIds(
+  const configuredHazardAssets = configuredHazardAssetUsage(
     authoritativeDocument,
     arcade.hazards,
   );
+  const excludedCatalogEntryIds = configuredHazardAssets.catalogEntryIds;
   let selectedAsset: SharedAssetCatalogEntry | null;
   try {
     selectedAsset = await resolveAsset({
@@ -191,6 +192,9 @@ export async function addHazardTypeToSavedGame({
   if (
     !selectedAsset ||
     excludedCatalogEntryIds.has(selectedAsset.id) ||
+    selectedAsset.assetIds.some((assetId) =>
+      configuredHazardAssets.visualAssetIds.has(assetId),
+    ) ||
     selectedAsset.usageEligibility !== "internal-prototype" ||
     selectedAsset.styleContract !== "pixi-overhead-arcade-v1" ||
     !selectedAsset.roles.includes("hazard") ||
@@ -371,19 +375,24 @@ function findArcadeHazards(document: GameDocument):
     : undefined;
 }
 
-function configuredHazardCatalogEntryIds(
+function configuredHazardAssetUsage(
   document: GameDocument,
   hazards: ArcadeHazardConfiguration,
-): Set<string> {
+): {
+  catalogEntryIds: Set<string>;
+  visualAssetIds: Set<string>;
+} {
   const hazardEntityIds = new Set(
     hazards.pool.map((member) => member.entityId),
   );
   const assetsById = new Map(document.assets.map((asset) => [asset.id, asset]));
   const catalogEntryIds = new Set<string>();
+  const visualAssetIds = new Set<string>();
   for (const entity of document.scenes.flatMap((scene) => scene.entities)) {
     if (!hazardEntityIds.has(entity.id)) continue;
     const visual = entity.components.visual;
     const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+    if (assetId) visualAssetIds.add(assetId);
     const asset = assetId ? assetsById.get(assetId) : undefined;
     if (
       asset?.source?.type === "shared-warehouse" &&
@@ -392,7 +401,15 @@ function configuredHazardCatalogEntryIds(
       catalogEntryIds.add(asset.source.catalogAssetId);
     }
   }
-  return catalogEntryIds;
+  for (const entry of findSharedAssetCatalogEntries({
+    role: "hazard",
+    styleContract: "pixi-overhead-arcade-v1",
+  })) {
+    if (entry.assetIds.some((assetId) => visualAssetIds.has(assetId))) {
+      catalogEntryIds.add(entry.id);
+    }
+  }
+  return { catalogEntryIds, visualAssetIds };
 }
 
 function applyCatalogAssetToHazardEntity(

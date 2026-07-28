@@ -174,6 +174,65 @@ describe("Chatty hazard type addition persistence", () => {
     expect(loaded.versionId).not.toBe(initialSave.versionId);
   });
 
+  test("rejects selected art already used by a source-less configured hazard", async () => {
+    if (!parent) throw new Error("Expected test parent.");
+    const document = arcadeDocument();
+    const arcade = document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const firstMember = arcade?.hazards?.pool[0];
+    const hazardEntity = document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.id === firstMember?.entityId);
+    const visual = hazardEntity?.components.visual;
+    const visualAssetId = visual?.mode === "asset" ? visual.assetId : null;
+    const manifestAsset = document.assets.find(
+      (asset) => asset.id === visualAssetId,
+    );
+    const catalogEntryId = manifestAsset?.source?.catalogAssetId;
+    if (!manifestAsset || !catalogEntryId) {
+      throw new Error("Expected a sourced configured hazard asset.");
+    }
+    const selectedAsset = resolveSharedAssetCatalogEntry(catalogEntryId);
+    delete manifestAsset.source;
+    const initialSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document,
+      expectedVersionId: null,
+    });
+    if (!initialSave.ok) throw new Error(initialSave.error);
+    const resolveAsset = vi.fn().mockResolvedValue(selectedAsset);
+
+    const result = await addHazardTypeToSavedGame({
+      admin,
+      userClient,
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      expectedVersionId: initialSave.versionId,
+      authoritativeDocument: initialSave.document,
+      descriptionTerms: ["burnt toast"],
+      resolveAsset,
+    });
+
+    expect(resolveAsset.mock.calls[0]?.[0].excludedCatalogEntryIds).toContain(
+      catalogEntryId,
+    );
+    expect(result).toMatchObject({ ok: false });
+    const loaded = await loadGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+    });
+    expect(loaded).toMatchObject({
+      ok: true,
+      versionId: initialSave.versionId,
+      document: initialSave.document,
+    });
+  });
+
   test("admits one once-scaled protected member for a legacy young pool and keeps later saves idempotent", async () => {
     if (!parent) throw new Error("Expected test parent.");
     const { error: ageError } = await admin
