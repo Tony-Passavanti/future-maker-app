@@ -2043,7 +2043,7 @@ document and manifest unchanged when hazard type addition fails`. It
       zero unresolved threads and a `+1` from
       `chatgpt-codex-connector[bot]`, then squash-merged into
       `feat/ai-first-semantic-starters` as `900805e`.
-- [x] (2026-07-28) H14: Integrate, balance, document, review, and publish the
+- [ ] H14: Integrate, balance, document, review, and publish the
       Phase 1.5 manual test runbook. Slice plan recorded before test changes on
       `test/arcade-hazard-variety-integration` from integration commit
       `900805e`. Behavior: the integrated hazard-variety runtime remains fair
@@ -2151,6 +2151,10 @@ a five-member pool through warning collision and retry`. It fails now
       squash-merged the inventory correction into the integration branch as
       `d678344`. PR #255's exact-head review of `d678344` reported no issues.
       The PR remains draft, open, and unmerged for Tony's manual gate.
+      Documentation PR #289 is the final repository checkpoint. Because
+      merging that checkpoint creates a new integration head, H14 remains
+      unchecked until PR #255 completes review on the post-merge head. Record
+      that terminal reviewer signal on PR #255 without another repository push.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
@@ -2828,9 +2832,10 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-All H0-H14 implementation and integration PRs are reviewed and merged into
-`feat/ai-first-semantic-starters`, and PR #255 has completed latest-head review.
-The integrated automated evidence covers three distinct hazard types, five pooled
+All H0-H14 implementation and integration work through `d678344` is reviewed
+and merged into `feat/ai-first-semantic-starters`; the final planning checkpoint
+and its resulting exact-head PR #255 review remain. The integrated automated
+evidence covers three distinct hazard types, five pooled
 instances, top/left/right entry, the closed straight/diagonal/weave/horizontal-
 sweep profile set, and the one/one/two/three/five concurrency ladder. Every
 difficulty row enforces a 300 ms warning minimum, the 750 ms player reaction
@@ -4311,6 +4316,7 @@ exact-head review.
 
 Revision note (2026-07-28): PR #288 passed latest-head review and merged the
 environment-inventory correction as `d678344`; PR #255 then reported no issues
-on that exact integration head. H14's automated implementation and review work
-is complete, PR #255 remains draft/open/unmerged, and only Tony's separate
-manual acceptance gate remains unchecked before Phase 2 S6.
+on that integration head. The final planning checkpoint intentionally leaves
+H14 pending until its merge creates the terminal integration head and PR #255
+reviews that exact head. That reviewer result must be recorded on PR #255
+without another repository push; Tony's separate manual gate remains unchecked.

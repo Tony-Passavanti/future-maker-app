@@ -126,6 +126,12 @@ before checking the gate below.
       dodge/collect browser fixtures, exhaustive protected-young Chatty
       journey, and manual runbook are prepared for H14 review. This records
       provenance only; the entry gate below remains unchanged and unchecked.
+- [x] (2026-07-28) Phase 1.5 H14 implementation, follow-up review corrections,
+      and the manual runbook are merged through integration commit `d678344`.
+      PR #255 reported no issues on that head. The final planning checkpoint
+      must merge and receive one terminal exact-head PR #255 review before H14
+      closes; record that signal on PR #255 without another repository push.
+      The manual entry gate below remains unchanged and unchecked.
 - [ ] Entry gate: Tony explicitly accepts the completed Phase 1.5
       hazard-variety result.
 - [ ] S6: Extend typed interpretation, resolution, and generation to soft
@@ -404,3 +410,8 @@ Revision note (2026-07-25): Phase 1.5 H5B/H5C now fully own catch/avoid
 semantic routing and multi-hazard creation. S6 is narrowed to soft shooter only;
 its red fails on the missing `soft_shooter` variant rather than a stale
 dodge/collect-only assumption.
+
+Revision note (2026-07-28): Synchronized Phase 2 with the reviewed Phase 1.5
+H14 implementation and its final planning checkpoint. The post-checkpoint
+exact-head PR #255 reviewer signal remains the last automated H14 gate, and the
+separate Tony acceptance gate still blocks S6.

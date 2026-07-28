@@ -11,9 +11,10 @@ that work.
 - `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
   accepted and Tony has authorized autonomous H0, H1-H5D, and H7-H14
   implementation, including the independent H3A-H3C and H4A-H4G slices, on
-  `feat/ai-first-semantic-starters`. H0-H14 and the latest-head review of draft
-  PR #255 are complete; the PR remains open and unmerged, and the checked-in
-  runbook is ready. Stop for the plan's manual gate.
+  `feat/ai-first-semantic-starters`. H0-H14 implementation is complete, the
+  checked-in runbook is ready, and only the final post-checkpoint exact-head
+  review of draft PR #255 remains before the manual gate. Keep the PR open and
+  unmerged.
 
 ## Gated
 
