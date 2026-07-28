@@ -33,11 +33,14 @@ export async function verifySemanticStarterCompleteness(
   }
   let value: unknown;
   try {
-    value = JSON.parse(providerText);
+    value = JSON.parse(wholeResponseJsonText(providerText));
   } catch {
     return { kind: "invalid_output" };
   }
-  if (!isRecord(value) || Object.keys(value).some((key) => !["disposition", "reason"].includes(key))) {
+  if (
+    !isRecord(value) ||
+    Object.keys(value).some((key) => !["disposition", "reason"].includes(key))
+  ) {
     return { kind: "invalid_output" };
   }
   if (value.disposition === "complete" && !Object.hasOwn(value, "reason")) {
@@ -56,6 +59,13 @@ export async function verifySemanticStarterCompleteness(
     };
   }
   return { kind: "invalid_output" };
+}
+
+function wholeResponseJsonText(providerText: string): string {
+  const fencedJson = /^\s*```json[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*\s*$/i.exec(
+    providerText,
+  );
+  return fencedJson?.[1] ?? providerText;
 }
 
 export const anthropicSemanticCompletenessProvider: SemanticCompletenessProvider =
@@ -84,7 +94,7 @@ export const anthropicSemanticCompletenessProvider: SemanticCompletenessProvider
         max_tokens: 160,
         temperature: 0,
         system:
-          "Check only whether the validated arcade intent preserves every distinct hazard explicitly requested by the prompt. Return exactly one JSON object: {\"disposition\":\"complete\"} or {\"disposition\":\"incomplete\",\"reason\":\"omitted_hazard_type\"|\"merged_distinct_hazard_types\"|\"too_many_hazard_types\"}. Do not add, rewrite, or reinterpret the intent. Four or more distinct hazards are too_many_hazard_types.",
+          'Check only whether the validated arcade intent preserves every distinct hazard explicitly requested by the prompt. Return exactly one JSON object: {"disposition":"complete"} or {"disposition":"incomplete","reason":"omitted_hazard_type"|"merged_distinct_hazard_types"|"too_many_hazard_types"}. Do not add, rewrite, or reinterpret the intent. Four or more distinct hazards are too_many_hazard_types.',
         messages: [
           {
             role: "user",
@@ -108,7 +118,8 @@ export const anthropicSemanticCompletenessProvider: SemanticCompletenessProvider
       .map((block) => block.text)
       .join("")
       .trim();
-    if (!text) throw new Error("Semantic completeness provider returned no text.");
+    if (!text)
+      throw new Error("Semantic completeness provider returned no text.");
     return text;
   };
 
