@@ -6,7 +6,7 @@ an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
 Reflects: AI-first semantic starter creation Phase 1 through S5, Arcade Hazard
-Variety Phase 1.5 through H5C, and asset-factory batch-005.
+Variety Phase 1.5 through H14, and asset-factory batch-005.
 
 ---
 
@@ -577,9 +577,11 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   staggering, reuse, and deterministic retry, and verifies locked goals require
   collected inventory before completion.
 - E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/pixi-preview.spec.ts
--g "runs two simultaneous pooled hazards"` - verifies a generated Normal
-  catch/avoid game renders warning state, reaches two simultaneous active pooled
-  hazards, applies a collision, enters game-over, and retries.
+-g "three distinct hazard types|three-type dodge collect"` - verifies
+  five-member, three-type catch/avoid and dodge/collect fixtures. Catch/avoid
+  reaches the Very Hard five-hazard cap, applies a collision, enters game-over,
+  and retries; dodge/collect exercises top/left/right bounded motion, scores a
+  collectible, and completes its timer.
 - Unit/integration: `npx vitest run lib/starter-prompts/ageBand.test.ts
 lib/game-engine/agePolicy.test.ts lib/game-engine/saveDocument.test.ts
 lib/game-engine/restoreDocument.test.ts lib/chatty/imagePreview.test.ts
@@ -589,8 +591,11 @@ app/(app)/games/[id]/actions.unit.test.ts` - verifies server-owned young-age
   authoritative provider input, and enforcement through every save path.
 - E2E: `PLAYWRIGHT_PORT=3013 FMS_FAKE_CHATTY=1 npx playwright test
 tests/e2e/pixi-chatty-structured-edit.spec.ts -g "complete young arcade
-profile"` - creates a real age-6 arcade, requests a harder game, and verifies
-  friendly guidance plus the unchanged persisted young profile after reload.
+profile"` - creates a real age-6 arcade, requests every Phase 1.5 Chatty hazard
+  command family, verifies friendly guidance or the one server-owned distinct-
+  type addition as applicable, and proves the protected difficulty, density,
+  speed, motion, geometry, and player-speed profile remains authoritative after
+  reload.
 - E2E: `PLAYWRIGHT_PORT=3013 npx playwright test
 tests/e2e/pixi-chatty-structured-edit.spec.ts -g "server-owned hazard type|three-type
 game"` - verifies one distinct hazard type, its pool member and copied manifest
