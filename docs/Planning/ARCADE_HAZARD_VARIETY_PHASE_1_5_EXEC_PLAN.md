@@ -2043,7 +2043,7 @@ document and manifest unchanged when hazard type addition fails`. It
       zero unresolved threads and a `+1` from
       `chatgpt-codex-connector[bot]`, then squash-merged into
       `feat/ai-first-semantic-starters` as `900805e`.
-- [ ] H14: Integrate, balance, document, review, and publish the
+- [x] (2026-07-28) H14: Integrate, balance, document, review, and publish the
       Phase 1.5 manual test runbook. Slice plan recorded before test changes on
       `test/arcade-hazard-variety-integration` from integration commit
       `900805e`. Behavior: the integrated hazard-variety runtime remains fair
@@ -2146,7 +2146,11 @@ a five-member pool through warning collision and retry`. It fails now
       1,511/1,517 tests passed and six unchanged image-generation tests exposed
       the local Playwright fake-image switch. With that E2E-only switch set to
       non-enabling `0` for the process, its focused suite passes 7/7 and the
-      complete suite passes 1,517/1,517 across 88 files.
+      complete suite passes 1,517/1,517 across 88 files. PR #288 completed
+      latest-head review with zero unresolved threads and a `+1`, then
+      squash-merged the inventory correction into the integration branch as
+      `d678344`. PR #255's exact-head review of `d678344` reported no issues.
+      The PR remains draft, open, and unmerged for Tony's manual gate.
 - [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
       the only authority that unlocks Phase 2 S6.
 
@@ -2824,10 +2828,9 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-All H0-H14 implementation PRs are reviewed and merged into
-`feat/ai-first-semantic-starters`; H14 remains open only for PR #255's required
-latest-head review and the manual gate. The integrated automated evidence
-covers three distinct hazard types, five pooled
+All H0-H14 implementation and integration PRs are reviewed and merged into
+`feat/ai-first-semantic-starters`, and PR #255 has completed latest-head review.
+The integrated automated evidence covers three distinct hazard types, five pooled
 instances, top/left/right entry, the closed straight/diagonal/weave/horizontal-
 sweep profile set, and the one/one/two/three/five concurrency ladder. Every
 difficulty row enforces a 300 ms warning minimum, the 750 ms player reaction
@@ -2835,10 +2838,11 @@ boundary (749 ms rejected and 751 ms accepted), one-life overlap protection,
 eventual path exit, no backlog burst, and the 500 px/s vector-speed ceiling.
 The initial difficulty, speed, frequency, and concurrency baselines required no
 balancing changes. Arbitrary free-angle motion, acceleration, homing, and entry
-from below remain intentionally unsupported. PR #286 merged H14 as `2aab5cb`;
-PR #255 remains open and unmerged pending its latest-head review and Tony's
-manual acceptance using the published runbook. The unchecked manual gate below
-continues to block Phase 2 S6.
+from below remain intentionally unsupported. PR #286 merged H14's implementation
+as `2aab5cb`, and PR #288 merged the final review correction as `d678344`. PR
+#255 remains draft, open, and unmerged pending Tony's manual acceptance using
+the published runbook. The unchecked manual gate below continues to block Phase
+2 S6.
 
 ## Context and Orientation
 
@@ -4304,3 +4308,9 @@ provider, Playwright, prompt-routing, or production behavior. Required local
 review returned no findings, and the exact-worktree full suite, lint, typecheck,
 format, and inventory checks pass; H14 remains open for the follow-up and final
 exact-head review.
+
+Revision note (2026-07-28): PR #288 passed latest-head review and merged the
+environment-inventory correction as `d678344`; PR #255 then reported no issues
+on that exact integration head. H14's automated implementation and review work
+is complete, PR #255 remains draft/open/unmerged, and only Tony's separate
+manual acceptance gate remains unchecked before Phase 2 S6.
