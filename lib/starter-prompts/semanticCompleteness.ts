@@ -1,4 +1,4 @@
-import type { SupportedSemanticArcadeIntent } from "./semanticIntent";
+import type { SupportedSemanticHazardIntent } from "./semanticIntent";
 
 export const SEMANTIC_STARTER_COMPLETENESS_MODEL = "claude-sonnet-4-6";
 
@@ -13,7 +13,7 @@ export type SemanticCompletenessIncompleteReason =
 
 export type SemanticCompletenessProvider = (input: {
   prompt: string;
-  intent: SupportedSemanticArcadeIntent;
+  intent: SupportedSemanticHazardIntent;
 }) => Promise<string>;
 
 export type SemanticCompletenessResult =
@@ -22,7 +22,7 @@ export type SemanticCompletenessResult =
   | { kind: "invalid_output" | "unavailable" };
 
 export async function verifySemanticStarterCompleteness(
-  input: { prompt: string; intent: SupportedSemanticArcadeIntent },
+  input: { prompt: string; intent: SupportedSemanticHazardIntent },
   provider: SemanticCompletenessProvider = anthropicSemanticCompletenessProvider,
 ): Promise<SemanticCompletenessResult> {
   let providerText: string;

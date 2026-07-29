@@ -2043,7 +2043,7 @@ document and manifest unchanged when hazard type addition fails`. It
       zero unresolved threads and a `+1` from
       `chatgpt-codex-connector[bot]`, then squash-merged into
       `feat/ai-first-semantic-starters` as `900805e`.
-- [ ] H14: Integrate, balance, document, review, and publish the
+- [x] H14: Integrate, balance, document, review, and publish the
       Phase 1.5 manual test runbook. Slice plan recorded before test changes on
       `test/arcade-hazard-variety-integration` from integration commit
       `900805e`. Behavior: the integrated hazard-variety runtime remains fair
@@ -2155,8 +2155,11 @@ a five-member pool through warning collision and retry`. It fails now
       merging that checkpoint creates a new integration head, H14 remains
       unchecked until PR #255 completes review on the post-merge head. Record
       that terminal reviewer signal on PR #255 without another repository push.
-- [ ] Manual gate: Tony explicitly accepts Phase 1.5 hazard variety. This is
-      the only authority that unlocks Phase 2 S6.
+      PR #290 then addressed the terminal review's bounded completeness-response
+      finding, merged as `dd0a6ba`, and PR #255 reported no major issues on that
+      exact frozen head with every review thread resolved.
+- [x] (2026-07-29) Manual gate: Tony explicitly accepted Phase 1.5 hazard
+      variety and authorized autonomous Phase 2 S6-S9 implementation.
 
 ## Parallelization Plan
 
@@ -2832,9 +2835,9 @@ while synchronized warnings are active` proves two avoid spawners currently
 
 ## Outcomes & Retrospective
 
-All H0-H14 implementation and integration work through `d678344` is reviewed
-and merged into `feat/ai-first-semantic-starters`; the final planning checkpoint
-and its resulting exact-head PR #255 review remain. The integrated automated
+All H0-H14 implementation and integration work through `dd0a6ba` is reviewed
+and merged into `feat/ai-first-semantic-starters`; the final exact-head PR #255
+review reported no major issues and every thread is resolved. The integrated automated
 evidence covers three distinct hazard types, five pooled
 instances, top/left/right entry, the closed straight/diagonal/weave/horizontal-
 sweep profile set, and the one/one/two/three/five concurrency ladder. Every
@@ -2844,10 +2847,10 @@ eventual path exit, no backlog burst, and the 500 px/s vector-speed ceiling.
 The initial difficulty, speed, frequency, and concurrency baselines required no
 balancing changes. Arbitrary free-angle motion, acceleration, homing, and entry
 from below remain intentionally unsupported. PR #286 merged H14's implementation
-as `2aab5cb`, and PR #288 merged the final review correction as `d678344`. PR
-#255 remains draft, open, and unmerged pending Tony's manual acceptance using
-the published runbook. The unchecked manual gate below continues to block Phase
-2 S6.
+as `2aab5cb`, PR #288 merged the environment correction as `d678344`, and PR
+#290 merged the bounded completeness-response correction as `dd0a6ba`. Tony
+accepted the manual result on 2026-07-29 and authorized Phase 2. PR #255 remains
+draft, open, and unmerged while that work continues.
 
 ## Context and Orientation
 
@@ -4334,3 +4337,8 @@ an initial load-related timeout, the two-worker full suite passes 88 files and
 findings. Merging and reviewing the follow-up will create one new frozen
 integration head for PR #255; H14 and Tony's manual gate remain unchecked until
 that exact-head review completes.
+
+Revision note (2026-07-29): PR #290 merged the bounded completeness-response
+correction as `dd0a6ba`, and PR #255's exact-head review reported no major
+issues with every thread resolved. Tony then accepted the Phase 1.5 manual
+result and explicitly authorized autonomous Phase 2 S6-S9 implementation.

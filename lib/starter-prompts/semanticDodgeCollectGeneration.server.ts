@@ -9,7 +9,10 @@ import {
 import { embedSemanticSlotDescriptions } from "@/lib/game-engine/semantic-assets/embeddings";
 import { createOpenAiEmbeddingClient } from "@/lib/game-engine/semantic-assets/embeddings.server";
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
-import { resolveSemanticArcadeAssetSet } from "@/lib/game-engine/semantic-assets/resolveAssetSet";
+import {
+  resolveSemanticArcadeAssetSet,
+  resolveSemanticSoftShooterAssetSet,
+} from "@/lib/game-engine/semantic-assets/resolveAssetSet";
 import type {
   EmbeddingClient,
   SemanticAssetIndex,
@@ -17,6 +20,8 @@ import type {
 
 import {
   validateSemanticStarterIntent,
+  type CatchAvoidSemanticIntent,
+  type DodgeCollectSemanticIntent,
   type SupportedSemanticArcadeIntent,
 } from "./semanticIntent";
 import {
@@ -24,6 +29,7 @@ import {
   type ResolvedCatchAvoidAssets,
   type ResolvedDodgeCollectAssets,
   type ResolvedSemanticHazardAsset,
+  type ResolvedSoftShooterAssets,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
@@ -64,9 +70,58 @@ export async function buildSemanticArcadeDocument({
   const expectedTemplateId =
     supportedIntent.family === "dodge_collect"
       ? "pixi-dodge-collect-arcade"
-      : "pixi-catch-avoid-arcade";
+      : supportedIntent.family === "catch_avoid"
+        ? "pixi-catch-avoid-arcade"
+        : "pixi-soft-shooter-arcade";
   if (plan.templateId !== expectedTemplateId) {
     return { kind: "invalid_request" };
+  }
+  if (supportedIntent.family === "soft_shooter") {
+    const slotDescriptions = [
+      { slot: "environment", description: supportedIntent.environment },
+      { slot: "player", description: supportedIntent.player },
+      { slot: "projectile", description: supportedIntent.projectile },
+      { slot: "target", description: supportedIntent.target },
+    ] as const;
+    const embeddedSlots = await embedSemanticSlotDescriptions(
+      slotDescriptions.map(({ description }) => description),
+      embeddingClient,
+    );
+    const embeddedBySlot = Object.fromEntries(
+      slotDescriptions.map(({ slot }, slotIndex) => [
+        slot,
+        embeddedSlots[slotIndex]!,
+      ]),
+    ) as Record<(typeof slotDescriptions)[number]["slot"], number[]>;
+    const resolution = resolveSemanticSoftShooterAssetSet({
+      intent: supportedIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+      ),
+      queryVectors: embeddedBySlot,
+    });
+    const environment = resolution.environment.selected;
+    const player = resolution.player.selected;
+    const projectile = resolution.projectile.selected;
+    const target = resolution.target.selected;
+    if (!environment || !player || !projectile || !target) {
+      return { kind: "low_confidence" };
+    }
+    const resolvedSoftShooterAssets: ResolvedSoftShooterAssets = {
+      environment,
+      player,
+      projectile,
+      target,
+    };
+    const document = buildStarterDocumentFromPlan({
+      gameName,
+      plan,
+      resolvedSoftShooterAssets,
+    });
+    return document
+      ? { kind: "created", document }
+      : { kind: "invalid_request" };
   }
   const positive =
     supportedIntent.family === "dodge_collect"
@@ -201,7 +256,7 @@ const SEMANTIC_FREQUENCY_MULTIPLIER = {
 
 function applySemanticStarterTuning(
   document: NonNullable<ReturnType<typeof buildStarterDocumentFromPlan>>,
-  intent: SupportedSemanticArcadeIntent,
+  intent: DodgeCollectSemanticIntent | CatchAvoidSemanticIntent,
   ageBand: StarterPromptPlan["ageBand"],
 ): NonNullable<ReturnType<typeof buildStarterDocumentFromPlan>> {
   if (ageBand === "5-7") return document;
@@ -332,6 +387,13 @@ function snowyAnchorEmbeddingClient(
     ["burnt toast", "bakery-parade-burnt-toast-01"],
     ["flour puff", "bakery-parade-flour-puff-01"],
     ["icy gust", "snowy-summit-courier-icy-gust-01"],
+    [
+      "moonlit festival playfield",
+      "moonlight-music-festival-moonlit-festival-01",
+    ],
+    ["star drum catcher", "moonlight-music-festival-star-drum-catcher-01"],
+    ["sound wave", "moonlight-music-festival-sound-wave-01"],
+    ["sleepy cloud", "moonlight-music-festival-sleepy-cloud-01"],
   ]);
   const vectors = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),

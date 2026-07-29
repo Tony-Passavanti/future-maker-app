@@ -4,6 +4,7 @@ import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
   SemanticDescription,
+  SoftShooterSemanticIntent,
 } from "../../starter-prompts/semanticIntent";
 import type { SharedAssetCatalogEntry } from "../assetCatalog";
 import { findSharedAssetCatalogEntries } from "../assets";
@@ -13,6 +14,7 @@ import {
   resolveSemanticAssetSet,
   resolveSemanticCatchAvoidAssetSet,
   resolveSemanticHazardAsset,
+  resolveSemanticSoftShooterAssetSet,
 } from "./resolveAssetSet";
 
 const intent: DodgeCollectSemanticIntent = {
@@ -30,6 +32,48 @@ const intent: DodgeCollectSemanticIntent = {
 };
 
 describe("resolveSemanticAssetSet", () => {
+  it("resolves typed soft-shooter player projectile target and environment roles", () => {
+    const shooterIntent: SoftShooterSemanticIntent = {
+      schemaVersion: 1,
+      supportDisposition: "supported",
+      family: "soft_shooter",
+      suggestedGameName: "Bubble Comet Patrol",
+      childFacingSummary:
+        "Guide a moon rover and launch soap bubbles at incoming comets.",
+      theme: description("playful space patrol"),
+      environment: description("moonlit starfield"),
+      player: description("moon rover"),
+      projectile: description("soap bubble"),
+      target: description("incoming comet"),
+    };
+    const catalog = [
+      entry("starfield", "space", "background", ["moonlit starfield"]),
+      entry("moon-rover", "space", "arcade-player-object", ["moon rover"]),
+      entry("soap-bubble", "space", "projectile", ["soap bubble"]),
+      entry("comet", "space", "hazard", ["incoming comet"]),
+    ];
+
+    const result = resolveSemanticSoftShooterAssetSet({
+      intent: shooterIntent,
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        environment: [1, 0],
+        player: [1, 0],
+        projectile: [1, 0],
+        target: [1, 0],
+      },
+    });
+
+    expect(result.preferredPackId).toBe("space");
+    expect(result.environment.selected?.id).toBe("starfield");
+    expect(result.player.selected?.id).toBe("moon-rover");
+    expect(result.projectile.selected?.id).toBe("soap-bubble");
+    expect(result.target.selected?.id).toBe("comet");
+  });
+
   it("selects a confident distinct hazard after excluding configured asset ids", () => {
     const toast = entry("burnt-toast", "bakery", "hazard", ["burnt toast"]);
     const branches = entry("falling-branches", "forest", "hazard", [

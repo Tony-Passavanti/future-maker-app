@@ -11,6 +11,7 @@ import {
 import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
+  SoftShooterSemanticIntent,
 } from "./semanticIntent";
 import { interpretSemanticStarterPrompt } from "./semanticInterpreter";
 import type { StarterPromptPlan } from "./types";
@@ -124,7 +125,87 @@ const catchPlan: StarterPromptPlan = {
   childFacingSummary: catchIntent.childFacingSummary,
 };
 
+const softShooterIntent: SoftShooterSemanticIntent = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "soft_shooter",
+  suggestedGameName: "Moonlight Sound Patrol",
+  childFacingSummary:
+    "Guide a star drum catcher and launch sound waves at sleepy clouds.",
+  theme: description("moonlight music festival"),
+  environment: description("moonlit festival playfield"),
+  player: description("star drum catcher"),
+  projectile: description("sound wave"),
+  target: description("sleepy cloud"),
+};
+
+const softShooterPlan: StarterPromptPlan = {
+  ...plan,
+  promptId: "semantic-ai-soft-shooter",
+  sourcePrompt:
+    "Make a moonlight music game where a star drum catcher sends sound waves toward sleepy clouds.",
+  intentFrame: {
+    ...plan.intentFrame,
+    theme: softShooterIntent.theme.description,
+    playerRole: softShooterIntent.player.description,
+    environment: softShooterIntent.environment.description,
+    mechanics: ["arcade-soft-shooter-loop"],
+    objective: softShooterIntent.childFacingSummary,
+    requestedAssets: [
+      softShooterIntent.environment.description,
+      softShooterIntent.player.description,
+      softShooterIntent.projectile.description,
+      softShooterIntent.target.description,
+    ],
+    constraints: ["Create one small single-player soft-shooter arcade scene."],
+  },
+  templateId: "pixi-soft-shooter-arcade",
+  capabilityIds: ["arcade-soft-shooter-loop"],
+  childFacingSummary: softShooterIntent.childFacingSummary,
+};
+
 describe("buildSemanticArcadeDocument", () => {
+  it("builds a soft-shooter document from all four resolved semantic roles", async () => {
+    const index = loadGeneratedSemanticAssetIndex();
+
+    const result = await buildSemanticArcadeDocument({
+      gameName: softShooterIntent.suggestedGameName,
+      plan: softShooterPlan,
+      intent: softShooterIntent,
+      embeddingClient: softShooterEmbeddingClient(index),
+      index,
+    });
+
+    expect(result.kind).toBe("created");
+    if (result.kind !== "created") return;
+    const assetsById = new Map(
+      result.document.assets.map((asset) => [asset.id, asset]),
+    );
+    const scene = result.document.scenes.find(
+      (candidate) => candidate.id === result.document.startSceneId,
+    );
+    const sourceCatalogId = (entityId: string) => {
+      const visual = scene?.entities.find((entity) => entity.id === entityId)
+        ?.components.visual;
+      const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+      return assetId
+        ? assetsById.get(assetId)?.source?.catalogAssetId
+        : undefined;
+    };
+    expect(sourceCatalogId("player")).toBe(
+      "moonlight-music-festival-star-drum-catcher-01",
+    );
+    expect(sourceCatalogId("sparkle-shot")).toBe(
+      "moonlight-music-festival-sound-wave-01",
+    );
+    expect(sourceCatalogId("incoming-asteroid")).toBe(
+      "moonlight-music-festival-sleepy-cloud-01",
+    );
+    expect(sourceCatalogId("arcade-background")).toBe(
+      "moonlight-music-festival-moonlit-festival-01",
+    );
+  });
+
   it("batches all semantic asset queries in one embedding request", async () => {
     const interpretation = await interpretSemanticStarterPrompt(
       { prompt: plan.sourcePrompt, ageBand: plan.ageBand },
@@ -587,6 +668,47 @@ function snowyEmbeddingClient(
     [intent.player.description, "snowy-summit-courier-sled-courier-01"],
     [intent.collectible.description, "snowy-summit-courier-lantern-token-01"],
     [intent.hazards[0]!.description, "snowy-summit-courier-snow-clump-01"],
+  ]);
+  return {
+    model: index.model,
+    dimensions: index.dimensions,
+    async embed() {
+      throw new Error("Runtime semantic queries must be batched.");
+    },
+    embedMany: vi.fn(async (inputs: readonly string[]) =>
+      inputs.map((input) => {
+        const id = idsByDescription.get(input.split(" | ")[0] ?? "");
+        const vector = id ? vectors.get(id) : undefined;
+        if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
+        return vector;
+      }),
+    ),
+  };
+}
+
+function softShooterEmbeddingClient(
+  index: ReturnType<typeof loadGeneratedSemanticAssetIndex>,
+): EmbeddingClient {
+  const vectors = new Map(
+    index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+  );
+  const idsByDescription = new Map([
+    [
+      softShooterIntent.environment.description,
+      "moonlight-music-festival-moonlit-festival-01",
+    ],
+    [
+      softShooterIntent.player.description,
+      "moonlight-music-festival-star-drum-catcher-01",
+    ],
+    [
+      softShooterIntent.projectile.description,
+      "moonlight-music-festival-sound-wave-01",
+    ],
+    [
+      softShooterIntent.target.description,
+      "moonlight-music-festival-sleepy-cloud-01",
+    ],
   ]);
   return {
     model: index.model,

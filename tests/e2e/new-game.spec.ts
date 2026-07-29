@@ -423,6 +423,71 @@ test("New Game preview and confirm render the semantic snowy dodge/collect set",
   });
 });
 
+test("New Game preview and confirm render the semantic soft-shooter set", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `semantic-soft-shooter-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a moonlight music game where a star drum catcher sends sound waves toward sleepy clouds.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+
+  await expect(dialog.getByText("AI interpretation")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "Guide a star drum catcher and launch sound waves at sleepy clouds.",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel(/game name/i)).toHaveValue(
+    "Moonlight Sound Patrol",
+  );
+
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+    timeout: 45_000,
+  });
+  await expect(
+    page.getByTestId("game-engine-canvas-host").locator("canvas"),
+  ).toBeVisible();
+
+  const projectId = page.url().split("/").at(-1)!;
+  const document = await loadCurrentGameDocument(projectId);
+  const assetsById = new Map(
+    (document.assets ?? []).map((asset) => [asset.id, asset]),
+  );
+  const entities = document.scenes?.[0]?.entities ?? [];
+  const catalogIdForEntity = (entityId: string) => {
+    const assetId = entities.find((entity) => entity.id === entityId)
+      ?.components?.visual?.assetId;
+    return assetId
+      ? assetsById.get(assetId)?.source?.catalogAssetId
+      : undefined;
+  };
+  expect(document.metadata?.template).toBe("pixi-soft-shooter-arcade");
+  expect(
+    document.systems?.find((system) => system.id === "arcade-loop")?.mode,
+  ).toBe("soft-shooter");
+  expect({
+    environment: catalogIdForEntity("arcade-background"),
+    player: catalogIdForEntity("player"),
+    projectile: catalogIdForEntity("sparkle-shot"),
+    target: catalogIdForEntity("incoming-asteroid"),
+  }).toEqual({
+    environment: "moonlight-music-festival-moonlit-festival-01",
+    player: "moonlight-music-festival-star-drum-catcher-01",
+    projectile: "moonlight-music-festival-sound-wave-01",
+    target: "moonlight-music-festival-sleepy-cloud-01",
+  });
+});
+
 test("creates a default single-hazard catch avoid starter", async ({
   page,
 }) => {

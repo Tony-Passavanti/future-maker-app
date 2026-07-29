@@ -54,6 +54,40 @@ const INPUT = {
   ageBand: "11-13" as const,
 };
 
+const SOFT_SHOOTER_INTENT = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "soft_shooter",
+  suggestedGameName: "Bubble Comet Patrol",
+  childFacingSummary:
+    "Guide a moon rover and launch soap bubbles at incoming comets.",
+  theme: {
+    description: "playful space patrol",
+    synonyms: ["friendly cosmic mission"],
+    visualQualifiers: ["bright candy colors"],
+  },
+  environment: {
+    description: "moonlit starfield",
+    synonyms: ["outer space"],
+    visualQualifiers: ["deep blue sky"],
+  },
+  player: {
+    description: "moon rover",
+    synonyms: ["space buggy"],
+    visualQualifiers: ["round silver cabin"],
+  },
+  projectile: {
+    description: "soap bubble",
+    synonyms: ["bubble puff"],
+    visualQualifiers: ["shimmering rainbow edge"],
+  },
+  target: {
+    description: "incoming comet",
+    synonyms: ["space rock"],
+    visualQualifiers: ["soft purple glow"],
+  },
+} as const;
+
 describe("semantic starter interpreter", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -69,6 +103,27 @@ describe("semantic starter interpreter", () => {
     ).resolves.toEqual({
       kind: "intent",
       intent: VALIDATED_INTENT,
+      attemptCount: 1,
+    });
+  });
+
+  it("extracts required semantic slots for soft shooter", async () => {
+    const provider: SemanticStarterProvider = vi.fn(async () =>
+      JSON.stringify(SOFT_SHOOTER_INTENT),
+    );
+
+    await expect(
+      interpretSemanticStarterPrompt(
+        {
+          prompt:
+            "Build a starry patrol where a moon rover puffs soap bubbles toward incoming comets.",
+          ageBand: "11-13",
+        },
+        { provider, isRetryAuthorized: async () => false },
+      ),
+    ).resolves.toEqual({
+      kind: "intent",
+      intent: SOFT_SHOOTER_INTENT,
       attemptCount: 1,
     });
   });
