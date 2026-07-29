@@ -54,6 +54,13 @@ export type ResolvedCatchAvoidAssets = {
   hazards: readonly ResolvedSemanticHazardAsset[];
 };
 
+export type ResolvedSoftShooterAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  projectile: SharedAssetCatalogEntry;
+  target: SharedAssetCatalogEntry;
+};
+
 export type ResolvedSemanticHazardAsset = {
   key: string;
   label: string;
@@ -433,11 +440,13 @@ export function buildStarterDocumentFromPlan({
   plan,
   resolvedCatchAvoidAssets,
   resolvedDodgeCollectAssets,
+  resolvedSoftShooterAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
   resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
 }): GameDocument | null {
   const validation = validateStarterPromptPlan(plan);
   if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
@@ -449,6 +458,7 @@ export function buildStarterDocumentFromPlan({
     plan: validation.plan,
     resolvedCatchAvoidAssets,
     resolvedDodgeCollectAssets,
+    resolvedSoftShooterAssets,
   });
 }
 
@@ -474,6 +484,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
   value: string,
 ): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
+    allowHarmlessProjectileDescription: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -624,11 +635,13 @@ function buildPixiStarterDocument({
   plan,
   resolvedCatchAvoidAssets,
   resolvedDodgeCollectAssets,
+  resolvedSoftShooterAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
   resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return applyArcadeAgeFitProfile(
@@ -652,7 +665,11 @@ function buildPixiStarterDocument({
   }
   if (plan.templateId === "pixi-soft-shooter-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiSoftShooterArcadeDocument({ gameName, plan }),
+      buildPixiSoftShooterArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedSoftShooterAssets,
+      }),
       plan.ageBand,
     );
   }
@@ -1192,9 +1209,11 @@ function applyDefaultArcadeHazardPool(
 function buildPixiSoftShooterArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedSoftShooterAssets;
 }): GameDocument {
   const seed = buildArcadeSoftShooterSeed(plan.sourcePrompt) ?? {
     playerRoleLabel: "spaceship",
@@ -1207,7 +1226,7 @@ function buildPixiSoftShooterArcadeDocument({
   const title = sanitizeGameName(gameName);
   const targetName = toTitleLabel(seed.targetLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1268,6 +1287,57 @@ function buildPixiSoftShooterArcadeDocument({
         ],
       },
     ],
+  };
+  if (!resolvedAssets) return document;
+
+  const assets = [
+    resolvedAssets.environment,
+    resolvedAssets.player,
+    resolvedAssets.projectile,
+    resolvedAssets.target,
+  ].reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  return {
+    ...document,
+    assets,
+    scenes: document.scenes.map((scene) =>
+      scene.id !== document.startSceneId
+        ? scene
+        : {
+            ...scene,
+            entities: [
+              makeSharedArcadeBackgroundEntity(
+                resolvedAssets.environment,
+                scene.world.size,
+                plan.intentFrame.theme,
+                scene.terrain ? scene.terrain.layer - 1 : 0,
+              ),
+              ...scene.entities.map((entity) => {
+                if (entity.id === "player") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.player,
+                  );
+                }
+                if (entity.id === "sparkle-shot") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.projectile,
+                  );
+                }
+                if (entity.id === "incoming-asteroid") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.target,
+                  );
+                }
+                return entity;
+              }),
+            ],
+          },
+    ),
   };
 }
 
@@ -3054,15 +3124,26 @@ function hasUnsupportedPlannerOutputTimerScope(
 function hasPlannerIneligibleRetryPrompt(
   normalizedPrompt: string,
   {
+    allowHarmlessProjectileDescription = false,
     allowRunnerPlayerDescription = false,
-  }: { allowRunnerPlayerDescription?: boolean } = {},
+  }: {
+    allowHarmlessProjectileDescription?: boolean;
+    allowRunnerPlayerDescription?: boolean;
+  } = {},
 ): boolean {
+  const plannerInputOnlyText = allowHarmlessProjectileDescription
+    ? normalizedPrompt.replace(
+        /\bharmless\s+projectiles?\b/g,
+        "harmless objects",
+      )
+    : normalizedPrompt;
+
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS.test(
       starterPlannerOutputDenylistText(normalizedPrompt),
     ) ||
-    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(plannerInputOnlyText) ||
     ((!allowRunnerPlayerDescription ||
       !hasRunnerPlayerDescription(normalizedPrompt)) &&
       STARTER_PLANNER_RUNNER_TERM.test(normalizedPrompt)) ||

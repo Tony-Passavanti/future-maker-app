@@ -10,17 +10,15 @@ slice still requires the concise TDD slice plan in `AGENTS.md`.
 Phase 1 proves that natural language can create a semantically appropriate
 dodge/collect game without depending on exact regex vocabulary. This phase
 extends that accepted architecture to the remaining supported starter game
-families, removes obsolete free-form semantic regex paths, and completes the
-integration PR for Tony's final review.
+families, separates AI-enabled creation from the unchanged AI-disabled regex
+fallback, and completes the integration PR for Tony's final review.
 
-This plan is deliberately separate so implementation cannot run ahead of
+This plan is deliberately separate so implementation could not run ahead of
 product validation. Tony has manually accepted S5 from
 `docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md`. This
-plan remains blocked until the reviewed Phase 1.5 work in
-`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` is complete and Tony
-explicitly accepts its hazard-variety manual result. If he requests changes,
-make them in the owning predecessor plan and repeat its review and manual test
-before checking the gate below.
+plan became active after the reviewed Phase 1.5 work in
+`docs/Planning/ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` completed and Tony
+explicitly accepted its hazard-variety result on 2026-07-29.
 
 ## Progress
 
@@ -132,15 +130,21 @@ before checking the gate below.
       must merge and receive one terminal exact-head PR #255 review before H14
       closes; record that signal on PR #255 without another repository push.
       The manual entry gate below remains unchanged and unchecked.
-- [ ] Entry gate: Tony explicitly accepts the completed Phase 1.5
-      hazard-variety result.
+- [x] (2026-07-29) Entry gate: Tony explicitly accepted the completed Phase 1.5
+      hazard-variety result and authorized autonomous S6-S9 implementation.
 - [ ] S6: Extend typed interpretation, resolution, and generation to soft
-      shooter without modifying Phase 1.5 catch/avoid.
+      shooter without modifying Phase 1.5 catch/avoid. Local implementation is
+      complete on `feat/semantic-soft-shooter`: the genuine contract, resolver,
+      generator, and action reds are captured; 1,524 tests, lint, typecheck,
+      changed-file formatting, and the semantic soft-shooter browser journey
+      pass. The mandatory local reviewer returned no findings. PR review and
+      integration merge remain.
 - [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
       key/door, and customization-capable starter families that are supported
       by the current template catalog.
-- [ ] S8: Remove superseded semantic regex and generic asset-request paths;
-      complete cross-family evaluations, E2E coverage, and product docs.
+- [ ] S8: Separate the AI-enabled semantic authority from the unchanged
+      AI-disabled regex fallback; complete cross-family evaluations, E2E
+      coverage, follow-up issue capture, and product docs.
 - [ ] S9: Rebase from latest `main`, run full integration validation and the
       final GitHub review cycle, and leave the integration PR unmerged for Tony.
 
@@ -160,9 +164,11 @@ resolution role mappings, and generator integration. Phase 1.5 H5B/H5C fully
 own catch/avoid semantic routing, so S6 must not modify that family or replace
 its hazard array, scheduler, motion, or tuning contracts. S7 owns
 variants and mappings for every remaining currently supported family
-discovered in `lib/starter-prompts/templateCatalog.ts`. S8 owns removal/cleanup
-in existing classifier, planner, and generation modules plus the combined
-evaluation/E2E suite and `docs/product/working-features.md`. S9 owns only
+discovered in `lib/starter-prompts/templateCatalog.ts`. S8 owns AI-enabled
+routing separation in existing classifier, planner, and generation modules plus
+the combined evaluation/E2E suite, fallback-regex follow-up issue capture, and
+`docs/product/working-features.md`. It must not edit the AI-disabled fallback
+regex. S9 owns only
 integration conflict resolution, plan records, PR metadata, and verification
 fixes proven necessary by the final gates.
 
@@ -182,6 +188,33 @@ that changes thresholds, slot descriptions, privacy behavior, or the family
 contract. Do not assume a dodge/collect score threshold works for backgrounds,
 projectiles, doors, or maze tokens without measurements.
 
+- S6 discovery: the generic aggregate safety pass treated the server-owned
+  constraint `Must avoid realistic weapons, injury, gore...` as unsafe because
+  the Chatty prompt filter does not interpret constraint negation. The semantic
+  route now keeps the existing per-field output-policy check for those trusted
+  catalog constraints while excluding them from model-output aggregate prompt
+  filtering. Child text, model-derived fields, the source prompt, and the full
+  gameplay aggregate remain filtered. No fallback regex changed.
+- S6 GitHub review discovery: the first preview proposal placed the typed
+  soft-shooter target label in the generic `goal` slot, but the existing
+  runtime target entity is an `avoid` entity. A signed-token regression now
+  requires `avoidObject`, and the browser journey verifies that the persisted
+  target is named `sleepy cloud` rather than the generic `Asteroids` seed.
+- S6 follow-up review discovery: the projectile needed its own closed proposal
+  label slot because the soft-shooter projectile is a decoration entity with
+  `projectileMotion`; catalog metadata alone changes its visual, not its name.
+  The `projectile` customization now targets only entities with that component,
+  and the browser journey verifies the persisted `sound wave` name. The same
+  review found stale unsupported-family guidance, which now includes harmless
+  projectile-and-target ideas. Neither correction changes fallback regex.
+- S6 exact-head review discovery: the semantic input gate inherited the legacy
+  planner's blanket rejection of `projectile(s)`, so the newly documented
+  phrase `harmless projectiles` never reached typed interpretation. The
+  semantic-only gate now permits that bounded phrase while the AI-disabled
+  fallback retains the original rejection. Low-confidence asset resolution
+  also returns family-specific projectile-and-target guidance for signed
+  soft-shooter intents. Both behaviors have action-level regressions.
+
 ## Decision Log
 
 - Decision: This plan is blocked by explicit human product acceptance, not only
@@ -191,15 +224,25 @@ projectiles, doors, or maze tokens without measurements.
   untyped bag of requested assets. Reason: each game family has distinct roles;
   required slots make missing meaning visible and validate provider output.
   Date: 2026-07-24.
-- Decision: Remove superseded free-form regex routes after all supported
-  families use the new pipeline. Keep only deterministic controls that represent
-  explicit UI choices, safety rules, or internal test fixtures. Reason: two
-  competing semantic authorities recreate the fragility this initiative is
-  meant to solve. Date: 2026-07-24.
+- Decision: Freeze the legacy regex used when AI features are disabled. The
+  AI-enabled creation path may add or modify parsing required by a new typed
+  family, but Phase 2 must not change fallback regex behavior. Whenever a slice
+  or reviewer identifies a desirable fallback-regex change, create a GitHub
+  follow-up issue with sanitized reproduction and expected behavior instead of
+  implementing it. Reason: Tony wants Phase 2 effort concentrated on the real
+  AI production path while preserving the existing no-AI fallback for later
+  deliberate review. Date/Author: 2026-07-29, Tony and Codex.
 - Decision: Continue using the Phase 1 local generated index unless measured
   catalog size or latency demonstrates the need for pgvector. Reason: storage
   is behind an interface and should change based on evidence, not speculation.
   Date: 2026-07-24.
+- Decision: Map the closed soft-shooter slots to existing compatible catalog
+  roles: environment to background, player to arcade-player-object, projectile
+  to projectile, and target to hazard. Resolve all four descriptions in one
+  server-side embedding batch and require confidence for every role before
+  generation. Reason: the current engine expresses exactly those four visual
+  roles, and the model still never sees or selects catalog IDs. Date:
+  2026-07-29.
 - Decision: Preserve every locked child-safety, consent, pseudonymization, and
   encrypted-logging boundary. Reason: architecture replacement is not authority
   to change privacy or safety policy. Date: 2026-07-24.
@@ -273,15 +316,19 @@ contract test named `requires the engine-supported slots for every remaining
 starter family`. Add integration tests per family, not only provider parsing
 tests.
 
-### S8: Remove old semantic authority and prove cross-family behavior
+### S8: Separate semantic authority and prove cross-family behavior
 
 Trace free-form starter routing with `rg` through
-`app/(app)/my-games/actions.ts` and `lib/starter-prompts/`. Delete regexes,
-generic `requestedAssets`/`playerRole` reductions, and classifier/planner code
-that is now unreachable or duplicates the accepted interpreter. Retain
-deterministic safety screening, explicit UI-choice handling, signed plan-token
-verification, privacy-safe logging, and document validation. Avoid unrelated
-cleanup.
+`app/(app)/my-games/actions.ts` and `lib/starter-prompts/`. Route AI-enabled
+creation through the accepted interpreter without editing or deleting the
+legacy regex fallback used when AI features are disabled. Remove only generic
+AI-enabled `requestedAssets`/`playerRole` reductions that are proven unreachable
+and are not part of the fallback. Retain deterministic safety screening,
+explicit UI-choice handling, signed plan-token verification, privacy-safe
+logging, and document validation. When a failing evaluation or reviewer asks
+for a fallback-regex change, leave production and fallback tests unchanged and
+open a GitHub issue containing the sanitized prompt, current result, expected
+result, and why the change was deferred. Avoid unrelated cleanup.
 
 Expand the evaluation corpus so every family has exact wording, paraphrases,
 word-order changes, common misspellings, childlike grammar, unsupported
@@ -289,8 +336,9 @@ mechanics, and safety cases. Assertions should verify family, semantic role,
 pack coherence, and fallback reason, not pin every result to one asset ID.
 Create E2E tests for representative families. Update
 `docs/product/working-features.md`, environment/runbook docs, and both ExecPlans.
-The first failing test proves a natural paraphrase for each family succeeds
-after its legacy semantic regex path is disabled.
+The first failing test proves a natural paraphrase for each family succeeds on
+the AI-enabled semantic path while an existing AI-disabled fallback regression
+continues to return its unchanged result.
 
 ### S9: Final integration and handoff
 
@@ -415,3 +463,9 @@ Revision note (2026-07-28): Synchronized Phase 2 with the reviewed Phase 1.5
 H14 implementation and its final planning checkpoint. The post-checkpoint
 exact-head PR #255 reviewer signal remains the last automated H14 gate, and the
 separate Tony acceptance gate still blocks S6.
+
+Revision note (2026-07-29): Tony accepted the completed Phase 1.5 result and
+authorized autonomous S6-S9 implementation. Phase 2 now freezes the legacy
+AI-disabled fallback regex; requested improvements to that fallback become
+sanitized GitHub follow-up issues. Regex required strictly inside the
+AI-enabled path for a newly added typed family remains allowed.

@@ -154,6 +154,13 @@ function applyLabel(
         label,
       );
       break;
+    case "projectile":
+      renameEntities(
+        document,
+        (entity) => entity.components.projectileMotion !== undefined,
+        label,
+      );
+      break;
     case "decoration":
       renameEntities(document, (entity) => entity.kind === "decoration", label);
       break;

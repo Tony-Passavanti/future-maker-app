@@ -75,9 +75,26 @@ export type CatchAvoidSemanticIntent = {
   tuning?: SemanticStarterHazardTuning;
 };
 
-export type SupportedSemanticArcadeIntent =
+export type SoftShooterSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "soft_shooter";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  projectile: SemanticDescription;
+  target: SemanticDescription;
+};
+
+export type SupportedSemanticHazardIntent =
   | DodgeCollectSemanticIntent
   | CatchAvoidSemanticIntent;
+
+export type SupportedSemanticArcadeIntent =
+  | SupportedSemanticHazardIntent
+  | SoftShooterSemanticIntent;
 
 export const SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES = [
   "ambiguous_request",
@@ -177,7 +194,9 @@ const SUPPORTED_KEYS = new Set([
   "environment",
   "hazards",
   "player",
+  "projectile",
   "requestedHazardCount",
+  "target",
   "theme",
   "tuning",
 ]);
@@ -330,11 +349,16 @@ function validateSupportedIntent(
   issues: SemanticStarterIntentValidationIssue[],
   allowServerHazardKeys: boolean,
 ): void {
-  if (value.family !== "dodge_collect" && value.family !== "catch_avoid") {
+  if (
+    value.family !== "dodge_collect" &&
+    value.family !== "catch_avoid" &&
+    value.family !== "soft_shooter"
+  ) {
     addIssue(issues, {
       code: "unsupported-family",
       path: "family",
-      message: "Phase 1 supports only dodge_collect and catch_avoid families.",
+      message:
+        "Semantic starter creation supports only dodge_collect, catch_avoid, and soft_shooter families in this phase.",
     });
   }
 
@@ -348,15 +372,29 @@ function validateSupportedIntent(
   for (const slotName of SHARED_SLOT_NAMES) {
     validateSlot(value[slotName], slotName, issues);
   }
-  validateHazards(value, issues, allowServerHazardKeys);
-  validateStarterTuning(value.tuning, issues);
 
   if (value.family === "dodge_collect") {
+    validateHazards(value, issues, allowServerHazardKeys);
+    validateStarterTuning(value.tuning, issues);
     validateSlot(value.collectible, "collectible", issues);
-    rejectForbiddenPositiveSlot(value, "catchObject", issues);
+    rejectForbiddenFamilySlot(value, "catchObject", issues);
+    rejectForbiddenFamilySlot(value, "projectile", issues);
+    rejectForbiddenFamilySlot(value, "target", issues);
   } else if (value.family === "catch_avoid") {
+    validateHazards(value, issues, allowServerHazardKeys);
+    validateStarterTuning(value.tuning, issues);
     validateSlot(value.catchObject, "catchObject", issues);
-    rejectForbiddenPositiveSlot(value, "collectible", issues);
+    rejectForbiddenFamilySlot(value, "collectible", issues);
+    rejectForbiddenFamilySlot(value, "projectile", issues);
+    rejectForbiddenFamilySlot(value, "target", issues);
+  } else if (value.family === "soft_shooter") {
+    validateSlot(value.projectile, "projectile", issues);
+    validateSlot(value.target, "target", issues);
+    rejectForbiddenFamilySlot(value, "catchObject", issues);
+    rejectForbiddenFamilySlot(value, "collectible", issues);
+    rejectForbiddenFamilySlot(value, "hazards", issues);
+    rejectForbiddenFamilySlot(value, "requestedHazardCount", issues);
+    rejectForbiddenFamilySlot(value, "tuning", issues);
   }
 }
 
@@ -495,9 +533,16 @@ function validateOptionalEnum<TValue extends string>(
   });
 }
 
-function rejectForbiddenPositiveSlot(
+function rejectForbiddenFamilySlot(
   value: Record<string, unknown>,
-  slot: "catchObject" | "collectible",
+  slot:
+    | "catchObject"
+    | "collectible"
+    | "hazards"
+    | "projectile"
+    | "requestedHazardCount"
+    | "target"
+    | "tuning",
   issues: SemanticStarterIntentValidationIssue[],
 ): void {
   if (!Object.hasOwn(value, slot)) return;
@@ -661,18 +706,29 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
     theme: normalizeDescription(intent.theme),
     environment: normalizeDescription(intent.environment),
     player: normalizeDescription(intent.player),
+  };
+  if (intent.family === "soft_shooter") {
+    return {
+      ...shared,
+      family: "soft_shooter",
+      projectile: normalizeDescription(intent.projectile),
+      target: normalizeDescription(intent.target),
+    };
+  }
+  const hazardShared = {
+    ...shared,
     requestedHazardCount: intent.requestedHazardCount,
     hazards: canonicalizeHazards(intent.hazards),
     ...(intent.tuning === undefined ? {} : { tuning: { ...intent.tuning } }),
   };
   return intent.family === "dodge_collect"
     ? {
-        ...shared,
+        ...hazardShared,
         family: "dodge_collect",
         collectible: normalizeDescription(intent.collectible),
       }
     : {
-        ...shared,
+        ...hazardShared,
         family: "catch_avoid",
         catchObject: normalizeDescription(intent.catchObject),
       };

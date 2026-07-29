@@ -53,8 +53,7 @@ vi.mock("@/lib/starter-prompts/semanticDodgeCollectGeneration.server", () => ({
 }));
 
 vi.mock("@/lib/starter-prompts/semanticCompleteness", () => ({
-  verifySemanticStarterCompleteness:
-    mocks.verifySemanticStarterCompleteness,
+  verifySemanticStarterCompleteness: mocks.verifySemanticStarterCompleteness,
 }));
 
 vi.mock("next/cache", () => ({
@@ -480,13 +479,14 @@ describe("createV1ProjectFromStarter action", () => {
     } as const;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            content: [{ type: "text", text: JSON.stringify(semanticIntent) }],
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [{ type: "text", text: JSON.stringify(semanticIntent) }],
+            }),
+            { status: 200 },
+          ),
       ),
     );
 
@@ -659,6 +659,133 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test("routes a supported soft shooter through typed semantic planning", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValue(starterPlannerAdminClient());
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a moonlight music game where a star drum catcher sends sound waves toward sleepy clouds.",
+    );
+
+    const result = await createV1ProjectFromStarter(initialState, formData);
+    expect(result).toMatchObject({
+      status: "plan_ready",
+      plan: {
+        origin: "ai",
+        recommendedGameName: "Moonlight Sound Patrol",
+        classification: {
+          templateId: "pixi-soft-shooter-arcade",
+        },
+      },
+    });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a signed semantic soft-shooter plan.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
+    );
+    expect(payload.proposal.customizations.entityLabels).toMatchObject({
+      avoidObject: "sleepy cloud",
+      projectile: "sound wave",
+    });
+    expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", result.plan.token);
+    confirmFormData.set("gameName", "Moonlight Sound Patrol");
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, projectile, and target another way.",
+    });
+  });
+
+  test("routes literal harmless-projectile wording through typed semantic planning", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "supported",
+                  family: "soft_shooter",
+                  suggestedGameName: "Cloud Signal Patrol",
+                  childFacingSummary:
+                    "Guide a rover through the cloud station and launch harmless projectiles at clouds.",
+                  theme: {
+                    description: "bright cloud station",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  environment: {
+                    description: "cloud station",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  player: {
+                    description: "rover",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  projectile: {
+                    description: "harmless signal orb",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  target: {
+                    description: "cloud",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a cloud station game where a rover launches harmless projectiles at clouds.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "plan_ready",
+      plan: {
+        origin: "ai",
+        recommendedGameName: "Cloud Signal Patrol",
+        classification: { templateId: "pixi-soft-shooter-arcade" },
+      },
+    });
+    expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+
   test("signs semantic hazard identities without catalog selections", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "snowy-anchor");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
@@ -681,10 +808,9 @@ describe("createV1ProjectFromStarter action", () => {
       throw new Error("Expected a signed multi-hazard plan.");
     }
     const [encodedPayload] = result.plan.token.split(".");
-    const payloadText = Buffer.from(
-      encodedPayload ?? "",
-      "base64url",
-    ).toString("utf8");
+    const payloadText = Buffer.from(encodedPayload ?? "", "base64url").toString(
+      "utf8",
+    );
     const payload = JSON.parse(payloadText);
     expect(payload.semanticIntent).toMatchObject({
       family: "catch_avoid",
@@ -920,9 +1046,7 @@ describe("createV1ProjectFromStarter action", () => {
       plan: { childFacingSummary: safeSummary, origin: "ai" },
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
-    const secondRequest = JSON.parse(
-      String(fetchSpy.mock.calls[1]?.[1]?.body),
-    );
+    const secondRequest = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
     const secondUserMessage = JSON.parse(secondRequest.messages[0].content);
     expect(secondUserMessage.repair_guidance).toEqual({
       codes: ["forbidden-content"],
@@ -937,77 +1061,78 @@ describe("createV1ProjectFromStarter action", () => {
   ])(
     "routes a runner player description to the semantic interpreter: %s",
     async (runnerPrompt) => {
-    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
-    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
-    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
-    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                schemaVersion: 1,
-                supportDisposition: "supported",
-                family: "dodge_collect",
-                suggestedGameName: "Firefly Forest Run",
-                childFacingSummary:
-                  "Guide a jungle runner through the forest, gather fireflies, and avoid thorny vines.",
-                theme: {
-                  description: "glowing jungle adventure",
-                  synonyms: [],
-                  visualQualifiers: [],
+      vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+      mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+      mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+      mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+      const fetchSpy = vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify({
+                    schemaVersion: 1,
+                    supportDisposition: "supported",
+                    family: "dodge_collect",
+                    suggestedGameName: "Firefly Forest Run",
+                    childFacingSummary:
+                      "Guide a jungle runner through the forest, gather fireflies, and avoid thorny vines.",
+                    theme: {
+                      description: "glowing jungle adventure",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                    environment: {
+                      description: "jungle trail",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                    player: {
+                      description: "jungle runner",
+                      synonyms: ["forest explorer"],
+                      visualQualifiers: [],
+                    },
+                    collectible: {
+                      description: "firefly",
+                      synonyms: ["glowing bug"],
+                      visualQualifiers: [],
+                    },
+                    requestedHazardCount: 1,
+                    hazards: [
+                      {
+                        description: "thorny vine",
+                        synonyms: ["prickly plant"],
+                        visualQualifiers: [],
+                      },
+                    ],
+                  }),
                 },
-                environment: {
-                  description: "jungle trail",
-                  synonyms: [],
-                  visualQualifiers: [],
-                },
-                player: {
-                  description: "jungle runner",
-                  synonyms: ["forest explorer"],
-                  visualQualifiers: [],
-                },
-                collectible: {
-                  description: "firefly",
-                  synonyms: ["glowing bug"],
-                  visualQualifiers: [],
-                },
-                requestedHazardCount: 1,
-                hazards: [
-                  {
-                    description: "thorny vine",
-                    synonyms: ["prickly plant"],
-                    visualQualifiers: [],
-                  },
-                ],
-              }),
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
-    );
-    vi.stubGlobal("fetch", fetchSpy);
+              ],
+            }),
+            { status: 200 },
+          ),
+      );
+      vi.stubGlobal("fetch", fetchSpy);
 
-    const { createV1ProjectFromStarter } = await import("./actions");
-    const formData = new FormData();
-    formData.set("starterAction", "classify");
-    formData.set("starterPrompt", runnerPrompt);
+      const { createV1ProjectFromStarter } = await import("./actions");
+      const formData = new FormData();
+      formData.set("starterAction", "classify");
+      formData.set("starterPrompt", runnerPrompt);
 
-    const result = await createV1ProjectFromStarter(initialState, formData);
+      const result = await createV1ProjectFromStarter(initialState, formData);
 
-    expect(result).toMatchObject({
-      status: "plan_ready",
-      plan: {
-        origin: "ai",
-        recommendedGameName: "Firefly Forest Run",
-      },
-    });
-    expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(result).toMatchObject({
+        status: "plan_ready",
+        plan: {
+          origin: "ai",
+          recommendedGameName: "Firefly Forest Run",
+        },
+      });
+      expect(fetchSpy).toHaveBeenCalledOnce();
     },
   );
 
@@ -1250,25 +1375,26 @@ describe("createV1ProjectFromStarter action", () => {
     const maliciousSummary = "Graphic unsafe instructions from the model.";
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({
-                  schemaVersion: 1,
-                  supportDisposition: "blocked_for_safety",
-                  family: null,
-                  suggestedGameName: null,
-                  childFacingSummary: maliciousSummary,
-                  reasonCode: "unsafe_content",
-                }),
-              },
-            ],
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify({
+                    schemaVersion: 1,
+                    supportDisposition: "blocked_for_safety",
+                    family: null,
+                    suggestedGameName: null,
+                    childFacingSummary: maliciousSummary,
+                    reasonCode: "unsafe_content",
+                  }),
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
       ),
     );
 
@@ -1312,53 +1438,54 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({
-                  schemaVersion: 1,
-                  supportDisposition: "supported",
-                  family: "dodge_collect",
-                  suggestedGameName: "Unsafe Game Name",
-                  childFacingSummary:
-                    "Use guns and blood while the player collects stars.",
-                  theme: {
-                    description: "space adventure",
-                    synonyms: [],
-                    visualQualifiers: [],
-                  },
-                  environment: {
-                    description: "star field",
-                    synonyms: [],
-                    visualQualifiers: [],
-                  },
-                  player: {
-                    description: "rocket",
-                    synonyms: [],
-                    visualQualifiers: [],
-                  },
-                  collectible: {
-                    description: "star",
-                    synonyms: [],
-                    visualQualifiers: [],
-                  },
-                  requestedHazardCount: 1,
-                  hazards: [
-                    {
-                      description: "asteroid",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify({
+                    schemaVersion: 1,
+                    supportDisposition: "supported",
+                    family: "dodge_collect",
+                    suggestedGameName: "Unsafe Game Name",
+                    childFacingSummary:
+                      "Use guns and blood while the player collects stars.",
+                    theme: {
+                      description: "space adventure",
                       synonyms: [],
                       visualQualifiers: [],
                     },
-                  ],
-                }),
-              },
-            ],
-          }),
-          { status: 200 },
-        ),
+                    environment: {
+                      description: "star field",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                    player: {
+                      description: "rocket",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                    collectible: {
+                      description: "star",
+                      synonyms: [],
+                      visualQualifiers: [],
+                    },
+                    requestedHazardCount: 1,
+                    hazards: [
+                      {
+                        description: "asteroid",
+                        synonyms: [],
+                        visualQualifiers: [],
+                      },
+                    ],
+                  }),
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
       ),
     );
 
@@ -1388,25 +1515,26 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                schemaVersion: 1,
-                supportDisposition: "unsupported",
-                family: null,
-                suggestedGameName: null,
-                childFacingSummary: "Provider-controlled unsupported copy.",
-                reasonCode: "unsupported_mechanic",
-              }),
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "unsupported",
+                  family: null,
+                  suggestedGameName: null,
+                  childFacingSummary: "Provider-controlled unsupported copy.",
+                  reasonCode: "unsupported_mechanic",
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
     );
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -1423,7 +1551,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toEqual({
       status: "needs_new_prompt",
       message:
-        "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.",
+        "I can currently interpret dodge-and-collect, catch-and-avoid, or harmless projectile-and-target games. Try describing the player, setting, goal object, hazard, projectile, or target.",
       classification: null,
       plan: null,
       submissionId: 1,
@@ -1440,26 +1568,27 @@ describe("createV1ProjectFromStarter action", () => {
     mocks.createAdminClient.mockReturnValueOnce(admin);
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify({
-                  schemaVersion: 1,
-                  supportDisposition: "unsupported",
-                  family: null,
-                  suggestedGameName: null,
-                  childFacingSummary: "Choose up to three hazards.",
-                  reasonCode: "too_many_hazard_types",
-                  requestedHazardCount: 4,
-                }),
-              },
-            ],
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify({
+                    schemaVersion: 1,
+                    supportDisposition: "unsupported",
+                    family: null,
+                    suggestedGameName: null,
+                    childFacingSummary: "Choose up to three hazards.",
+                    reasonCode: "too_many_hazard_types",
+                    requestedHazardCount: 4,
+                  }),
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
       ),
     );
 

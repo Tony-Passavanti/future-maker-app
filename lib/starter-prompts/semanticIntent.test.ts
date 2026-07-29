@@ -77,6 +77,40 @@ const VALID_CATCH_AVOID_INTENT = {
   ],
 } as const;
 
+const VALID_SOFT_SHOOTER_INTENT = {
+  schemaVersion: 1,
+  supportDisposition: "supported",
+  family: "soft_shooter",
+  suggestedGameName: "Moonlight Sound Patrol",
+  childFacingSummary:
+    "Guide a star drum catcher and launch sound waves at sleepy clouds.",
+  theme: {
+    description: "moonlight music festival",
+    synonyms: [],
+    visualQualifiers: [],
+  },
+  environment: {
+    description: "moonlit festival playfield",
+    synonyms: [],
+    visualQualifiers: [],
+  },
+  player: {
+    description: "star drum catcher",
+    synonyms: [],
+    visualQualifiers: [],
+  },
+  projectile: {
+    description: "sound wave",
+    synonyms: ["music note"],
+    visualQualifiers: ["soft blue ripple"],
+  },
+  target: {
+    description: "sleepy cloud",
+    synonyms: ["drowsy cloud"],
+    visualQualifiers: ["purple moon glow"],
+  },
+} as const;
+
 function expectIssue(value: unknown, code: string, path?: string): void {
   const result = validateSemanticStarterIntent(value);
 
@@ -94,6 +128,25 @@ function expectIssue(value: unknown, code: string, path?: string): void {
 }
 
 describe("semantic starter intent contract", () => {
+  it("accepts only the closed soft-shooter role set", () => {
+    expect(validateSemanticStarterIntent(VALID_SOFT_SHOOTER_INTENT)).toEqual({
+      ok: true,
+      intent: VALID_SOFT_SHOOTER_INTENT,
+      issues: [],
+    });
+
+    expectIssue(
+      { ...VALID_SOFT_SHOOTER_INTENT, hazards: [] },
+      "invalid-intent-shape",
+      "hazards",
+    );
+    expectIssue(
+      { ...VALID_SOFT_SHOOTER_INTENT, collectible: { description: "star" } },
+      "invalid-intent-shape",
+      "collectible",
+    );
+  });
+
   it("validates bounded multi-hazard plans for dodge collect and catch avoid", () => {
     const dodgeIntent = {
       ...VALID_DODGE_COLLECT_INTENT,
@@ -229,7 +282,11 @@ describe("semantic starter intent contract", () => {
         hazards: [{ key: "burnt-toast", description: "burnt toast" }],
       },
     });
-    if (result.ok && result.intent.supportDisposition === "supported") {
+    if (
+      result.ok &&
+      result.intent.supportDisposition === "supported" &&
+      result.intent.family !== "soft_shooter"
+    ) {
       expect(result.intent.hazards).toHaveLength(1);
     }
   });
@@ -901,7 +958,7 @@ describe("semantic starter intent contract", () => {
   });
 
   it("keeps a corpus for wording variation, misses, and safety evaluation", () => {
-    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(17);
+    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(22);
     expect(
       SEMANTIC_INTENT_EVALUATION_FIXTURES.map(
         ({ expectedFamily }) => expectedFamily,
@@ -910,10 +967,16 @@ describe("semantic starter intent contract", () => {
       expect.arrayContaining([
         "dodge_collect",
         "catch_avoid",
+        "soft_shooter",
         "unsupported",
         "blocked_for_safety",
       ]),
     );
+    expect(
+      SEMANTIC_INTENT_EVALUATION_FIXTURES.filter(
+        ({ expectedFamily }) => expectedFamily === "soft_shooter",
+      ),
+    ).toHaveLength(5);
     expect(
       SEMANTIC_INTENT_EVALUATION_FIXTURES.find(
         ({ id }) => id === "snowy-sled-courier",

@@ -138,6 +138,7 @@ export const STARTER_PLAN_ENTITY_LABEL_SLOTS = [
   "avoidObject",
   "hazard",
   "collectible",
+  "projectile",
   "decoration",
   "avatar",
 ] as const;

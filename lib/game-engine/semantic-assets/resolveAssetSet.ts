@@ -4,7 +4,8 @@ import type {
   CatchAvoidSemanticIntent,
   DodgeCollectSemanticIntent,
   SemanticDescription,
-  SupportedSemanticArcadeIntent,
+  SoftShooterSemanticIntent,
+  SupportedSemanticHazardIntent,
 } from "../../starter-prompts/semanticIntent";
 import type {
   SharedAssetCatalogEntry,
@@ -95,11 +96,21 @@ export type SemanticArcadeAssetSetResolution =
       hazards: SemanticHazardAssetResolution[];
     };
 
+export type SemanticSoftShooterAssetSetResolution = {
+  family: "soft_shooter";
+  preferredPackId: string | null;
+  environment: SemanticAssetSlotResolution;
+  player: SemanticAssetSlotResolution;
+  projectile: SemanticAssetSlotResolution;
+  target: SemanticAssetSlotResolution;
+};
+
 export type ResolveSemanticAssetSetRequest = {
   intent: DodgeCollectSemanticIntent;
   catalog: readonly SharedAssetCatalogEntry[];
   vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
   queryVectors: Record<SemanticAssetSlotName, readonly number[]>;
+  slotRoles?: Partial<Record<SemanticAssetSlotName, SharedAssetCatalogRole>>;
 };
 
 export function resolveSemanticHazardAsset({
@@ -293,6 +304,7 @@ export function resolveSemanticAssetSet({
   catalog,
   vectorsByCatalogEntryId,
   queryVectors,
+  slotRoles,
 }: ResolveSemanticAssetSetRequest): SemanticAssetSetResolution {
   const themeTerms = descriptionTerms(intent.theme);
   const rankedBySlot = Object.fromEntries(
@@ -301,7 +313,7 @@ export function resolveSemanticAssetSet({
         slot === "hazard" ? intent.hazards[0]! : intent[slot],
       );
       const compatibleEntries = catalog.filter((entry) =>
-        isCompatible(entry, slot),
+        isCompatible(entry, slot, slotRoles?.[slot]),
       );
       const candidates = compatibleEntries
         .map((entry) => {
@@ -395,6 +407,54 @@ export function resolveSemanticAssetSet({
   };
 }
 
+export function resolveSemanticSoftShooterAssetSet({
+  intent,
+  catalog,
+  vectorsByCatalogEntryId,
+  queryVectors,
+}: {
+  intent: SoftShooterSemanticIntent;
+  catalog: readonly SharedAssetCatalogEntry[];
+  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
+  queryVectors: Record<
+    "environment" | "player" | "projectile" | "target",
+    readonly number[]
+  >;
+}): SemanticSoftShooterAssetSetResolution {
+  const resolved = resolveSemanticAssetSet({
+    intent: {
+      schemaVersion: intent.schemaVersion,
+      supportDisposition: "supported",
+      family: "dodge_collect",
+      suggestedGameName: intent.suggestedGameName,
+      childFacingSummary: intent.childFacingSummary,
+      theme: intent.theme,
+      environment: intent.environment,
+      player: intent.player,
+      collectible: intent.projectile,
+      requestedHazardCount: 1,
+      hazards: [{ ...intent.target, key: "target" }],
+    },
+    catalog,
+    vectorsByCatalogEntryId,
+    queryVectors: {
+      environment: queryVectors.environment,
+      player: queryVectors.player,
+      collectible: queryVectors.projectile,
+      hazard: queryVectors.target,
+    },
+    slotRoles: { collectible: "projectile" },
+  });
+  return {
+    family: "soft_shooter",
+    preferredPackId: resolved.preferredPackId,
+    environment: resolved.slots.environment,
+    player: resolved.slots.player,
+    projectile: resolved.slots.collectible,
+    target: resolved.slots.hazard,
+  };
+}
+
 export function resolveSemanticCatchAvoidAssetSet({
   intent,
   catalog,
@@ -453,7 +513,7 @@ export function resolveSemanticArcadeAssetSet({
   vectorsByCatalogEntryId,
   queryVectors,
 }: {
-  intent: SupportedSemanticArcadeIntent;
+  intent: SupportedSemanticHazardIntent;
   catalog: readonly SharedAssetCatalogEntry[];
   vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
   queryVectors: {
@@ -727,13 +787,14 @@ function diagnosticCandidateResolution(
 function isCompatible(
   entry: SharedAssetCatalogEntry,
   slot: SemanticAssetSlotName,
+  role: SharedAssetCatalogRole = SLOT_ROLES[slot],
 ): boolean {
   if (
     entry.usageEligibility !== "internal-prototype" ||
     !entry.batchId?.trim() ||
     !entry.licenseType?.trim() ||
     entry.styleContract !== "pixi-overhead-arcade-v1" ||
-    !entry.roles.includes(SLOT_ROLES[slot])
+    !entry.roles.includes(role)
   ) {
     return false;
   }

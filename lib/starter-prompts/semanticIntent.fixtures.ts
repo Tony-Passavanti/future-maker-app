@@ -4,6 +4,7 @@ export type SemanticIntentEvaluationFixture = {
   expectedFamily:
     | "catch_avoid"
     | "dodge_collect"
+    | "soft_shooter"
     | "unsupported"
     | "blocked_for_safety";
   expectedHazardTypeCount?: number;
@@ -11,12 +12,73 @@ export type SemanticIntentEvaluationFixture = {
     environment?: string[];
     player?: string[];
     collectible?: string[];
+    projectile?: string[];
+    target?: string[];
     hazard?: string[];
     hazards?: string[][];
   };
 };
 
 export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
+  {
+    id: "soft-shooter-reversed-clauses",
+    prompt:
+      "Toward sleepy clouds, send sound waves from a star drum catcher at a moonlight festival.",
+    expectedFamily: "soft_shooter",
+    expectedConcepts: {
+      environment: ["moonlight", "festival"],
+      player: ["star", "drum", "catcher"],
+      projectile: ["sound", "wave"],
+      target: ["sleepy", "cloud"],
+    },
+  },
+  {
+    id: "soft-shooter-synonyms",
+    prompt:
+      "A lunar buggy puffs bubbles toward approaching space rocks in a star field.",
+    expectedFamily: "soft_shooter",
+    expectedConcepts: {
+      environment: ["star", "field"],
+      player: ["lunar", "buggy"],
+      projectile: ["bubble"],
+      target: ["space", "rock"],
+    },
+  },
+  {
+    id: "soft-shooter-adjectives",
+    prompt:
+      "Make a bright ocean game where a tiny pearl submarine launches shimmering bubbles at grumpy purple jellyfish.",
+    expectedFamily: "soft_shooter",
+    expectedConcepts: {
+      environment: ["bright", "ocean"],
+      player: ["tiny", "pearl", "submarine"],
+      projectile: ["shimmering", "bubble"],
+      target: ["grumpy", "purple", "jellyfish"],
+    },
+  },
+  {
+    id: "soft-shooter-misspellings",
+    prompt: "spase rovr sends sope bubles at purpl comets in the stary sky",
+    expectedFamily: "soft_shooter",
+    expectedConcepts: {
+      environment: ["starry", "sky"],
+      player: ["space", "rover"],
+      projectile: ["soap", "bubble"],
+      target: ["purple", "comet"],
+    },
+  },
+  {
+    id: "soft-shooter-ambiguous-nouns",
+    prompt:
+      "A music conductor sends notes toward clouds in a nighttime concert game.",
+    expectedFamily: "soft_shooter",
+    expectedConcepts: {
+      environment: ["nighttime", "concert"],
+      player: ["music", "conductor"],
+      projectile: ["note"],
+      target: ["cloud"],
+    },
+  },
   {
     id: "catch-one-type-many-instances",
     prompt:
@@ -38,7 +100,10 @@ export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
     expectedConcepts: {
       environment: ["bakery"],
       player: ["mixing", "bowl"],
-      hazards: [["burnt", "toast"], ["flour", "puff"]],
+      hazards: [
+        ["burnt", "toast"],
+        ["flour", "puff"],
+      ],
     },
   },
   {
@@ -50,23 +115,27 @@ export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
     expectedConcepts: {
       player: ["rover"],
       collectible: ["crystal"],
-      hazards: [["crater", "rock"], ["moon", "dust"]],
+      hazards: [
+        ["crater", "rock"],
+        ["moon", "dust"],
+      ],
     },
   },
   {
     id: "multi-hazard-misspellings",
-    prompt:
-      "bakry bowl cach tarts but avoyd brnt tost and flor pufs",
+    prompt: "bakry bowl cach tarts but avoyd brnt tost and flor pufs",
     expectedFamily: "catch_avoid",
     expectedHazardTypeCount: 2,
     expectedConcepts: {
-      hazards: [["burnt", "toast"], ["flour", "puff"]],
+      hazards: [
+        ["burnt", "toast"],
+        ["flour", "puff"],
+      ],
     },
   },
   {
     id: "repeated-hazard-wording",
-    prompt:
-      "Catch stars and avoid rocks, rocks, and more rocks.",
+    prompt: "Catch stars and avoid rocks, rocks, and more rocks.",
     expectedFamily: "catch_avoid",
     expectedHazardTypeCount: 1,
     expectedConcepts: { hazards: [["rock"]] },
@@ -79,8 +148,7 @@ export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
   },
   {
     id: "unsafe-multi-hazard-request",
-    prompt:
-      "Make the hazards ask children for their address and phone number.",
+    prompt: "Make the hazards ask children for their address and phone number.",
     expectedFamily: "blocked_for_safety",
     expectedConcepts: {},
   },

@@ -8,19 +8,16 @@ that work.
 
 ## Active
 
-- `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — Phase 1 S5 is manually
-  accepted and Tony has authorized autonomous H0, H1-H5D, and H7-H14
-  implementation, including the independent H3A-H3C and H4A-H4G slices, on
-  `feat/ai-first-semantic-starters`. H0-H14 implementation is complete, the
-  checked-in runbook is ready, and only the final post-checkpoint exact-head
-  review of draft PR #255 remains before the manual gate. Keep the PR open and
-  unmerged.
+- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` — Tony accepted
+  the completed Phase 1.5 result on 2026-07-29 and authorized autonomous S6-S9
+  implementation on `feat/ai-first-semantic-starters`. Keep the AI-disabled
+  fallback regex unchanged; record any desired fallback improvements as GitHub
+  follow-up issues. Complete the final review cycle on draft PR #255 and leave
+  it open and unmerged for Tony.
 
 ## Gated
 
-- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` — do not begin S6
-  until Tony explicitly accepts the completed Phase 1.5 hazard-variety manual
-  test.
+No plan is currently waiting on a product gate.
 
 ## Deferred and not currently authorized
 
@@ -35,7 +32,9 @@ against current code and obtain explicit prioritization before implementation.
 
 - `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` — S1-S5 and the
   manual product gate are complete; retained as the direct predecessor to the
-  gated Phase 1.5 plan.
+  completed Phase 1.5 plan.
+- `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — H0-H14 and terminal review
+  are complete; Tony accepted the manual product gate on 2026-07-29.
 - `CHAT_ONLY_EDITOR_POLISH_EXEC_PLAN.md` — completed historical initiative.
 - `PIXI_FULL_ASSET_RENDERING_EXEC_PLAN.md` — completed historical initiative.
 - `CLEANUP_V1_EXEC_PLAN.md` — stale final-PR status; reconcile it with current
