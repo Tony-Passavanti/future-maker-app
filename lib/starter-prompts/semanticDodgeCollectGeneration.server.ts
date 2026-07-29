@@ -320,6 +320,13 @@ async function buildRemainingFamilyDocument({
             guide: resolved.guide,
             questItem: resolved.questItem,
             goal: resolved.goal,
+            labels: {
+              environment: intent.environment.description,
+              player: intent.player.description,
+              guide: intent.guide.description,
+              questItem: intent.questItem.description,
+              goal: intent.goal.description,
+            },
           } as ResolvedTopDownAdventureAssets,
         }
       : intent.family === "maze_dot_collector"
@@ -329,6 +336,12 @@ async function buildRemainingFamilyDocument({
               player: resolved.player,
               pickup: resolved.pickup,
               patrol: resolved.patrol,
+              labels: {
+                environment: intent.environment.description,
+                player: intent.player.description,
+                pickup: intent.pickup.description,
+                patrol: intent.patrol.description,
+              },
             } as ResolvedMazeDotCollectorAssets,
           }
         : intent.family === "key_door_puzzle"
@@ -337,12 +350,23 @@ async function buildRemainingFamilyDocument({
                 player: resolved.player,
                 key: resolved.key,
                 gate: resolved.gate,
+                labels: {
+                  environment: intent.environment.description,
+                  player: intent.player.description,
+                  key: intent.key.description,
+                  gate: intent.gate.description,
+                },
               } as ResolvedKeyDoorPuzzleAssets,
             }
           : {
               resolvedCustomizationRoomAssets: {
                 player: resolved.player,
                 decoration: resolved.decoration,
+                labels: {
+                  environment: intent.environment.description,
+                  player: intent.player.description,
+                  decoration: intent.decoration.description,
+                },
               } as ResolvedCustomizationRoomAssets,
             }),
   });

@@ -355,6 +355,44 @@ describe("buildSemanticArcadeDocument", () => {
         }),
       );
       expect(actual).toEqual(expectedEntities);
+      const scene = result.document.scenes.find(
+        (candidate) => candidate.id === result.document.startSceneId,
+      );
+      const entity = (id: string) =>
+        scene?.entities.find((candidate) => candidate.id === id);
+      switch (familyIntent.family) {
+        case "top_down_adventure":
+          expect(scene?.name).toBe("Reef Lagoon");
+          expect(entity("player")?.name).toBe("Reef Diver");
+          expect(entity("helper-npc")?.name).toBe("Reef Guide");
+          expect(entity("quest-item")?.name).toBe("Pearl Shell");
+          expect(entity("story-goal")?.name).toBe("Tide Door");
+          break;
+        case "maze_dot_collector":
+          expect(scene?.name).toBe("Warm Bakery Lane");
+          expect(entity("player")?.name).toBe("Mixing Bowl Catcher");
+          expect(entity("dot-pellet-a")?.name).toBe("Berry Tart");
+          expect(entity("patrol-hazard")?.name).toBe("Burnt Toast");
+          break;
+        case "key_door_puzzle":
+          expect(scene?.name).toBe("Reef Lagoon");
+          expect(entity("key-door-guide")?.components.dialogue?.lines).toEqual([
+            "Find the Pearl Shell and open the Tide Door.",
+          ]);
+          expect(entity("locked-gate")?.components.goal).toMatchObject({
+            lockedPrompt: "The Tide Door needs the Pearl Shell.",
+            successPrompt: "You opened the Tide Door.",
+          });
+          break;
+        case "customization_room":
+          expect(scene?.name).toBe("Reef Lagoon Room");
+          expect(scene?.themeId).not.toBe("day-forest");
+          expect(scene?.world.backgroundColor).not.toBe("#8fcf7a");
+          expect(
+            entity("customization-guide")?.components.dialogue?.lines,
+          ).toEqual(["Decorate the Reef Lagoon Room with the Coral Lantern."]);
+          break;
+      }
       expect(normalizeGameDocument(result.document).ok).toBe(true);
       expect(embeddingClient.embedMany).toHaveBeenCalledOnce();
     },

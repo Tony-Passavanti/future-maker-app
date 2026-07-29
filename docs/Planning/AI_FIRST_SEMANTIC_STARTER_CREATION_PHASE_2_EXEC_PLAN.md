@@ -247,6 +247,17 @@ projectiles, doors, or maze tokens without measurements.
   puzzle vocabulary (`puzzle`, `riddle`, and forms of `solve`) before that
   legacy denylist only; model classification and all output/safety validation
   remain authoritative, and the fallback path is unchanged.
+- S7 exact-head review discovery: resolved assets alone did not replace text
+  captured earlier by legacy deterministic seeds. A reef key/door game could
+  therefore render Pearl Shell and Tide Door art while its guide and gate
+  prompts still said generic Key and Door; a reef customization room could
+  retain forest guide text and a forest-green world. A four-family red server
+  table exposed the same stale-seed class in adventure and maze names. The
+  validated semantic role labels now travel with the resolved server-owned
+  assets into each builder, so scene, entity, inventory, guide, goal, and
+  interaction text stay aligned. Semantic customization rooms use a stable
+  child-safe palette keyed by the selected catalog asset instead of parsing
+  theme vocabulary. Deterministic builders and fallback regex remain unchanged.
 
 ## Decision Log
 
