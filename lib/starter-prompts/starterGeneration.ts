@@ -61,6 +61,55 @@ export type ResolvedSoftShooterAssets = {
   target: SharedAssetCatalogEntry;
 };
 
+export type ResolvedTopDownAdventureAssets = {
+  player: SharedAssetCatalogEntry;
+  guide: SharedAssetCatalogEntry;
+  questItem: SharedAssetCatalogEntry;
+  goal: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    guide: string;
+    questItem: string;
+    goal: string;
+  };
+};
+
+export type ResolvedMazeDotCollectorAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  pickup: SharedAssetCatalogEntry;
+  patrol: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    pickup: string;
+    patrol: string;
+  };
+};
+
+export type ResolvedKeyDoorPuzzleAssets = {
+  player: SharedAssetCatalogEntry;
+  key: SharedAssetCatalogEntry;
+  gate: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    key: string;
+    gate: string;
+  };
+};
+
+export type ResolvedCustomizationRoomAssets = {
+  player: SharedAssetCatalogEntry;
+  decoration: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    decoration: string;
+  };
+};
+
 export type ResolvedSemanticHazardAsset = {
   key: string;
   label: string;
@@ -439,14 +488,22 @@ export function buildStarterDocumentFromPlan({
   gameName,
   plan,
   resolvedCatchAvoidAssets,
+  resolvedCustomizationRoomAssets,
   resolvedDodgeCollectAssets,
+  resolvedKeyDoorPuzzleAssets,
+  resolvedMazeDotCollectorAssets,
   resolvedSoftShooterAssets,
+  resolvedTopDownAdventureAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
   resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
+  resolvedCustomizationRoomAssets?: ResolvedCustomizationRoomAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedKeyDoorPuzzleAssets?: ResolvedKeyDoorPuzzleAssets;
+  resolvedMazeDotCollectorAssets?: ResolvedMazeDotCollectorAssets;
   resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
+  resolvedTopDownAdventureAssets?: ResolvedTopDownAdventureAssets;
 }): GameDocument | null {
   const validation = validateStarterPromptPlan(plan);
   if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
@@ -457,8 +514,12 @@ export function buildStarterDocumentFromPlan({
     gameName,
     plan: validation.plan,
     resolvedCatchAvoidAssets,
+    resolvedCustomizationRoomAssets,
     resolvedDodgeCollectAssets,
+    resolvedKeyDoorPuzzleAssets,
+    resolvedMazeDotCollectorAssets,
     resolvedSoftShooterAssets,
+    resolvedTopDownAdventureAssets,
   });
 }
 
@@ -485,6 +546,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
 ): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
     allowHarmlessProjectileDescription: true,
+    allowPuzzleVocabulary: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -634,14 +696,22 @@ function buildPixiStarterDocument({
   gameName,
   plan,
   resolvedCatchAvoidAssets,
+  resolvedCustomizationRoomAssets,
   resolvedDodgeCollectAssets,
+  resolvedKeyDoorPuzzleAssets,
+  resolvedMazeDotCollectorAssets,
   resolvedSoftShooterAssets,
+  resolvedTopDownAdventureAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
   resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
+  resolvedCustomizationRoomAssets?: ResolvedCustomizationRoomAssets;
   resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedKeyDoorPuzzleAssets?: ResolvedKeyDoorPuzzleAssets;
+  resolvedMazeDotCollectorAssets?: ResolvedMazeDotCollectorAssets;
   resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
+  resolvedTopDownAdventureAssets?: ResolvedTopDownAdventureAssets;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return applyArcadeAgeFitProfile(
@@ -675,24 +745,49 @@ function buildPixiStarterDocument({
   }
   if (plan.templateId === "pixi-maze-dot-collector") {
     return applyArcadeAgeFitProfile(
-      buildPixiMazeDotArcadeDocument({ gameName, plan }),
+      buildPixiMazeDotArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedMazeDotCollectorAssets,
+      }),
       plan.ageBand,
     );
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
-    return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
+    return buildPixiKeyDoorStoryPuzzleDocument({
+      gameName,
+      plan,
+      resolvedAssets: resolvedKeyDoorPuzzleAssets,
+    });
   }
   if (plan.templateId === "pixi-customization-room") {
-    return buildPixiCustomizationRoomDocument({ gameName, plan });
+    return buildPixiCustomizationRoomDocument({
+      gameName,
+      plan,
+      resolvedAssets: resolvedCustomizationRoomAssets,
+    });
   }
 
   const title = sanitizeGameName(gameName);
-  const sceneName = toTitleLabel(plan.intentFrame.theme);
-  const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
-  const helperLabel = toTitleLabel(helperLabelForPlan(plan));
-  const itemLabel = toTitleLabel(
-    plan.intentFrame.requestedAssets.at(-1) ?? objectiveLabel,
+  const sceneName = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.environment ??
+      plan.intentFrame.theme,
   );
+  const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
+  const helperLabel = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.guide ?? helperLabelForPlan(plan),
+  );
+  const itemLabel = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.questItem ??
+      plan.intentFrame.requestedAssets.at(-1) ??
+      objectiveLabel,
+  );
+  const goalLabel = resolvedTopDownAdventureAssets
+    ? toTitleLabel(resolvedTopDownAdventureAssets.labels.goal)
+    : toTitleSentence(objectiveLabel);
+  const playerLabel =
+    resolvedTopDownAdventureAssets?.labels.player ??
+    plan.intentFrame.playerRole;
 
   const document: GameDocument = {
     schemaVersion: "game-document-v1",
@@ -727,7 +822,9 @@ function buildPixiStarterDocument({
       {
         id: "story-starter",
         name: sceneName,
-        themeId: "day-forest",
+        themeId: resolvedTopDownAdventureAssets
+          ? "semantic-adventure"
+          : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
           backgroundColor: backgroundColorForEnvironment(
@@ -747,10 +844,10 @@ function buildPixiStarterDocument({
         ],
         exits: [makeStoryExit()],
         entities: [
-          makePlayer(plan.intentFrame.playerRole),
+          makePlayer(playerLabel),
           makeHelperNpc(helperLabel, objectiveLabel),
           makeQuestItem(itemLabel),
-          makeStoryGoal(toTitleSentence(objectiveLabel)),
+          makeStoryGoal(goalLabel),
           ...makeBoundarySolids(),
         ],
       },
@@ -765,6 +862,14 @@ function buildPixiStarterDocument({
     collectibleEntityId: "quest-item",
     propEntityId: "story-goal",
     inventoryItemId: "quest-token",
+    resolvedAssets: resolvedTopDownAdventureAssets
+      ? {
+          player: resolvedTopDownAdventureAssets.player,
+          npc: resolvedTopDownAdventureAssets.guide,
+          collectible: resolvedTopDownAdventureAssets.questItem,
+          prop: resolvedTopDownAdventureAssets.goal,
+        }
+      : undefined,
   });
 }
 
@@ -1344,24 +1449,35 @@ function buildPixiSoftShooterArcadeDocument({
 function buildPixiMazeDotArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedMazeDotCollectorAssets;
 }): GameDocument {
-  const seed = buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
-    playerRoleLabel: "player",
-    dotLabel: "dots",
-    patrolLabel: "patrol bubbles",
-    themeLabel: "tiny dot maze arcade",
-    objectiveLabel:
-      "Collect dots in an original maze and avoid patrol bubbles.",
-    transformedForSafety: false,
-  };
+  const seed = resolvedAssets
+    ? {
+        playerRoleLabel: resolvedAssets.labels.player,
+        dotLabel: resolvedAssets.labels.pickup,
+        patrolLabel: resolvedAssets.labels.patrol,
+        themeLabel: resolvedAssets.labels.environment,
+        objectiveLabel: `Collect the ${resolvedAssets.labels.pickup} and avoid the ${resolvedAssets.labels.patrol}.`,
+        transformedForSafety: false,
+      }
+    : (buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
+        playerRoleLabel: "player",
+        dotLabel: "dots",
+        patrolLabel: "patrol bubbles",
+        themeLabel: "tiny dot maze arcade",
+        objectiveLabel:
+          "Collect dots in an original maze and avoid patrol bubbles.",
+        transformedForSafety: false,
+      });
   const title = sanitizeGameName(gameName);
   const dotName = toTitleLabel(seed.dotLabel);
   const patrolName = toTitleLabel(seed.patrolLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1398,7 +1514,7 @@ function buildPixiMazeDotArcadeDocument({
       {
         id: "maze-dot-field",
         name: toTitleLabel(seed.themeLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-maze" : "day-forest",
         world: {
           size: { width: 640, height: 320 },
           backgroundColor: "#0f766e",
@@ -1426,23 +1542,80 @@ function buildPixiMazeDotArcadeDocument({
       },
     ],
   };
+  if (!resolvedAssets) return document;
+  const assets = [
+    resolvedAssets.environment,
+    resolvedAssets.player,
+    resolvedAssets.pickup,
+    resolvedAssets.patrol,
+  ].reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  return {
+    ...document,
+    assets,
+    scenes: document.scenes.map((scene) => ({
+      ...scene,
+      entities: [
+        makeSharedArcadeBackgroundEntity(
+          resolvedAssets.environment,
+          scene.world.size,
+          seed.themeLabel,
+          -10,
+        ),
+        ...scene.entities.map((entity) => {
+          if (entity.id === "player") {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.player,
+            );
+          }
+          if (entity.id.startsWith("dot-pellet-")) {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.pickup,
+            );
+          }
+          if (entity.id === "patrol-hazard") {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.patrol,
+            );
+          }
+          return entity;
+        }),
+      ],
+    })),
+  };
 }
 
 function buildPixiKeyDoorStoryPuzzleDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedKeyDoorPuzzleAssets;
 }): GameDocument {
-  const seed = buildKeyDoorStoryPuzzleSeed(plan.sourcePrompt) ?? {
-    themeLabel: "key-door story puzzle",
-    objectiveLabel: "Find the Key and open the Gate.",
-    playerRoleLabel: "adventurer",
-    keyLabel: "key",
-    gateLabel: "gate",
-    sceneLabel: "locked gate path",
-  };
+  const seed = resolvedAssets
+    ? {
+        themeLabel: plan.intentFrame.theme,
+        objectiveLabel: `Find the ${toTitleLabel(resolvedAssets.labels.key)} and open the ${toTitleLabel(resolvedAssets.labels.gate)}.`,
+        playerRoleLabel: resolvedAssets.labels.player,
+        keyLabel: resolvedAssets.labels.key,
+        gateLabel: resolvedAssets.labels.gate,
+        sceneLabel: resolvedAssets.labels.environment,
+      }
+    : (buildKeyDoorStoryPuzzleSeed(plan.sourcePrompt) ?? {
+        themeLabel: "key-door story puzzle",
+        objectiveLabel: "Find the Key and open the Gate.",
+        playerRoleLabel: "adventurer",
+        keyLabel: "key",
+        gateLabel: "gate",
+        sceneLabel: "locked gate path",
+      });
   const title = sanitizeGameName(gameName);
   const keyName = toTitleLabel(seed.keyLabel);
   const gateName = toTitleLabel(seed.gateLabel);
@@ -1481,7 +1654,7 @@ function buildPixiKeyDoorStoryPuzzleDocument({
       {
         id: "key-door-starter",
         name: toTitleLabel(seed.sceneLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-key-door" : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
           backgroundColor: backgroundColorForEnvironment(seed.sceneLabel),
@@ -1517,25 +1690,41 @@ function buildPixiKeyDoorStoryPuzzleDocument({
     collectibleEntityId: "key-pickup",
     propEntityId: "locked-gate",
     inventoryItemId: "quest-key",
+    resolvedAssets: resolvedAssets
+      ? {
+          player: resolvedAssets.player,
+          collectible: resolvedAssets.key,
+          prop: resolvedAssets.gate,
+        }
+      : undefined,
   });
 }
 
 function buildPixiCustomizationRoomDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedCustomizationRoomAssets;
 }): GameDocument {
-  const seed = buildCustomizationStyleSeed(plan.sourcePrompt) ?? {
-    themeLabel: "forest decoration room",
-    objectiveLabel: "Decorate a forest room with safe catalog assets.",
-    avatarLabel: "girl avatar",
-    decorationLabel: "mushrooms",
-  };
+  const seed = resolvedAssets
+    ? {
+        themeLabel: resolvedAssets.labels.environment,
+        objectiveLabel: `Decorate the ${toTitleLabel(resolvedAssets.labels.environment)} with the ${toTitleLabel(resolvedAssets.labels.decoration)}.`,
+        avatarLabel: resolvedAssets.labels.player,
+        decorationLabel: resolvedAssets.labels.decoration,
+      }
+    : (buildCustomizationStyleSeed(plan.sourcePrompt) ?? {
+        themeLabel: "forest decoration room",
+        objectiveLabel: "Decorate a forest room with safe catalog assets.",
+        avatarLabel: "girl avatar",
+        decorationLabel: "mushrooms",
+      });
   const title = sanitizeGameName(gameName);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1556,10 +1745,12 @@ function buildPixiCustomizationRoomDocument({
       {
         id: "customization-room",
         name: toTitleLabel(seed.themeLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-customization" : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
-          backgroundColor: "#8fcf7a",
+          backgroundColor: resolvedAssets
+            ? semanticRoomBackgroundColor(resolvedAssets.decoration.id)
+            : "#8fcf7a",
           grid: {
             cellSize: 64,
             visible: false,
@@ -1582,6 +1773,21 @@ function buildPixiCustomizationRoomDocument({
       },
     ],
   };
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "customization-guide",
+    collectibleEntityId: "unused-customization-collectible",
+    propEntityId: "starter-mushroom-decoration",
+    inventoryItemId: "unused-customization-item",
+    resolvedAssets: resolvedAssets
+      ? {
+          player: resolvedAssets.player,
+          prop: resolvedAssets.decoration,
+        }
+      : undefined,
+  });
 }
 
 function classificationFromPlan(
@@ -3125,18 +3331,26 @@ function hasPlannerIneligibleRetryPrompt(
   normalizedPrompt: string,
   {
     allowHarmlessProjectileDescription = false,
+    allowPuzzleVocabulary = false,
     allowRunnerPlayerDescription = false,
   }: {
     allowHarmlessProjectileDescription?: boolean;
+    allowPuzzleVocabulary?: boolean;
     allowRunnerPlayerDescription?: boolean;
   } = {},
 ): boolean {
-  const plannerInputOnlyText = allowHarmlessProjectileDescription
+  const projectileAllowedText = allowHarmlessProjectileDescription
     ? normalizedPrompt.replace(
         /\bharmless\s+projectiles?\b/g,
         "harmless objects",
       )
     : normalizedPrompt;
+  const plannerInputOnlyText = allowPuzzleVocabulary
+    ? projectileAllowedText.replace(
+        /\b(?:puzzles?|riddles?|solv(?:e|es|ed|ing))\b/g,
+        "game",
+      )
+    : projectileAllowedText;
 
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
@@ -3705,6 +3919,7 @@ function applySharedAdventureStarterAssets({
   collectibleEntityId,
   propEntityId,
   inventoryItemId,
+  resolvedAssets,
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
@@ -3713,6 +3928,12 @@ function applySharedAdventureStarterAssets({
   collectibleEntityId: string;
   propEntityId: string;
   inventoryItemId: string;
+  resolvedAssets?: Partial<{
+    player: SharedAssetCatalogEntry;
+    npc: SharedAssetCatalogEntry;
+    collectible: SharedAssetCatalogEntry;
+    prop: SharedAssetCatalogEntry;
+  }>;
 }): GameDocument {
   const selection = selectSharedAssetSet({
     styleContract: "pixi-top-down-adventure-v1",
@@ -3769,18 +3990,23 @@ function applySharedAdventureStarterAssets({
     catalogEntryMatchesAdventureIntent(entry, plan.intentFrame.requestedAssets)
       ? entry
       : undefined;
-  const npcEntry = matchesRequestedAsset(selectedInEffectivePack("npc"));
-  const collectibleEntry = matchesRequestedAsset(
-    selectedInEffectivePack("collectible"),
-  );
-  const propEntry = matchesRequestedAsset(selectedInEffectivePack("prop"));
-  const playerEntry =
-    selectedPlayer &&
-    selectedPlayer.packId === effectivePackId &&
-    catalogEntryMatchesAdventureIntent(selectedPlayer, [
-      plan.intentFrame.playerRole,
-    ]) &&
-    isCompatibleTopDownAdventurePlayer(selectedPlayer)
+  const npcEntry =
+    resolvedAssets?.npc ??
+    matchesRequestedAsset(selectedInEffectivePack("npc"));
+  const collectibleEntry =
+    resolvedAssets?.collectible ??
+    matchesRequestedAsset(selectedInEffectivePack("collectible"));
+  const propEntry =
+    resolvedAssets?.prop ??
+    matchesRequestedAsset(selectedInEffectivePack("prop"));
+  const playerEntry = resolvedAssets?.player
+    ? resolvedAssets.player
+    : selectedPlayer &&
+        selectedPlayer.packId === effectivePackId &&
+        catalogEntryMatchesAdventureIntent(selectedPlayer, [
+          plan.intentFrame.playerRole,
+        ]) &&
+        isCompatibleTopDownAdventurePlayer(selectedPlayer)
       ? selectedPlayer
       : undefined;
   const selectedEntries = [
@@ -5183,6 +5409,15 @@ function backgroundColorForEnvironment(environment: string): string {
   if (normalized.includes("jungle")) return "#70b36a";
   if (normalized.includes("village")) return "#b6d58a";
   return "#8fcf7a";
+}
+
+function semanticRoomBackgroundColor(catalogAssetId: string): string {
+  const palette = ["#dbeafe", "#fef3c7", "#fae8ff", "#dcfce7", "#ffe4e6"];
+  const hash = [...catalogAssetId].reduce(
+    (total, character) => total + character.codePointAt(0)!,
+    0,
+  );
+  return palette[hash % palette.length]!;
 }
 
 function sanitizeDerivedText(value: string): string {

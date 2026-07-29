@@ -10,8 +10,12 @@ import {
 } from "./semanticDodgeCollectGeneration.server";
 import type {
   CatchAvoidSemanticIntent,
+  CustomizationRoomSemanticIntent,
   DodgeCollectSemanticIntent,
+  KeyDoorPuzzleSemanticIntent,
+  MazeDotCollectorSemanticIntent,
   SoftShooterSemanticIntent,
+  TopDownAdventureSemanticIntent,
 } from "./semanticIntent";
 import { interpretSemanticStarterPrompt } from "./semanticInterpreter";
 import type { StarterPromptPlan } from "./types";
@@ -165,6 +169,235 @@ const softShooterPlan: StarterPromptPlan = {
 };
 
 describe("buildSemanticArcadeDocument", () => {
+  it.each([
+    {
+      family: "top_down_adventure",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "top_down_adventure",
+        suggestedGameName: "Coral Cove Rescue",
+        childFacingSummary:
+          "Guide a reef diver, meet a reef guide, find a pearl shell, and reach the tide door.",
+        theme: description("coral cove adventure"),
+        environment: description("reef lagoon"),
+        player: description("reef diver"),
+        guide: description("reef guide"),
+        questItem: description("pearl shell"),
+        goal: description("tide door"),
+      } satisfies TopDownAdventureSemanticIntent,
+      templateId: "pixi-top-down-adventure",
+      capabilityId: "pixi-top-down-adventure-shell",
+      expectedEntities: {
+        player: "coral-cove-diver-01",
+        "helper-npc": "coral-cove-guide-01",
+        "quest-item": "pearl-shell-01",
+        "story-goal": "tide-door-01",
+      },
+    },
+    {
+      family: "maze_dot_collector",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "maze_dot_collector",
+        suggestedGameName: "Bakery Treat Maze",
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery maze, collect berry tarts, and avoid burnt toast.",
+        theme: description("cheerful bakery maze"),
+        environment: description("warm bakery lane"),
+        player: description("mixing bowl catcher"),
+        pickup: description("berry tart"),
+        patrol: description("burnt toast"),
+      } satisfies MazeDotCollectorSemanticIntent,
+      templateId: "pixi-maze-dot-collector",
+      capabilityId: "arcade-maze-dot-loop",
+      expectedEntities: {
+        "arcade-background": "bakery-parade-warm-bakery-lane-01",
+        player: "bakery-parade-mixing-bowl-catcher-01",
+        "dot-pellet-a": "bakery-parade-berry-tart-01",
+        "patrol-hazard": "bakery-parade-burnt-toast-01",
+      },
+    },
+    {
+      family: "key_door_puzzle",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "key_door_puzzle",
+        suggestedGameName: "Pearl Tide Door",
+        childFacingSummary:
+          "Guide a reef diver, find a pearl shell key, and open the tide door.",
+        theme: description("coral cove key quest"),
+        environment: description("reef lagoon"),
+        player: description("reef diver"),
+        key: description("pearl shell"),
+        gate: description("tide door"),
+      } satisfies KeyDoorPuzzleSemanticIntent,
+      templateId: "pixi-key-door-story-puzzle",
+      capabilityId: "pixi-key-door-story-puzzle",
+      expectedEntities: {
+        player: "coral-cove-diver-01",
+        "key-pickup": "pearl-shell-01",
+        "locked-gate": "tide-door-01",
+      },
+    },
+    {
+      family: "customization_room",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "customization_room",
+        suggestedGameName: "Coral Lantern Room",
+        childFacingSummary:
+          "Guide a reef diver through a lagoon room decorated with coral lanterns.",
+        theme: description("coral cove decorating"),
+        environment: description("reef lagoon room"),
+        player: description("reef diver"),
+        decoration: description("coral lantern"),
+      } satisfies CustomizationRoomSemanticIntent,
+      templateId: "pixi-customization-room",
+      capabilityId: "safe-customization-asset-swaps",
+      expectedEntities: {
+        player: "coral-cove-diver-01",
+        "starter-mushroom-decoration": "coral-lantern-01",
+      },
+    },
+  ])(
+    "creates the $family template from role-compatible semantic assets",
+    async ({
+      intent: familyIntent,
+      templateId,
+      capabilityId,
+      expectedEntities,
+    }) => {
+      const index = loadGeneratedSemanticAssetIndex();
+      const idsByDescription = new Map<string, string>([
+        ["reef diver", "coral-cove-diver-01"],
+        ["reef guide", "coral-cove-guide-01"],
+        ["pearl shell", "pearl-shell-01"],
+        ["tide door", "tide-door-01"],
+        ["warm bakery lane", "bakery-parade-warm-bakery-lane-01"],
+        ["mixing bowl catcher", "bakery-parade-mixing-bowl-catcher-01"],
+        ["berry tart", "bakery-parade-berry-tart-01"],
+        ["burnt toast", "bakery-parade-burnt-toast-01"],
+        ["coral lantern", "coral-lantern-01"],
+      ]);
+      const vectors = new Map(
+        index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+      );
+      const embeddingClient: EmbeddingClient = {
+        model: index.model,
+        dimensions: index.dimensions,
+        async embed() {
+          throw new Error("Semantic role queries must be batched.");
+        },
+        embedMany: vi.fn(async (inputs: readonly string[]) =>
+          inputs.map((input) => {
+            const id = idsByDescription.get(input.split(" | ")[0] ?? "");
+            const vector = id ? vectors.get(id) : undefined;
+            if (!vector) throw new Error(`Unexpected semantic query: ${input}`);
+            return vector;
+          }),
+        ),
+      };
+      const familyPlan: StarterPromptPlan = {
+        ...plan,
+        promptId: `semantic-ai-${familyIntent.family}`,
+        sourcePrompt: familyIntent.childFacingSummary,
+        intentFrame: {
+          ...plan.intentFrame,
+          primaryCategory:
+            familyIntent.family === "customization_room"
+              ? "customization-style"
+              : familyIntent.family === "maze_dot_collector"
+                ? "arcade-action"
+                : "story-adventure-rpg",
+          theme: familyIntent.theme.description,
+          playerRole: familyIntent.player.description,
+          environment: familyIntent.environment.description,
+          mechanics: [capabilityId],
+          objective: familyIntent.childFacingSummary,
+          constraints: [],
+        },
+        templateId,
+        capabilityIds: [capabilityId],
+        childFacingSummary: familyIntent.childFacingSummary,
+      };
+
+      const result = await buildSemanticArcadeDocument({
+        gameName: familyIntent.suggestedGameName,
+        plan: familyPlan,
+        intent: familyIntent,
+        embeddingClient,
+        index,
+      });
+
+      expect(result.kind).toBe("created");
+      if (result.kind !== "created") return;
+      const assetsById = new Map(
+        result.document.assets.map((asset) => [asset.id, asset]),
+      );
+      const entities = result.document.scenes.flatMap(
+        (scene) => scene.entities,
+      );
+      const actual = Object.fromEntries(
+        Object.keys(expectedEntities).map((entityId) => {
+          const visual = entities.find((entity) => entity.id === entityId)
+            ?.components.visual;
+          const assetId = visual?.mode === "asset" ? visual.assetId : undefined;
+          return [
+            entityId,
+            assetId
+              ? assetsById.get(assetId)?.source?.catalogAssetId
+              : undefined,
+          ];
+        }),
+      );
+      expect(actual).toEqual(expectedEntities);
+      const scene = result.document.scenes.find(
+        (candidate) => candidate.id === result.document.startSceneId,
+      );
+      const entity = (id: string) =>
+        scene?.entities.find((candidate) => candidate.id === id);
+      switch (familyIntent.family) {
+        case "top_down_adventure":
+          expect(scene?.name).toBe("Reef Lagoon");
+          expect(entity("player")?.name).toBe("Reef Diver");
+          expect(entity("helper-npc")?.name).toBe("Reef Guide");
+          expect(entity("quest-item")?.name).toBe("Pearl Shell");
+          expect(entity("story-goal")?.name).toBe("Tide Door");
+          break;
+        case "maze_dot_collector":
+          expect(scene?.name).toBe("Warm Bakery Lane");
+          expect(entity("player")?.name).toBe("Mixing Bowl Catcher");
+          expect(entity("dot-pellet-a")?.name).toBe("Berry Tart");
+          expect(entity("patrol-hazard")?.name).toBe("Burnt Toast");
+          break;
+        case "key_door_puzzle":
+          expect(scene?.name).toBe("Reef Lagoon");
+          expect(entity("key-door-guide")?.components.dialogue?.lines).toEqual([
+            "Find the Pearl Shell and open the Tide Door.",
+          ]);
+          expect(entity("locked-gate")?.components.goal).toMatchObject({
+            lockedPrompt: "The Tide Door needs the Pearl Shell.",
+            successPrompt: "You opened the Tide Door.",
+          });
+          break;
+        case "customization_room":
+          expect(scene?.name).toBe("Reef Lagoon Room");
+          expect(scene?.themeId).not.toBe("day-forest");
+          expect(scene?.world.backgroundColor).not.toBe("#8fcf7a");
+          expect(
+            entity("customization-guide")?.components.dialogue?.lines,
+          ).toEqual(["Decorate the Reef Lagoon Room with the Coral Lantern."]);
+          break;
+      }
+      expect(normalizeGameDocument(result.document).ok).toBe(true);
+      expect(embeddingClient.embedMany).toHaveBeenCalledOnce();
+    },
+  );
+
   it("builds a soft-shooter document from all four resolved semantic roles", async () => {
     const index = loadGeneratedSemanticAssetIndex();
 

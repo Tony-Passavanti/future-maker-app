@@ -10,6 +10,7 @@ import type {
 import type {
   SharedAssetCatalogEntry,
   SharedAssetCatalogRole,
+  SharedAssetStyleContract,
 } from "../assetCatalog";
 
 export const SEMANTIC_ASSET_SLOTS = [
@@ -105,6 +106,17 @@ export type SemanticSoftShooterAssetSetResolution = {
   target: SemanticAssetSlotResolution;
 };
 
+export type SemanticRoleAssetSpec = {
+  slot: string;
+  role: SharedAssetCatalogRole;
+  description: SemanticDescription;
+};
+
+export type SemanticRoleAssetSetResolution = {
+  preferredPackId: string | null;
+  resolutions: Record<string, SemanticAssetSlotResolution>;
+};
+
 export type ResolveSemanticAssetSetRequest = {
   intent: DodgeCollectSemanticIntent;
   catalog: readonly SharedAssetCatalogEntry[];
@@ -176,6 +188,152 @@ type RankedCandidate = {
   score: number;
   components: SemanticAssetScoreComponents;
 };
+
+export function resolveSemanticRoleAssetSet({
+  theme,
+  styleContract,
+  slots,
+  catalog,
+  vectorsByCatalogEntryId,
+  queryVectors,
+}: {
+  theme: SemanticDescription;
+  styleContract: SharedAssetStyleContract;
+  slots: readonly SemanticRoleAssetSpec[];
+  catalog: readonly SharedAssetCatalogEntry[];
+  vectorsByCatalogEntryId: ReadonlyMap<string, readonly number[]>;
+  queryVectors: Readonly<Record<string, readonly number[]>>;
+}): SemanticRoleAssetSetResolution {
+  const themeTerms = descriptionTerms(theme);
+  const rankedBySlot = new Map<string, RankedCandidate[]>();
+  for (const spec of slots) {
+    const semanticSlot = semanticSlotForRole(spec.role);
+    const candidates = catalog
+      .filter((entry) => isCompatibleRole(entry, styleContract, spec.role))
+      .map((entry) => {
+        const components = candidateScoreComponents({
+          entry,
+          terms: descriptionTerms(spec.description),
+          themeTerms,
+          excludedLexicalTokens: SLOT_PROCEDURAL_TOKENS[semanticSlot],
+          queryVector: queryVectors[spec.slot] ?? [],
+          entryVector: vectorsByCatalogEntryId.get(entry.id),
+        });
+        return { entry, components, score: totalCandidateScore(components) };
+      })
+      .sort(compareRankedCandidates);
+    rankedBySlot.set(spec.slot, candidates);
+  }
+
+  const completePack = [...new Set(catalog.map((entry) => entry.packId))]
+    .flatMap((packId) => {
+      const candidates = slots.map((spec) =>
+        rankedBySlot
+          .get(spec.slot)
+          ?.find(
+            (candidate) =>
+              candidate.entry.packId === packId &&
+              candidate.score >=
+                CONFIDENCE_THRESHOLDS[semanticSlotForRole(spec.role)],
+          ),
+      );
+      if (candidates.some((candidate) => candidate === undefined)) return [];
+      return [
+        {
+          packId,
+          candidates: candidates as RankedCandidate[],
+          score: candidates.reduce(
+            (total, candidate) => total + (candidate?.score ?? 0),
+            0,
+          ),
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        right.score - left.score || left.packId.localeCompare(right.packId),
+    )[0];
+
+  const resolutions = Object.fromEntries(
+    slots.map((spec, index) => {
+      const selected = completePack?.candidates[index];
+      if (selected) {
+        return [
+          spec.slot,
+          {
+            selected: selected.entry,
+            confidence: "confident",
+            score: selected.score,
+            reason: "semantic_match",
+          } satisfies SemanticAssetSlotResolution,
+        ];
+      }
+      const best = rankedBySlot.get(spec.slot)?.[0];
+      return [
+        spec.slot,
+        {
+          selected: null,
+          confidence: "low_confidence",
+          score: Number.isFinite(best?.score) ? best!.score : 0,
+          reason: best
+            ? "below_confidence_threshold"
+            : "no_compatible_candidate",
+        } satisfies SemanticAssetSlotResolution,
+      ];
+    }),
+  );
+  return {
+    preferredPackId: completePack?.packId ?? null,
+    resolutions,
+  };
+}
+
+function semanticSlotForRole(
+  role: SharedAssetCatalogRole,
+): SemanticAssetSlotName {
+  if (role === "background" || role === "tileset") return "environment";
+  if (role === "player-character" || role === "arcade-player-object") {
+    return "player";
+  }
+  if (role === "hazard" || role === "npc" || role === "prop") {
+    return "hazard";
+  }
+  return "collectible";
+}
+
+function isCompatibleRole(
+  entry: SharedAssetCatalogEntry,
+  styleContract: SharedAssetStyleContract,
+  role: SharedAssetCatalogRole,
+): boolean {
+  if (
+    entry.usageEligibility !== "internal-prototype" ||
+    !entry.batchId?.trim() ||
+    !entry.licenseType?.trim() ||
+    entry.styleContract !== styleContract ||
+    !entry.roles.includes(role)
+  ) {
+    return false;
+  }
+  if (role === "arcade-player-object") {
+    return (
+      entry.animationContract?.kind === "arcade-profile" &&
+      entry.animationContract.states.includes("idle")
+    );
+  }
+  if (role === "player-character") {
+    return (
+      entry.animationContract?.kind === "adventure-character" &&
+      ["idle", "walk"].every((state) =>
+        entry.animationContract?.states.includes(state),
+      ) &&
+      ["up", "down", "left", "right"].every((direction) =>
+        entry.animationContract?.directions?.includes(direction),
+      )
+    );
+  }
+  return true;
+}
 
 type DiagnosticCandidate =
   SemanticAssetSetResolution["diagnostics"]["candidatesBySlot"][SemanticAssetSlotName][number];

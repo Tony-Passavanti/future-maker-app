@@ -70,6 +70,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function semanticSlot(description: string) {
+  return { description, synonyms: [], visualQualifiers: [] };
+}
+
 describe("createV1ProjectFromStarter action", () => {
   const initialState = {
     status: "idle" as const,
@@ -710,6 +714,172 @@ describe("createV1ProjectFromStarter action", () => {
     });
   });
 
+  test.each([
+    {
+      family: "top_down_adventure",
+      prompt:
+        "Make a coral cove adventure where a reef diver finds a pearl shell and reaches a tide door.",
+      templateId: "pixi-top-down-adventure",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "top_down_adventure",
+        suggestedGameName: "Coral Cove Rescue",
+        childFacingSummary:
+          "Guide a reef diver, meet a reef guide, find a pearl shell, and reach the tide door.",
+        theme: semanticSlot("coral cove adventure"),
+        environment: semanticSlot("reef lagoon"),
+        player: semanticSlot("reef diver"),
+        guide: semanticSlot("reef guide"),
+        questItem: semanticSlot("pearl shell"),
+        goal: semanticSlot("tide door"),
+      },
+      labels: {
+        player: "reef diver",
+        helper: "reef guide",
+        questItem: "pearl shell",
+        goal: "tide door",
+      },
+      guidance:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, guide, quest item, and goal another way.",
+    },
+    {
+      family: "maze_dot_collector",
+      prompt:
+        "Make a bakery maze where a mixing bowl collects berry tarts and avoids burnt toast.",
+      templateId: "pixi-maze-dot-collector",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "maze_dot_collector",
+        suggestedGameName: "Bakery Treat Maze",
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery maze, collect berry tarts, and avoid burnt toast.",
+        theme: semanticSlot("cheerful bakery maze"),
+        environment: semanticSlot("warm bakery lane"),
+        player: semanticSlot("mixing bowl catcher"),
+        pickup: semanticSlot("berry tart"),
+        patrol: semanticSlot("burnt toast"),
+      },
+      labels: {
+        player: "mixing bowl catcher",
+        collectible: "berry tart",
+        hazard: "burnt toast",
+      },
+      guidance:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, pickup, and patrol obstacle another way.",
+    },
+    {
+      family: "key_door_puzzle",
+      prompt:
+        "Solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
+      templateId: "pixi-key-door-story-puzzle",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "key_door_puzzle",
+        suggestedGameName: "Pearl Tide Door",
+        childFacingSummary:
+          "Guide a reef diver, find a pearl shell key, and open the tide door.",
+        theme: semanticSlot("coral cove key quest"),
+        environment: semanticSlot("reef lagoon"),
+        player: semanticSlot("reef diver"),
+        key: semanticSlot("pearl shell"),
+        gate: semanticSlot("tide door"),
+      },
+      labels: {
+        player: "reef diver",
+        questItem: "pearl shell",
+        goal: "tide door",
+      },
+      guidance:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, key, and gate another way.",
+    },
+    {
+      family: "customization_room",
+      prompt:
+        "Make a reef room where I decorate with coral lanterns and choose a reef diver avatar.",
+      templateId: "pixi-customization-room",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "customization_room",
+        suggestedGameName: "Coral Lantern Room",
+        childFacingSummary:
+          "Guide a reef diver through a lagoon room decorated with coral lanterns.",
+        theme: semanticSlot("coral cove decorating"),
+        environment: semanticSlot("reef lagoon room"),
+        player: semanticSlot("reef diver"),
+        decoration: semanticSlot("coral lantern"),
+      },
+      labels: {
+        avatar: "reef diver",
+        decoration: "coral lantern",
+      },
+      guidance:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, and decoration another way.",
+    },
+  ])(
+    "routes $family through signed typed semantic planning",
+    async ({ prompt, templateId, intent, labels, guidance }) => {
+      vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+      mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+      mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+      mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+      const fetchSpy = vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              content: [{ type: "text", text: JSON.stringify(intent) }],
+            }),
+            { status: 200 },
+          ),
+      );
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const { createV1ProjectFromStarter } = await import("./actions");
+      const formData = new FormData();
+      formData.set("starterAction", "classify");
+      formData.set("starterPrompt", prompt);
+      const result = await createV1ProjectFromStarter(initialState, formData);
+
+      expect(result).toMatchObject({
+        status: "plan_ready",
+        plan: {
+          origin: "ai",
+          recommendedGameName: intent.suggestedGameName,
+          classification: { templateId },
+        },
+      });
+      if (result.status !== "plan_ready" || !result.plan) {
+        throw new Error("Expected a signed remaining-family plan.");
+      }
+      const [encodedPayload] = result.plan.token.split(".");
+      const payload = JSON.parse(
+        Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
+      );
+      expect(payload.semanticIntent).toEqual(intent);
+      expect(payload.proposal.customizations.entityLabels).toMatchObject(
+        labels,
+      );
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+
+      const confirmFormData = new FormData();
+      confirmFormData.set("starterAction", "confirm");
+      confirmFormData.set("starterPlanToken", result.plan.token);
+      confirmFormData.set("gameName", intent.suggestedGameName);
+      await expect(
+        createV1ProjectFromStarter(result, confirmFormData),
+      ).resolves.toMatchObject({
+        status: "needs_new_prompt",
+        message: guidance,
+      });
+    },
+  );
+
   test("routes literal harmless-projectile wording through typed semantic planning", async () => {
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -1136,15 +1306,15 @@ describe("createV1ProjectFromStarter action", () => {
     },
   );
 
-  test("preserves a supported non-dodge family outside semantic routing", async () => {
-    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+  test("preserves a supported non-dodge family in the AI-disabled fallback", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
     mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
     mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
     mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
     const fetchSpy = vi.fn(async () => {
-      throw new Error("Supported non-dodge families must bypass Phase 1 AI.");
+      throw new Error("AI-disabled fallback must not call the provider.");
     });
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -1551,7 +1721,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toEqual({
       status: "needs_new_prompt",
       message:
-        "I can currently interpret dodge-and-collect, catch-and-avoid, or harmless projectile-and-target games. Try describing the player, setting, goal object, hazard, projectile, or target.",
+        "I can currently interpret dodge-and-collect, catch-and-avoid, harmless projectile-and-target, top-down adventure, maze pickup, key-and-gate, or decoration-room games. Try describing the player, setting, and the objects used by that game.",
       classification: null,
       plan: null,
       submissionId: 1,

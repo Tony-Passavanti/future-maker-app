@@ -5,6 +5,10 @@ export type SemanticIntentEvaluationFixture = {
     | "catch_avoid"
     | "dodge_collect"
     | "soft_shooter"
+    | "top_down_adventure"
+    | "maze_dot_collector"
+    | "key_door_puzzle"
+    | "customization_room"
     | "unsupported"
     | "blocked_for_safety";
   expectedHazardTypeCount?: number;
@@ -14,12 +18,68 @@ export type SemanticIntentEvaluationFixture = {
     collectible?: string[];
     projectile?: string[];
     target?: string[];
+    guide?: string[];
+    questItem?: string[];
+    goal?: string[];
+    pickup?: string[];
+    patrol?: string[];
+    key?: string[];
+    gate?: string[];
+    decoration?: string[];
     hazard?: string[];
     hazards?: string[][];
   };
 };
 
 export const SEMANTIC_INTENT_EVALUATION_FIXTURES = [
+  {
+    id: "coral-guide-adventure",
+    prompt:
+      "Make a coral reef adventure where a diver follows a friendly guide, finds a pearl shell, and brings it to a tide door.",
+    expectedFamily: "top_down_adventure",
+    expectedConcepts: {
+      environment: ["coral", "reef"],
+      player: ["diver"],
+      guide: ["friendly", "guide"],
+      questItem: ["pearl", "shell"],
+      goal: ["tide", "door"],
+    },
+  },
+  {
+    id: "bakery-maze-pickup",
+    prompt:
+      "Build a bakery maze where a mixing bowl gathers berry tarts while avoiding burnt toast patrols.",
+    expectedFamily: "maze_dot_collector",
+    expectedConcepts: {
+      environment: ["bakery", "maze"],
+      player: ["mixing", "bowl"],
+      pickup: ["berry", "tart"],
+      patrol: ["burnt", "toast"],
+    },
+  },
+  {
+    id: "coral-key-door-puzzle",
+    prompt:
+      "Create a coral cove puzzle where a diver finds a pearl shell key to open the tide door.",
+    expectedFamily: "key_door_puzzle",
+    expectedConcepts: {
+      environment: ["coral", "cove"],
+      player: ["diver"],
+      key: ["pearl", "shell", "key"],
+      gate: ["tide", "door"],
+    },
+  },
+  {
+    id: "coral-room-customization",
+    prompt:
+      "Make a coral room where a diver decorates the space with glowing coral lanterns.",
+    expectedFamily: "customization_room",
+    expectedConcepts: {
+      environment: ["coral", "room"],
+      player: ["diver"],
+      decoration: ["glowing", "coral", "lantern"],
+    },
+  },
   {
     id: "soft-shooter-reversed-clauses",
     prompt:

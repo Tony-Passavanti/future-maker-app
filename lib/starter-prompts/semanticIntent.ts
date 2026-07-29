@@ -88,6 +88,58 @@ export type SoftShooterSemanticIntent = {
   target: SemanticDescription;
 };
 
+export type TopDownAdventureSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "top_down_adventure";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  guide: SemanticDescription;
+  questItem: SemanticDescription;
+  goal: SemanticDescription;
+};
+
+export type MazeDotCollectorSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "maze_dot_collector";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  pickup: SemanticDescription;
+  patrol: SemanticDescription;
+};
+
+export type KeyDoorPuzzleSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "key_door_puzzle";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  key: SemanticDescription;
+  gate: SemanticDescription;
+};
+
+export type CustomizationRoomSemanticIntent = {
+  schemaVersion: typeof SEMANTIC_STARTER_INTENT_SCHEMA_VERSION;
+  supportDisposition: "supported";
+  family: "customization_room";
+  suggestedGameName: string;
+  childFacingSummary: string;
+  theme: SemanticDescription;
+  environment: SemanticDescription;
+  player: SemanticDescription;
+  decoration: SemanticDescription;
+};
+
 export type SupportedSemanticHazardIntent =
   | DodgeCollectSemanticIntent
   | CatchAvoidSemanticIntent;
@@ -95,6 +147,13 @@ export type SupportedSemanticHazardIntent =
 export type SupportedSemanticArcadeIntent =
   | SupportedSemanticHazardIntent
   | SoftShooterSemanticIntent;
+
+export type SupportedSemanticStarterIntent =
+  | SupportedSemanticArcadeIntent
+  | TopDownAdventureSemanticIntent
+  | MazeDotCollectorSemanticIntent
+  | KeyDoorPuzzleSemanticIntent
+  | CustomizationRoomSemanticIntent;
 
 export const SEMANTIC_STARTER_UNSUPPORTED_REASON_CODES = [
   "ambiguous_request",
@@ -144,7 +203,7 @@ export type SafetyBlockedSemanticIntent = {
 };
 
 export type SemanticStarterIntent =
-  | SupportedSemanticArcadeIntent
+  | SupportedSemanticStarterIntent
   | UnsupportedSemanticIntent
   | TooManyHazardTypesSemanticIntent
   | SafetyBlockedSemanticIntent;
@@ -192,9 +251,17 @@ const SUPPORTED_KEYS = new Set([
   "catchObject",
   "collectible",
   "environment",
+  "decoration",
+  "gate",
+  "goal",
+  "guide",
   "hazards",
+  "key",
+  "patrol",
+  "pickup",
   "player",
   "projectile",
+  "questItem",
   "requestedHazardCount",
   "target",
   "theme",
@@ -232,6 +299,7 @@ const DESCRIPTION_LIMIT = 160;
 const SUMMARY_LIMIT = 240;
 const GAME_NAME_LIMIT = 80;
 const UNKNOWN_FIELD_DIAGNOSTIC_LIMIT = 8;
+const UNKNOWN_FIELD_TOTAL_INSPECTION_LIMIT = 20;
 const URL_OR_ASSET_PATH =
   /\b(?:blob|data|file|javascript|mailto):\s*|(?:^|[^a-z0-9+._\-:])[a-z][a-z0-9+.-]*:[^\s]|\bwww\.[^\s]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,62})\.)+[a-z]{2,63}(?:\/[^\s]*)?(?![a-z0-9._-])|\/api\/|\/storage\/|\/game-engine-assets\/|(?:^|\s)[^\s]+\.(?:gif|jpe?g|png|svg|webp)\b/i;
 const IP_HOST_REFERENCE_CANDIDATE =
@@ -352,13 +420,17 @@ function validateSupportedIntent(
   if (
     value.family !== "dodge_collect" &&
     value.family !== "catch_avoid" &&
-    value.family !== "soft_shooter"
+    value.family !== "soft_shooter" &&
+    value.family !== "top_down_adventure" &&
+    value.family !== "maze_dot_collector" &&
+    value.family !== "key_door_puzzle" &&
+    value.family !== "customization_room"
   ) {
     addIssue(issues, {
       code: "unsupported-family",
       path: "family",
       message:
-        "Semantic starter creation supports only dodge_collect, catch_avoid, and soft_shooter families in this phase.",
+        "Semantic starter creation received a family outside the available template catalog.",
     });
   }
 
@@ -377,24 +449,40 @@ function validateSupportedIntent(
     validateHazards(value, issues, allowServerHazardKeys);
     validateStarterTuning(value.tuning, issues);
     validateSlot(value.collectible, "collectible", issues);
-    rejectForbiddenFamilySlot(value, "catchObject", issues);
-    rejectForbiddenFamilySlot(value, "projectile", issues);
-    rejectForbiddenFamilySlot(value, "target", issues);
+    rejectForbiddenFamilySlots(
+      value,
+      ["collectible", "hazards", "requestedHazardCount", "tuning"],
+      issues,
+    );
   } else if (value.family === "catch_avoid") {
     validateHazards(value, issues, allowServerHazardKeys);
     validateStarterTuning(value.tuning, issues);
     validateSlot(value.catchObject, "catchObject", issues);
-    rejectForbiddenFamilySlot(value, "collectible", issues);
-    rejectForbiddenFamilySlot(value, "projectile", issues);
-    rejectForbiddenFamilySlot(value, "target", issues);
+    rejectForbiddenFamilySlots(
+      value,
+      ["catchObject", "hazards", "requestedHazardCount", "tuning"],
+      issues,
+    );
   } else if (value.family === "soft_shooter") {
     validateSlot(value.projectile, "projectile", issues);
     validateSlot(value.target, "target", issues);
-    rejectForbiddenFamilySlot(value, "catchObject", issues);
-    rejectForbiddenFamilySlot(value, "collectible", issues);
-    rejectForbiddenFamilySlot(value, "hazards", issues);
-    rejectForbiddenFamilySlot(value, "requestedHazardCount", issues);
-    rejectForbiddenFamilySlot(value, "tuning", issues);
+    rejectForbiddenFamilySlots(value, ["projectile", "target"], issues);
+  } else if (value.family === "top_down_adventure") {
+    validateSlot(value.guide, "guide", issues);
+    validateSlot(value.questItem, "questItem", issues);
+    validateSlot(value.goal, "goal", issues);
+    rejectForbiddenFamilySlots(value, ["guide", "questItem", "goal"], issues);
+  } else if (value.family === "maze_dot_collector") {
+    validateSlot(value.pickup, "pickup", issues);
+    validateSlot(value.patrol, "patrol", issues);
+    rejectForbiddenFamilySlots(value, ["pickup", "patrol"], issues);
+  } else if (value.family === "key_door_puzzle") {
+    validateSlot(value.key, "key", issues);
+    validateSlot(value.gate, "gate", issues);
+    rejectForbiddenFamilySlots(value, ["key", "gate"], issues);
+  } else if (value.family === "customization_room") {
+    validateSlot(value.decoration, "decoration", issues);
+    rejectForbiddenFamilySlots(value, ["decoration"], issues);
   }
 }
 
@@ -535,14 +623,7 @@ function validateOptionalEnum<TValue extends string>(
 
 function rejectForbiddenFamilySlot(
   value: Record<string, unknown>,
-  slot:
-    | "catchObject"
-    | "collectible"
-    | "hazards"
-    | "projectile"
-    | "requestedHazardCount"
-    | "target"
-    | "tuning",
+  slot: FamilySpecificSlot,
   issues: SemanticStarterIntentValidationIssue[],
 ): void {
   if (!Object.hasOwn(value, slot)) return;
@@ -551,6 +632,37 @@ function rejectForbiddenFamilySlot(
     path: slot,
     message: `${slot} is not allowed for the selected semantic family.`,
   });
+}
+
+const FAMILY_SPECIFIC_SLOTS = [
+  "catchObject",
+  "collectible",
+  "decoration",
+  "gate",
+  "goal",
+  "guide",
+  "hazards",
+  "key",
+  "patrol",
+  "pickup",
+  "projectile",
+  "questItem",
+  "requestedHazardCount",
+  "target",
+  "tuning",
+] as const;
+
+type FamilySpecificSlot = (typeof FAMILY_SPECIFIC_SLOTS)[number];
+
+function rejectForbiddenFamilySlots(
+  value: Record<string, unknown>,
+  allowedSlots: readonly FamilySpecificSlot[],
+  issues: SemanticStarterIntentValidationIssue[],
+): void {
+  const allowed = new Set(allowedSlots);
+  for (const slot of FAMILY_SPECIFIC_SLOTS) {
+    if (!allowed.has(slot)) rejectForbiddenFamilySlot(value, slot, issues);
+  }
 }
 
 function validateDeclinedIntent(
@@ -713,6 +825,38 @@ function normalizeIntent(intent: SemanticStarterIntent): SemanticStarterIntent {
       family: "soft_shooter",
       projectile: normalizeDescription(intent.projectile),
       target: normalizeDescription(intent.target),
+    };
+  }
+  if (intent.family === "top_down_adventure") {
+    return {
+      ...shared,
+      family: "top_down_adventure",
+      guide: normalizeDescription(intent.guide),
+      questItem: normalizeDescription(intent.questItem),
+      goal: normalizeDescription(intent.goal),
+    };
+  }
+  if (intent.family === "maze_dot_collector") {
+    return {
+      ...shared,
+      family: "maze_dot_collector",
+      pickup: normalizeDescription(intent.pickup),
+      patrol: normalizeDescription(intent.patrol),
+    };
+  }
+  if (intent.family === "key_door_puzzle") {
+    return {
+      ...shared,
+      family: "key_door_puzzle",
+      key: normalizeDescription(intent.key),
+      gate: normalizeDescription(intent.gate),
+    };
+  }
+  if (intent.family === "customization_room") {
+    return {
+      ...shared,
+      family: "customization_room",
+      decoration: normalizeDescription(intent.decoration),
     };
   }
   const hazardShared = {
@@ -944,7 +1088,10 @@ function validateUnknownKeys(
 ): void {
   let unknownFieldCount = 0;
   let inspectedKeyCount = 0;
-  const keyInspectionLimit = allowedKeys.size + UNKNOWN_FIELD_DIAGNOSTIC_LIMIT;
+  const keyInspectionLimit = Math.min(
+    UNKNOWN_FIELD_TOTAL_INSPECTION_LIMIT,
+    allowedKeys.size + UNKNOWN_FIELD_DIAGNOSTIC_LIMIT,
+  );
   for (const key in value) {
     inspectedKeyCount += 1;
     if (inspectedKeyCount > keyInspectionLimit) {
