@@ -87,7 +87,7 @@ const SEMANTIC_STARTER_SAFETY_BLOCK_MESSAGE =
 const SEMANTIC_STARTER_UNSAFE_OUTPUT_MESSAGE =
   "I couldn't safely use that game description. Try describing it another way.";
 const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
-  "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.";
+  "I can currently interpret dodge-and-collect, catch-and-avoid, or harmless projectile-and-target games. Try describing the player, setting, goal object, hazard, projectile, or target.";
 const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
   "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.";
 const SEMANTIC_COMPLETENESS_RETRY_MESSAGE =
@@ -1373,6 +1373,9 @@ function semanticArcadePreview({
                 }
               : {
                   avoidObject: semanticEntityLabel(intent.target.description),
+                  projectile: semanticEntityLabel(
+                    intent.projectile.description,
+                  ),
                 }),
           ...(intent.family !== "soft_shooter" && intent.hazards.length === 1
             ? { hazard: semanticEntityLabel(intent.hazards[0]!.description) }

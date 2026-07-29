@@ -200,6 +200,13 @@ projectiles, doors, or maze tokens without measurements.
   runtime target entity is an `avoid` entity. A signed-token regression now
   requires `avoidObject`, and the browser journey verifies that the persisted
   target is named `sleepy cloud` rather than the generic `Asteroids` seed.
+- S6 follow-up review discovery: the projectile needed its own closed proposal
+  label slot because the soft-shooter projectile is a decoration entity with
+  `projectileMotion`; catalog metadata alone changes its visual, not its name.
+  The `projectile` customization now targets only entities with that component,
+  and the browser journey verifies the persisted `sound wave` name. The same
+  review found stale unsupported-family guidance, which now includes harmless
+  projectile-and-target ideas. Neither correction changes fallback regex.
 
 ## Decision Log
 

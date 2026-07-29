@@ -693,6 +693,7 @@ describe("createV1ProjectFromStarter action", () => {
     );
     expect(payload.proposal.customizations.entityLabels).toMatchObject({
       avoidObject: "sleepy cloud",
+      projectile: "sound wave",
     });
     expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
   });
@@ -1462,7 +1463,7 @@ describe("createV1ProjectFromStarter action", () => {
     ).resolves.toEqual({
       status: "needs_new_prompt",
       message:
-        "I can currently interpret dodge-and-collect or catch-and-avoid games. Try describing the player, setting, goal object, and hazard.",
+        "I can currently interpret dodge-and-collect, catch-and-avoid, or harmless projectile-and-target games. Try describing the player, setting, goal object, hazard, projectile, or target.",
       classification: null,
       plan: null,
       submissionId: 1,
