@@ -1371,7 +1371,9 @@ function semanticArcadePreview({
                     intent.catchObject.description,
                   ),
                 }
-              : { goal: semanticEntityLabel(intent.target.description) }),
+              : {
+                  avoidObject: semanticEntityLabel(intent.target.description),
+                }),
           ...(intent.family !== "soft_shooter" && intent.hazards.length === 1
             ? { hazard: semanticEntityLabel(intent.hazards[0]!.description) }
             : {}),

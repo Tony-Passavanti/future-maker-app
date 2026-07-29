@@ -475,6 +475,9 @@ test("New Game preview and confirm render the semantic soft-shooter set", async 
   expect(
     document.systems?.find((system) => system.id === "arcade-loop")?.mode,
   ).toBe("soft-shooter");
+  expect(
+    entities.find((entity) => entity.id === "incoming-asteroid")?.name,
+  ).toBe("sleepy cloud");
   expect({
     environment: catalogIdForEntity("arcade-background"),
     player: catalogIdForEntity("player"),

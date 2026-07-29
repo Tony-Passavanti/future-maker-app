@@ -195,6 +195,11 @@ projectiles, doors, or maze tokens without measurements.
   catalog constraints while excluding them from model-output aggregate prompt
   filtering. Child text, model-derived fields, the source prompt, and the full
   gameplay aggregate remain filtered. No fallback regex changed.
+- S6 GitHub review discovery: the first preview proposal placed the typed
+  soft-shooter target label in the generic `goal` slot, but the existing
+  runtime target entity is an `avoid` entity. A signed-token regression now
+  requires `avoidObject`, and the browser journey verifies that the persisted
+  target is named `sleepy cloud` rather than the generic `Asteroids` seed.
 
 ## Decision Log
 

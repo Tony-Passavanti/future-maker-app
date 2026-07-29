@@ -673,9 +673,8 @@ describe("createV1ProjectFromStarter action", () => {
       "Make a moonlight music game where a star drum catcher sends sound waves toward sleepy clouds.",
     );
 
-    await expect(
-      createV1ProjectFromStarter(initialState, formData),
-    ).resolves.toMatchObject({
+    const result = await createV1ProjectFromStarter(initialState, formData);
+    expect(result).toMatchObject({
       status: "plan_ready",
       plan: {
         origin: "ai",
@@ -684,6 +683,16 @@ describe("createV1ProjectFromStarter action", () => {
           templateId: "pixi-soft-shooter-arcade",
         },
       },
+    });
+    if (result.status !== "plan_ready" || !result.plan) {
+      throw new Error("Expected a signed semantic soft-shooter plan.");
+    }
+    const [encodedPayload] = result.plan.token.split(".");
+    const payload = JSON.parse(
+      Buffer.from(encodedPayload ?? "", "base64url").toString("utf8"),
+    );
+    expect(payload.proposal.customizations.entityLabels).toMatchObject({
+      avoidObject: "sleepy cloud",
     });
     expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
   });
