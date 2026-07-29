@@ -696,6 +696,94 @@ describe("createV1ProjectFromStarter action", () => {
       projectile: "sound wave",
     });
     expect(mocks.verifySemanticStarterCompleteness).not.toHaveBeenCalled();
+
+    const confirmFormData = new FormData();
+    confirmFormData.set("starterAction", "confirm");
+    confirmFormData.set("starterPlanToken", result.plan.token);
+    confirmFormData.set("gameName", "Moonlight Sound Patrol");
+    await expect(
+      createV1ProjectFromStarter(result, confirmFormData),
+    ).resolves.toMatchObject({
+      status: "needs_new_prompt",
+      message:
+        "I couldn't find a close enough set of art for that idea. Try describing the player, setting, projectile, and target another way.",
+    });
+  });
+
+  test("routes literal harmless-projectile wording through typed semantic planning", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify({
+                  schemaVersion: 1,
+                  supportDisposition: "supported",
+                  family: "soft_shooter",
+                  suggestedGameName: "Cloud Signal Patrol",
+                  childFacingSummary:
+                    "Guide a rover through the cloud station and launch harmless projectiles at clouds.",
+                  theme: {
+                    description: "bright cloud station",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  environment: {
+                    description: "cloud station",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  player: {
+                    description: "rover",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  projectile: {
+                    description: "harmless signal orb",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                  target: {
+                    description: "cloud",
+                    synonyms: [],
+                    visualQualifiers: [],
+                  },
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "Make a cloud station game where a rover launches harmless projectiles at clouds.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({
+      status: "plan_ready",
+      plan: {
+        origin: "ai",
+        recommendedGameName: "Cloud Signal Patrol",
+        classification: { templateId: "pixi-soft-shooter-arcade" },
+      },
+    });
+    expect(fetchSpy).toHaveBeenCalledOnce();
   });
 
   test("signs semantic hazard identities without catalog selections", async () => {

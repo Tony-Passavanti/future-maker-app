@@ -207,6 +207,13 @@ projectiles, doors, or maze tokens without measurements.
   and the browser journey verifies the persisted `sound wave` name. The same
   review found stale unsupported-family guidance, which now includes harmless
   projectile-and-target ideas. Neither correction changes fallback regex.
+- S6 exact-head review discovery: the semantic input gate inherited the legacy
+  planner's blanket rejection of `projectile(s)`, so the newly documented
+  phrase `harmless projectiles` never reached typed interpretation. The
+  semantic-only gate now permits that bounded phrase while the AI-disabled
+  fallback retains the original rejection. Low-confidence asset resolution
+  also returns family-specific projectile-and-target guidance for signed
+  soft-shooter intents. Both behaviors have action-level regressions.
 
 ## Decision Log
 

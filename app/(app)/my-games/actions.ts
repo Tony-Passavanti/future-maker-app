@@ -90,6 +90,8 @@ const SEMANTIC_STARTER_UNSUPPORTED_MESSAGE =
   "I can currently interpret dodge-and-collect, catch-and-avoid, or harmless projectile-and-target games. Try describing the player, setting, goal object, hazard, projectile, or target.";
 const SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE =
   "I couldn't find a close enough set of art for that idea. Try describing the player, setting, goal object, and hazard another way.";
+const SEMANTIC_SOFT_SHOOTER_ASSET_LOW_CONFIDENCE_MESSAGE =
+  "I couldn't find a close enough set of art for that idea. Try describing the player, setting, projectile, and target another way.";
 const SEMANTIC_COMPLETENESS_RETRY_MESSAGE =
   "I couldn't confirm every hazard in that idea. Try listing each thing the player should avoid.";
 const SEMANTIC_TOO_MANY_HAZARDS_MESSAGE =
@@ -335,7 +337,10 @@ async function createV1ProjectFromVerifiedStarterPlanForUser(
       ok: false,
       reason: "needs_new_prompt",
       classification: starterClassificationFromPlan(plan),
-      message: SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE,
+      message:
+        semanticIntent?.family === "soft_shooter"
+          ? SEMANTIC_SOFT_SHOOTER_ASSET_LOW_CONFIDENCE_MESSAGE
+          : SEMANTIC_ASSET_LOW_CONFIDENCE_MESSAGE,
     };
   }
   const document = semanticGeneration

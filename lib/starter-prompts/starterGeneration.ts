@@ -484,6 +484,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
   value: string,
 ): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
+    allowHarmlessProjectileDescription: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -3123,15 +3124,26 @@ function hasUnsupportedPlannerOutputTimerScope(
 function hasPlannerIneligibleRetryPrompt(
   normalizedPrompt: string,
   {
+    allowHarmlessProjectileDescription = false,
     allowRunnerPlayerDescription = false,
-  }: { allowRunnerPlayerDescription?: boolean } = {},
+  }: {
+    allowHarmlessProjectileDescription?: boolean;
+    allowRunnerPlayerDescription?: boolean;
+  } = {},
 ): boolean {
+  const plannerInputOnlyText = allowHarmlessProjectileDescription
+    ? normalizedPrompt.replace(
+        /\bharmless\s+projectiles?\b/g,
+        "harmless objects",
+      )
+    : normalizedPrompt;
+
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS.test(
       starterPlannerOutputDenylistText(normalizedPrompt),
     ) ||
-    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(plannerInputOnlyText) ||
     ((!allowRunnerPlayerDescription ||
       !hasRunnerPlayerDescription(normalizedPrompt)) &&
       STARTER_PLANNER_RUNNER_TERM.test(normalizedPrompt)) ||
