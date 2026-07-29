@@ -240,6 +240,13 @@ projectiles, doors, or maze tokens without measurements.
   reproduced deterministic routing. The semantic-only gate now permits that
   word so the strict interpreter can classify or reject the requested
   mechanics; the AI-disabled fallback matcher and its vocabulary are unchanged.
+- S7 GitHub-review discovery: the first semantic-only allowance still rejected
+  natural `solve this puzzle` wording because the shared planner denylist also
+  contains puzzle action terms. A second red action run returned
+  `not_attempted_ineligible`. The semantic gate now removes the closed benign
+  puzzle vocabulary (`puzzle`, `riddle`, and forms of `solve`) before that
+  legacy denylist only; model classification and all output/safety validation
+  remain authoritative, and the fallback path is unchanged.
 
 ## Decision Log
 

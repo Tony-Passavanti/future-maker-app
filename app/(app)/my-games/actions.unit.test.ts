@@ -772,7 +772,7 @@ describe("createV1ProjectFromStarter action", () => {
     {
       family: "key_door_puzzle",
       prompt:
-        "Make a coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
+        "Solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
       templateId: "pixi-key-door-story-puzzle",
       intent: {
         schemaVersion: 1,

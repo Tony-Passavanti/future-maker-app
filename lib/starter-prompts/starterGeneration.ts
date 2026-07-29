@@ -522,7 +522,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
 ): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
     allowHarmlessProjectileDescription: true,
-    allowPuzzleDescription: true,
+    allowPuzzleVocabulary: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -3265,11 +3265,11 @@ function hasPlannerIneligibleRetryPrompt(
   normalizedPrompt: string,
   {
     allowHarmlessProjectileDescription = false,
-    allowPuzzleDescription = false,
+    allowPuzzleVocabulary = false,
     allowRunnerPlayerDescription = false,
   }: {
     allowHarmlessProjectileDescription?: boolean;
-    allowPuzzleDescription?: boolean;
+    allowPuzzleVocabulary?: boolean;
     allowRunnerPlayerDescription?: boolean;
   } = {},
 ): boolean {
@@ -3279,8 +3279,11 @@ function hasPlannerIneligibleRetryPrompt(
         "harmless objects",
       )
     : normalizedPrompt;
-  const plannerInputOnlyText = allowPuzzleDescription
-    ? projectileAllowedText.replace(/\bpuzzles?\b/g, "game")
+  const plannerInputOnlyText = allowPuzzleVocabulary
+    ? projectileAllowedText.replace(
+        /\b(?:puzzles?|riddles?|solv(?:e|es|ed|ing))\b/g,
+        "game",
+      )
     : projectileAllowedText;
 
   return (
