@@ -11,6 +11,7 @@ import { createOpenAiEmbeddingClient } from "@/lib/game-engine/semantic-assets/e
 import { loadGeneratedSemanticAssetIndex } from "@/lib/game-engine/semantic-assets/generatedIndex.server";
 import {
   resolveSemanticArcadeAssetSet,
+  resolveSemanticRoleAssetSet,
   resolveSemanticSoftShooterAssetSet,
 } from "@/lib/game-engine/semantic-assets/resolveAssetSet";
 import type {
@@ -22,14 +23,18 @@ import {
   validateSemanticStarterIntent,
   type CatchAvoidSemanticIntent,
   type DodgeCollectSemanticIntent,
-  type SupportedSemanticArcadeIntent,
+  type SupportedSemanticStarterIntent,
 } from "./semanticIntent";
 import {
   buildStarterDocumentFromPlan,
   type ResolvedCatchAvoidAssets,
+  type ResolvedCustomizationRoomAssets,
   type ResolvedDodgeCollectAssets,
+  type ResolvedKeyDoorPuzzleAssets,
+  type ResolvedMazeDotCollectorAssets,
   type ResolvedSemanticHazardAsset,
   type ResolvedSoftShooterAssets,
+  type ResolvedTopDownAdventureAssets,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
@@ -50,7 +55,7 @@ export async function buildSemanticArcadeDocument({
 }: {
   gameName: string;
   plan: StarterPromptPlan;
-  intent: SupportedSemanticArcadeIntent;
+  intent: SupportedSemanticStarterIntent;
   embeddingClient: EmbeddingClient;
   catalog?: readonly SharedAssetCatalogEntry[];
   index?: SemanticAssetIndex;
@@ -67,14 +72,24 @@ export async function buildSemanticArcadeDocument({
     return { kind: "invalid_request" };
   }
   const supportedIntent = validatedIntent.intent;
-  const expectedTemplateId =
-    supportedIntent.family === "dodge_collect"
-      ? "pixi-dodge-collect-arcade"
-      : supportedIntent.family === "catch_avoid"
-        ? "pixi-catch-avoid-arcade"
-        : "pixi-soft-shooter-arcade";
+  const expectedTemplateId = semanticTemplateId(supportedIntent);
   if (plan.templateId !== expectedTemplateId) {
     return { kind: "invalid_request" };
+  }
+  if (
+    supportedIntent.family === "top_down_adventure" ||
+    supportedIntent.family === "maze_dot_collector" ||
+    supportedIntent.family === "key_door_puzzle" ||
+    supportedIntent.family === "customization_room"
+  ) {
+    return buildRemainingFamilyDocument({
+      gameName,
+      plan,
+      intent: supportedIntent,
+      embeddingClient,
+      catalog,
+      index,
+    });
   }
   if (supportedIntent.family === "soft_shooter") {
     const slotDescriptions = [
@@ -226,6 +241,203 @@ export async function buildSemanticArcadeDocument({
     : { kind: "invalid_request" };
 }
 
+function semanticTemplateId(intent: SupportedSemanticStarterIntent): string {
+  switch (intent.family) {
+    case "dodge_collect":
+      return "pixi-dodge-collect-arcade";
+    case "catch_avoid":
+      return "pixi-catch-avoid-arcade";
+    case "soft_shooter":
+      return "pixi-soft-shooter-arcade";
+    case "top_down_adventure":
+      return "pixi-top-down-adventure";
+    case "maze_dot_collector":
+      return "pixi-maze-dot-collector";
+    case "key_door_puzzle":
+      return "pixi-key-door-story-puzzle";
+    case "customization_room":
+      return "pixi-customization-room";
+  }
+}
+
+async function buildRemainingFamilyDocument({
+  gameName,
+  plan,
+  intent,
+  embeddingClient,
+  catalog,
+  index,
+}: {
+  gameName: string;
+  plan: StarterPromptPlan;
+  intent: Exclude<
+    SupportedSemanticStarterIntent,
+    | DodgeCollectSemanticIntent
+    | CatchAvoidSemanticIntent
+    | { family: "soft_shooter" }
+  >;
+  embeddingClient: EmbeddingClient;
+  catalog: readonly SharedAssetCatalogEntry[];
+  index: SemanticAssetIndex;
+}): Promise<SemanticArcadeGenerationResult> {
+  const roleSet = remainingFamilyRoleSet(intent);
+  const embeddedSlots = await embedSemanticSlotDescriptions(
+    roleSet.slots.map(({ description }) => description),
+    embeddingClient,
+  );
+  const resolution = resolveSemanticRoleAssetSet({
+    theme: {
+      ...intent.environment,
+      synonyms: [intent.theme.description, ...intent.environment.synonyms],
+    },
+    styleContract: roleSet.styleContract,
+    slots: roleSet.slots,
+    catalog,
+    vectorsByCatalogEntryId: new Map(
+      index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
+    ),
+    queryVectors: Object.fromEntries(
+      roleSet.slots.map(({ slot }, index) => [slot, embeddedSlots[index]!]),
+    ),
+  });
+  const selected = Object.fromEntries(
+    roleSet.slots.map(({ slot }) => [
+      slot,
+      resolution.resolutions[slot]?.selected ?? null,
+    ]),
+  );
+  if (Object.values(selected).some((entry) => entry === null)) {
+    return { kind: "low_confidence" };
+  }
+  const resolved = selected as Record<string, SharedAssetCatalogEntry>;
+  const document = buildStarterDocumentFromPlan({
+    gameName,
+    plan,
+    ...(intent.family === "top_down_adventure"
+      ? {
+          resolvedTopDownAdventureAssets: {
+            player: resolved.player,
+            guide: resolved.guide,
+            questItem: resolved.questItem,
+            goal: resolved.goal,
+          } as ResolvedTopDownAdventureAssets,
+        }
+      : intent.family === "maze_dot_collector"
+        ? {
+            resolvedMazeDotCollectorAssets: {
+              environment: resolved.environment,
+              player: resolved.player,
+              pickup: resolved.pickup,
+              patrol: resolved.patrol,
+            } as ResolvedMazeDotCollectorAssets,
+          }
+        : intent.family === "key_door_puzzle"
+          ? {
+              resolvedKeyDoorPuzzleAssets: {
+                player: resolved.player,
+                key: resolved.key,
+                gate: resolved.gate,
+              } as ResolvedKeyDoorPuzzleAssets,
+            }
+          : {
+              resolvedCustomizationRoomAssets: {
+                player: resolved.player,
+                decoration: resolved.decoration,
+              } as ResolvedCustomizationRoomAssets,
+            }),
+  });
+  return document ? { kind: "created", document } : { kind: "invalid_request" };
+}
+
+function remainingFamilyRoleSet(
+  intent: Exclude<
+    SupportedSemanticStarterIntent,
+    | DodgeCollectSemanticIntent
+    | CatchAvoidSemanticIntent
+    | { family: "soft_shooter" }
+  >,
+) {
+  switch (intent.family) {
+    case "top_down_adventure":
+      return {
+        styleContract: "pixi-top-down-adventure-v1" as const,
+        slots: [
+          {
+            slot: "player",
+            role: "player-character" as const,
+            description: intent.player,
+          },
+          { slot: "guide", role: "npc" as const, description: intent.guide },
+          {
+            slot: "questItem",
+            role: "collectible" as const,
+            description: intent.questItem,
+          },
+          { slot: "goal", role: "prop" as const, description: intent.goal },
+        ],
+      };
+    case "maze_dot_collector":
+      return {
+        styleContract: "pixi-overhead-arcade-v1" as const,
+        slots: [
+          {
+            slot: "environment",
+            role: "background" as const,
+            description: intent.environment,
+          },
+          {
+            slot: "player",
+            role: "arcade-player-object" as const,
+            description: intent.player,
+          },
+          {
+            slot: "pickup",
+            role: "collectible" as const,
+            description: intent.pickup,
+          },
+          {
+            slot: "patrol",
+            role: "hazard" as const,
+            description: intent.patrol,
+          },
+        ],
+      };
+    case "key_door_puzzle":
+      return {
+        styleContract: "pixi-top-down-adventure-v1" as const,
+        slots: [
+          {
+            slot: "player",
+            role: "player-character" as const,
+            description: intent.player,
+          },
+          {
+            slot: "key",
+            role: "collectible" as const,
+            description: intent.key,
+          },
+          { slot: "gate", role: "prop" as const, description: intent.gate },
+        ],
+      };
+    case "customization_room":
+      return {
+        styleContract: "pixi-top-down-adventure-v1" as const,
+        slots: [
+          {
+            slot: "player",
+            role: "player-character" as const,
+            description: intent.player,
+          },
+          {
+            slot: "decoration",
+            role: "prop" as const,
+            description: intent.decoration,
+          },
+        ],
+      };
+  }
+}
+
 const SEMANTIC_DIFFICULTY = {
   "very-easy": {
     preset: "very-easy",
@@ -350,7 +562,7 @@ function applySemanticStarterTuning(
 export async function buildRuntimeSemanticArcadeDocument(input: {
   gameName: string;
   plan: StarterPromptPlan;
-  intent: SupportedSemanticArcadeIntent;
+  intent: SupportedSemanticStarterIntent;
 }): Promise<SemanticArcadeGenerationResult> {
   if (process.env.FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS === "snowy-anchor") {
     const index = loadGeneratedSemanticAssetIndex();

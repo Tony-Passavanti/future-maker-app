@@ -14,6 +14,7 @@ import {
   resolveSemanticAssetSet,
   resolveSemanticCatchAvoidAssetSet,
   resolveSemanticHazardAsset,
+  resolveSemanticRoleAssetSet,
   resolveSemanticSoftShooterAssetSet,
 } from "./resolveAssetSet";
 
@@ -32,6 +33,90 @@ const intent: DodgeCollectSemanticIntent = {
 };
 
 describe("resolveSemanticAssetSet", () => {
+  it("resolves a coherent role set for non-arcade starter families", () => {
+    const catalog = [
+      entry(
+        "coral-diver",
+        "coral-pack",
+        "player-character",
+        ["reef diver"],
+        "pixi-top-down-adventure-v1",
+      ),
+      entry(
+        "reef-guide",
+        "coral-pack",
+        "npc",
+        ["reef guide"],
+        "pixi-top-down-adventure-v1",
+      ),
+      entry(
+        "pearl-shell",
+        "coral-pack",
+        "collectible",
+        ["pearl shell"],
+        "pixi-top-down-adventure-v1",
+      ),
+      entry(
+        "tide-door",
+        "coral-pack",
+        "prop",
+        ["tide door"],
+        "pixi-top-down-adventure-v1",
+      ),
+    ];
+    const result = resolveSemanticRoleAssetSet({
+      theme: description("coral reef adventure"),
+      styleContract: "pixi-top-down-adventure-v1",
+      slots: [
+        {
+          slot: "player",
+          role: "player-character",
+          description: description("reef diver"),
+        },
+        {
+          slot: "guide",
+          role: "npc",
+          description: description("reef guide"),
+        },
+        {
+          slot: "questItem",
+          role: "collectible",
+          description: description("pearl shell"),
+        },
+        {
+          slot: "goal",
+          role: "prop",
+          description: description("tide door"),
+        },
+      ],
+      catalog,
+      vectorsByCatalogEntryId: new Map(
+        catalog.map((candidate) => [candidate.id, [1, 0]]),
+      ),
+      queryVectors: {
+        player: [1, 0],
+        guide: [1, 0],
+        questItem: [1, 0],
+        goal: [1, 0],
+      },
+    });
+
+    expect(result.preferredPackId).toBe("coral-pack");
+    expect(
+      Object.fromEntries(
+        Object.entries(result.resolutions).map(([slot, resolution]) => [
+          slot,
+          resolution.selected?.id,
+        ]),
+      ),
+    ).toEqual({
+      player: "coral-diver",
+      guide: "reef-guide",
+      questItem: "pearl-shell",
+      goal: "tide-door",
+    });
+  });
+
   it("resolves typed soft-shooter player projectile target and environment roles", () => {
     const shooterIntent: SoftShooterSemanticIntent = {
       schemaVersion: 1,
@@ -1323,6 +1408,7 @@ function entry(
   packId: string,
   role: SharedAssetCatalogEntry["roles"][number],
   aliases: string[],
+  styleContract: SharedAssetCatalogEntry["styleContract"] = "pixi-overhead-arcade-v1",
 ): SharedAssetCatalogEntry {
   return {
     id,
@@ -1331,7 +1417,7 @@ function entry(
     roles: [role],
     tags: aliases,
     aliases,
-    styleContract: "pixi-overhead-arcade-v1",
+    styleContract,
     defaultSize: { width: 64, height: 64 },
     defaultAnchor: { x: 0.5, y: 0.5 },
     usageEligibility: "internal-prototype",
@@ -1347,6 +1433,18 @@ function entry(
             framesPerAnimation: { idle: 1 },
           },
         }
-      : {}),
+      : role === "player-character"
+        ? {
+            animationContract: {
+              kind: "adventure-character" as const,
+              states: ["idle", "walk"],
+              directions: ["up", "down", "left", "right"],
+              framesPerAnimation: {
+                "idle-down": 1,
+                "walk-down": 1,
+              },
+            },
+          }
+        : {}),
   };
 }

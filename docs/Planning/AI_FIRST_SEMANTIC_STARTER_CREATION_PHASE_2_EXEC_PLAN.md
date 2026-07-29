@@ -132,16 +132,20 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       The manual entry gate below remains unchanged and unchecked.
 - [x] (2026-07-29) Entry gate: Tony explicitly accepted the completed Phase 1.5
       hazard-variety result and authorized autonomous S6-S9 implementation.
-- [ ] S6: Extend typed interpretation, resolution, and generation to soft
-      shooter without modifying Phase 1.5 catch/avoid. Local implementation is
-      complete on `feat/semantic-soft-shooter`: the genuine contract, resolver,
-      generator, and action reds are captured; 1,524 tests, lint, typecheck,
-      changed-file formatting, and the semantic soft-shooter browser journey
-      pass. The mandatory local reviewer returned no findings. PR review and
-      integration merge remain.
+- [x] (2026-07-29) S6: Extended typed interpretation, resolution, and
+      generation to soft shooter without modifying Phase 1.5 catch/avoid. PR
+      #291 completed local and GitHub review, including four follow-up
+      corrections, and squash-merged as integration commit `5c9abf7`. The
+      final verified head passed 1,525 tests, lint, typecheck, formatting, and
+      the semantic soft-shooter browser journey.
 - [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
       key/door, and customization-capable starter families that are supported
-      by the current template catalog.
+      by the current template catalog. Catalog enumeration is recorded below;
+      implementation is complete locally on
+      `feat/semantic-remaining-families`: 200 focused tests and all 1,538 unit
+      and integration tests pass, as do lint, typecheck, and formatting. Local
+      review completed with one corrected AI-path gate finding and a clean
+      follow-up review. The integration-branch PR cycle remains.
 - [ ] S8: Separate the AI-enabled semantic authority from the unchanged
       AI-disabled regex fallback; complete cross-family evaluations, E2E
       coverage, follow-up issue capture, and product docs.
@@ -214,6 +218,28 @@ projectiles, doors, or maze tokens without measurements.
   fallback retains the original rejection. Low-confidence asset resolution
   also returns family-specific projectile-and-target guidance for signed
   soft-shooter intents. Both behaviors have action-level regressions.
+- S6 exact-head review also proposed visual modifiers inside the phrase
+  `harmless ... projectiles`. Local safety review proved that broad adjective
+  matching can admit contradictory wording, while an adjective allowlist would
+  continue the regex-vocabulary loop. Per Tony's process decision, issue #292
+  records the sanitized reproduction and semantic, fail-closed acceptance
+  criteria; PR #291 retained the bounded exact phrase and unchanged fallback.
+- S7 discovery: the remaining available templates require two distinct style
+  contracts. Top-down adventure, key/door, and customization roles resolve
+  from the adventure catalog; maze roles resolve from the arcade catalog.
+  Resolving every required role as one coherent pack prevents mixing unrelated
+  themes, and any missing role fails closed as low confidence. The AI-disabled
+  deterministic path remains covered and unchanged.
+- S7 validation discovery: `.env.local` intentionally enables fake image
+  generation for local browser work. The unrelated image-preview unit tests
+  must therefore run with `FMS_FAKE_IMAGE_GENERATION=0`; with that command-only
+  override, all 1,538 tests pass. No local environment file or secret changed.
+- S7 local-review discovery: the shared legacy planner input gate rejected the
+  literal word `puzzle` before AI classification, making the new key/door
+  family depend on avoiding its natural game-type name. A red action test
+  reproduced deterministic routing. The semantic-only gate now permits that
+  word so the strict interpreter can classify or reject the requested
+  mechanics; the AI-disabled fallback matcher and its vocabulary are unchanged.
 
 ## Decision Log
 
@@ -242,6 +268,13 @@ projectiles, doors, or maze tokens without measurements.
   server-side embedding batch and require confidence for every role before
   generation. Reason: the current engine expresses exactly those four visual
   roles, and the model still never sees or selects catalog IDs. Date:
+  2026-07-29.
+- Decision: S7's remaining available catalog families are exactly
+  `pixi-top-down-adventure`, `pixi-maze-dot-collector`,
+  `pixi-key-door-story-puzzle`, and `pixi-customization-room`. Planned
+  templates are not semantic creation targets. Reason: catch/avoid,
+  dodge/collect, and soft shooter are already typed; these four are the only
+  other entries marked `available` in the server-owned catalog. Date:
   2026-07-29.
 - Decision: Preserve every locked child-safety, consent, pseudonymization, and
   encrypted-logging boundary. Reason: architecture replacement is not authority

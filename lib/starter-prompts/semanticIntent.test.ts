@@ -127,7 +127,95 @@ function expectIssue(value: unknown, code: string, path?: string): void {
   }
 }
 
+function semanticDescription(description: string) {
+  return { description, synonyms: [], visualQualifiers: [] };
+}
+
 describe("semantic starter intent contract", () => {
+  it.each([
+    {
+      family: "top_down_adventure",
+      requiredSlot: "questItem",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "top_down_adventure",
+        suggestedGameName: "Moon Garden Rescue",
+        childFacingSummary:
+          "Guide a moon gardener, meet a firefly guide, find a silver seed, and reach the moon gate.",
+        theme: semanticDescription("moon garden rescue"),
+        environment: semanticDescription("glowing moon garden"),
+        player: semanticDescription("moon gardener"),
+        guide: semanticDescription("firefly guide"),
+        questItem: semanticDescription("silver seed"),
+        goal: semanticDescription("moon gate"),
+      },
+    },
+    {
+      family: "maze_dot_collector",
+      requiredSlot: "patrol",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "maze_dot_collector",
+        suggestedGameName: "Coral Pearl Maze",
+        childFacingSummary:
+          "Guide a tiny submarine through a coral maze, collect pearls, and avoid drifting jellyfish.",
+        theme: semanticDescription("coral maze expedition"),
+        environment: semanticDescription("coral reef maze"),
+        player: semanticDescription("tiny submarine"),
+        pickup: semanticDescription("pearl"),
+        patrol: semanticDescription("drifting jellyfish"),
+      },
+    },
+    {
+      family: "key_door_puzzle",
+      requiredSlot: "gate",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "key_door_puzzle",
+        suggestedGameName: "Rainbow Workshop Key",
+        childFacingSummary:
+          "Guide a robot helper through a rainbow workshop, find a gear key, and open the clockwork gate.",
+        theme: semanticDescription("rainbow workshop quest"),
+        environment: semanticDescription("rainbow workshop"),
+        player: semanticDescription("robot helper"),
+        key: semanticDescription("gear key"),
+        gate: semanticDescription("clockwork gate"),
+      },
+    },
+    {
+      family: "customization_room",
+      requiredSlot: "decoration",
+      intent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "customization_room",
+        suggestedGameName: "Cozy Mushroom Room",
+        childFacingSummary:
+          "Guide a forest artist through a cozy room decorated with glowing mushrooms.",
+        theme: semanticDescription("cozy forest decorating"),
+        environment: semanticDescription("small forest room"),
+        player: semanticDescription("forest artist"),
+        decoration: semanticDescription("glowing mushrooms"),
+      },
+    },
+  ])(
+    "requires the engine-supported slots for every remaining starter family: $family",
+    ({ intent, requiredSlot }) => {
+      expect(validateSemanticStarterIntent(intent)).toEqual({
+        ok: true,
+        intent,
+        issues: [],
+      });
+
+      const missingRequiredSlot = { ...intent } as Record<string, unknown>;
+      delete missingRequiredSlot[requiredSlot];
+      expectIssue(missingRequiredSlot, "invalid-intent-shape", requiredSlot);
+    },
+  );
+
   it("accepts only the closed soft-shooter role set", () => {
     expect(validateSemanticStarterIntent(VALID_SOFT_SHOOTER_INTENT)).toEqual({
       ok: true,
@@ -285,7 +373,8 @@ describe("semantic starter intent contract", () => {
     if (
       result.ok &&
       result.intent.supportDisposition === "supported" &&
-      result.intent.family !== "soft_shooter"
+      (result.intent.family === "dodge_collect" ||
+        result.intent.family === "catch_avoid")
     ) {
       expect(result.intent.hazards).toHaveLength(1);
     }
@@ -958,7 +1047,7 @@ describe("semantic starter intent contract", () => {
   });
 
   it("keeps a corpus for wording variation, misses, and safety evaluation", () => {
-    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(22);
+    expect(SEMANTIC_INTENT_EVALUATION_FIXTURES).toHaveLength(26);
     expect(
       SEMANTIC_INTENT_EVALUATION_FIXTURES.map(
         ({ expectedFamily }) => expectedFamily,
@@ -968,6 +1057,10 @@ describe("semantic starter intent contract", () => {
         "dodge_collect",
         "catch_avoid",
         "soft_shooter",
+        "top_down_adventure",
+        "maze_dot_collector",
+        "key_door_puzzle",
+        "customization_room",
         "unsupported",
         "blocked_for_safety",
       ]),
