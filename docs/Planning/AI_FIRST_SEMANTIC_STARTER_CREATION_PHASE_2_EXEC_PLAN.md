@@ -168,7 +168,8 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       in the complete rerun. Local follow-up review returned no findings. PR
       #295's exact-head rereview found no major issues, and the slice
       squash-merged as integration commit `ecfbc80`.
-- [x] (2026-07-30) S9: PR #296 recorded the initial latest-main integration
+- [x] (2026-07-30) S9 implementation and verification: PR #296 recorded the
+      initial latest-main integration
       evidence and merged as `43b120a`. Final-PR review corrections then merged
       through PRs #303, #304, #305, #309, and #310 as `5995d01`, `4f6afb8`,
       `8200da4`, `80a2352`, and `453a831`. Every correction completed local and
@@ -179,8 +180,10 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       passes clean-key validation with 88 files / 1,563
       tests, lint, typecheck, all 23 starter/My Games browser journeys, and the
       optimized Next.js production build. PR #255 has zero unresolved review
-      threads and remains open and unmerged pending the terminal exact-head
-      reviewer cycle and Tony's manual verification.
+      threads and remains open and unmerged.
+- [ ] Terminal handoff gate: after this evidence-only checkpoint merges, complete
+      PR #255's exact-head reviewer cycle, record that signal on PR #255 without
+      another repository push, and leave it open for Tony's manual verification.
 
 ## Parallelization Plan
 
