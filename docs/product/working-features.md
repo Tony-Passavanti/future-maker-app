@@ -275,7 +275,9 @@ The current Pixi JSON editor surface shows:
   return server-owned unchanged guidance. "Add more hazards" increases only
   simultaneous hazard density by one, stopping at the smaller of five and the
   current game's pool capacity with server-owned unchanged guidance at that
-  limit; it does not change spawn frequency or expand a legacy pool. "Spawn
+  limit; repeating an already-explicit concurrency request also returns
+  unchanged guidance without saving an identical document version. It does not
+  change spawn frequency or expand a legacy pool. "Spawn
   more hazards" and "Spawn hazards more often" increase only pooled-hazard
   frequency by one 0.1 step, while "Spawn hazards less often" and "Make hazards
   spawn slower" decrease it by one step; requests stop at 0.5 or 2.0 with

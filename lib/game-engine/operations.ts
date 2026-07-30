@@ -248,9 +248,10 @@ const operationChangesDocument = (
       : index > 0;
   }
   if (operation.type === "set-arcade-hazard-concurrency") {
+    const hazards = findArcadeLoopSystem(document).hazards!;
     return (
-      operation.maxConcurrent <=
-      findArcadeLoopSystem(document).hazards!.poolCapacity
+      operation.maxConcurrent <= hazards.poolCapacity &&
+      operation.maxConcurrent !== hazards.tuning?.maxConcurrent
     );
   }
   if (operation.type === "change-arcade-hazard-concurrency") {
@@ -2688,6 +2689,9 @@ const summarizeOperation = (
       const hazards = source ? findArcadeLoopSystem(source).hazards : undefined;
       if (hazards && operation.maxConcurrent > hazards.poolCapacity) {
         return "Arcade hazard concurrency is already at maximum for this game.";
+      }
+      if (hazards?.tuning?.maxConcurrent === operation.maxConcurrent) {
+        return `Arcade hazard concurrency is already ${operation.maxConcurrent}.`;
       }
       return `Set arcade hazard concurrency to ${operation.maxConcurrent}.`;
     }

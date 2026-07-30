@@ -1344,6 +1344,10 @@ describe("V1 game document operations", () => {
     );
     smallPoolArcade.hazards.pool = smallPoolArcade.hazards.pool.slice(0, 2);
     smallPoolArcade.hazards.poolCapacity = 2;
+    smallPoolArcade.hazards.tuning = {
+      ...smallPoolArcade.hazards.tuning,
+      maxConcurrent: 3,
+    };
     for (const scene of smallPool.scenes) {
       scene.entities = scene.entities.filter(
         (entity) => !removedIds.has(entity.id),
@@ -1409,6 +1413,41 @@ describe("V1 game document operations", () => {
       direction: "sideways",
     } as never);
     expect(invalidDirection.ok).toBe(false);
+  });
+
+  it("treats repeated exact hazard concurrency as unchanged", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const first = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 3,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) {
+      throw new Error(first.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const repeated = applyGameDocumentOperation(first.document, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 3,
+    });
+
+    expect(repeated).toEqual(
+      expect.objectContaining({
+        ok: true,
+        changed: false,
+        document: first.document,
+        summary: ["Arcade hazard concurrency is already 3."],
+      }),
+    );
   });
 
   it("changes hazard frequency without changing other tuning axes", () => {
