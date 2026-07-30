@@ -128,7 +128,7 @@ describe("V1 game render frame", () => {
     );
   });
 
-  it("keeps a negative-reset spawn warning visible without changing spawn timing", () => {
+  it("keeps a spawn warning visible until activation starts fully offscreen", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
       prompt: "catch falling stars and avoid rocks",
@@ -183,17 +183,24 @@ describe("V1 game render frame", () => {
         deltaMs: Math.min(100, spawner.intervalMs - elapsedMs),
       });
     }
-    const warning = runtime.arcade?.spawners?.[avoidSpawner.id].warning;
+    const warnedSpawner = Object.entries(runtime.arcade?.spawners ?? {}).find(
+      ([, state]) => state.warning,
+    );
+    const warnedEntityId = warnedSpawner?.[0];
+    const warning = warnedSpawner?.[1].warning;
     expect(warning).toEqual(
       expect.objectContaining({
         elapsedMs: 0,
         durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
       }),
     );
-    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+    expect(runtime.entitiesById[warnedEntityId!].active).toBe(false);
 
-    const warningItem = createRenderFrame(configured.document, runtime).items.find(
-      (item) => item.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+    const warningItem = createRenderFrame(
+      configured.document,
+      runtime,
+    ).items.find(
+      (item) => item.id === `arcade:presentation:warning:${warnedEntityId}`,
     );
     if (!warningItem || warningItem.type === "text") {
       throw new Error("Expected warning marker render item.");
@@ -207,9 +214,9 @@ describe("V1 game render frame", () => {
         size: warning!.size,
       }),
     );
-    expect(warningItem!.position.y + warningItem!.size.height).toBeLessThanOrEqual(
-      configured.document.scenes[0].world.size.height,
-    );
+    expect(
+      warningItem!.position.y + warningItem!.size.height,
+    ).toBeLessThanOrEqual(configured.document.scenes[0].world.size.height);
 
     for (
       let elapsedMs = 0;
@@ -224,21 +231,144 @@ describe("V1 game render frame", () => {
         ),
       });
     }
-    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeDefined();
-    expect(runtime.entitiesById[avoidSpawner.id].active).toBe(false);
+    expect(runtime.arcade?.spawners?.[warnedEntityId!].warning).toBeDefined();
+    expect(runtime.entitiesById[warnedEntityId!].active).toBe(false);
 
     runtime = stepRuntime(configured.document, runtime, {
       input: { moveX: 0, moveY: 0, interact: false },
       deltaMs: 1,
     });
-    expect(runtime.arcade?.spawners?.[avoidSpawner.id].warning).toBeUndefined();
-    expect(runtime.entitiesById[avoidSpawner.id]).toEqual(
+    expect(
+      runtime.arcade?.spawners?.[warnedEntityId!].warning,
+    ).toBeUndefined();
+    expect(runtime.entitiesById[warnedEntityId!]).toEqual(
       expect.objectContaining({
         active: true,
         position: {
           x: warning!.position.x - size.width / 2,
-          y: motion.resetY + motion.speedY / 1000,
+          y: warning!.startPosition.y,
         },
+      }),
+    );
+  });
+
+  it("renders warning markers at top left and right entry edges", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Warning Edges",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "11-13",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const document = outcome.document;
+    document.assets.push({
+      id: "warning-marker",
+      kind: "image",
+      src: "/game-engine-assets/effects/warning-marker.png",
+      animations: [],
+      source: { type: "shared-warehouse", role: "effect" },
+    });
+    document.systems = document.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            presentation: {
+              ...(system.presentation ?? {}),
+              hazardWarningAssetId: "warning-marker",
+            },
+          }
+        : system,
+    );
+    const scene = document.scenes[0];
+    const avoidSpawner = scene.entities.find(
+      (entity) => entity.components.spawner?.objectRole === "avoid",
+    );
+    const warningAssetId = "warning-marker";
+    if (!avoidSpawner || !warningAssetId) {
+      throw new Error("Expected avoid spawner and warning asset.");
+    }
+    const runtime = createRuntimeState(document);
+    const spawnerState = runtime.arcade!.spawners![avoidSpawner.id];
+    const cases = [
+      {
+        edge: "top",
+        center: { x: 120, y: 0 },
+        expected: { x: 96, y: 0 },
+      },
+      {
+        edge: "left",
+        center: { x: 0, y: 160 },
+        expected: { x: 0, y: 136 },
+      },
+      {
+        edge: "right",
+        center: { x: scene.world.size.width, y: 160 },
+        expected: { x: scene.world.size.width - 48, y: 136 },
+      },
+    ] as const;
+
+    for (const entryCase of cases) {
+      spawnerState.warning = {
+        assetId: warningAssetId,
+        position: entryCase.center,
+        size: { width: 48, height: 48 },
+        elapsedMs: 0,
+        durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+        entryEdge: entryCase.edge,
+      } as typeof spawnerState.warning;
+
+      const item = createRenderFrame(document, runtime).items.find(
+        (candidate) =>
+          candidate.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+      );
+      expect(item).toEqual(
+        expect.objectContaining({ position: entryCase.expected }),
+      );
+    }
+  });
+
+  it("renders a built-in warning when no presentation asset is configured", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Built-in Warning",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcadeDocument = outcome.document;
+    const avoidSpawner = arcadeDocument.scenes[0].entities.find(
+      (entity) => entity.components.spawner?.objectRole === "avoid",
+    );
+    if (!avoidSpawner) {
+      throw new Error("Expected avoid spawner.");
+    }
+    const runtime = createRuntimeState(arcadeDocument);
+    runtime.arcade!.spawners![avoidSpawner.id].warning = {
+      position: { x: 120, y: 0 },
+      size: { width: 48, height: 48 },
+      elapsedMs: 0,
+      durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+      entryEdge: "top",
+      profile: "straight",
+      startPosition: { x: 96, y: -48 },
+      velocity: { x: 0, y: 120 },
+      exitEdge: "bottom",
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    } as never;
+
+    const warningItem = createRenderFrame(arcadeDocument, runtime).items.find(
+      (item) => item.id === `arcade:presentation:warning:${avoidSpawner.id}`,
+    );
+
+    expect(warningItem).toEqual(
+      expect.objectContaining({
+        type: "primitive",
+        position: { x: 96, y: 0 },
+        size: { width: 48, height: 48 },
       }),
     );
   });

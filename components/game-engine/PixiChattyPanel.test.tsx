@@ -45,9 +45,7 @@ describe("PixiChattyPanel", () => {
       />,
     );
 
-    expect(
-      screen.queryByRole("heading", { name: "Chatty" }),
-    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Chatty" })).toBeNull();
     expect(
       screen.queryByText(
         "Describe one change, then check the live game preview.",
@@ -198,7 +196,8 @@ describe("PixiChattyPanel", () => {
   test("hides catch-object examples when an arcade document has no catch target", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Bubble Stars",
-      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      prompt:
+        "make a space ship game where I shoot bubbles at comets and save moons",
       ageBand: "8-10",
     });
     expect(outcome.kind).toBe("create");
@@ -404,6 +403,287 @@ describe("PixiChattyPanel", () => {
     expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
   });
 
+  test("applies a distinct hazard type addition through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I added Falling Branches as another hazard.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    } satisfies SendPixiChattyMessageResult);
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Add falling branches as another hazard.";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I added Falling Branches as another hazard.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(outcome.document, {
+      versionId: "version-2",
+      version: 2,
+    });
+  });
+
+  test("applies simultaneous-density replies through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I made one more hazard appear at the same time.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Add more hazards";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I made one more hazard appear at the same time.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(
+      outcome.document,
+      expect.objectContaining({ versionId: "version-2" }),
+    );
+  });
+
+  test("applies spawn-frequency replies through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I made hazards spawn more often.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Spawn hazards more often";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I made hazards spawn more often.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(
+      outcome.document,
+      expect.objectContaining({ versionId: "version-2" }),
+    );
+  });
+
+  test("applies named hazard-speed replies through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I made Rocks move slower.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Make the rocks slower";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I made Rocks move slower.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(
+      outcome.document,
+      expect.objectContaining({ versionId: "version-2" }),
+    );
+  });
+
+  test("applies named hazard-motion replies through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I made Rocks move in a gentle weave.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Make the rocks zigzag";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I made Rocks move in a gentle weave.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(
+      outcome.document,
+      expect.objectContaining({ versionId: "version-2" }),
+    );
+  });
+
+  test("applies named hazard-abundance replies through the text Chatty path", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected catch/avoid arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I added more Rocks.",
+      document: outcome.document,
+      savedVersion: { versionId: "version-2", version: 2 },
+      responseDisposition: "accepted",
+    });
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+
+    const prompt = "Add more rocks";
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await screen.findByText("I added more Rocks.");
+    expect(actionMocks.sendPixiChattyMessage).toHaveBeenCalledWith(
+      "project-1",
+      outcome.document,
+      prompt,
+      null,
+    );
+    expect(actionMocks.generatePixiChattyImagePreview).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledWith(
+      outcome.document,
+      expect.objectContaining({ versionId: "version-2" }),
+    );
+  });
+
   test("keeps arcade fast and slow adjective prompts on the text Chatty path", async () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
@@ -516,7 +796,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -625,7 +906,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -675,7 +957,8 @@ describe("PixiChattyPanel", () => {
     }
     actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
       ok: true,
-      reply: "I can rename arcade objects, but I can't change point values yet.",
+      reply:
+        "I can rename arcade objects, but I can't change point values yet.",
       document: outcome.document,
       savedVersion: { versionId: "version-2", version: 2 },
       responseDisposition: "rejected",
@@ -1231,7 +1514,8 @@ describe("PixiChattyPanel", () => {
       />,
     );
 
-    const prompt = "Draw a background behind the rocket player with asteroids and coins";
+    const prompt =
+      "Draw a background behind the rocket player with asteroids and coins";
     fireEvent.change(screen.getByLabelText("Message Chatty"), {
       target: { value: prompt },
     });
@@ -1385,6 +1669,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={outcome.document}
+        expectedVersionId={null}
         onDocumentChange={vi.fn()}
       />,
     );
@@ -1401,6 +1686,7 @@ describe("PixiChattyPanel", () => {
       prompt,
       null,
       "arcade-player-object",
+      null,
     );
   });
 
@@ -1426,6 +1712,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={outcome.document}
+        expectedVersionId={null}
         onDocumentChange={vi.fn()}
       />,
     );
@@ -1441,6 +1728,7 @@ describe("PixiChattyPanel", () => {
         "project-1",
         outcome.document,
         prompt,
+        null,
         null,
       );
     });
@@ -1738,6 +2026,43 @@ describe("PixiChattyPanel", () => {
     expect(onDocumentChange).not.toHaveBeenCalled();
   });
 
+  test("shows young-profile guidance without changing the document", async () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Young Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "5-7",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected young arcade starter prompt creation.");
+    }
+    const onDocumentChange = vi.fn();
+    actionMocks.sendPixiChattyMessage.mockResolvedValueOnce({
+      ok: true,
+      reply: "I kept this game comfortable and easy to follow.",
+      document: outcome.document,
+      responseDisposition: "unchanged",
+    } satisfies SendPixiChattyMessageResult);
+
+    render(
+      <PixiChattyPanel
+        projectId="project-1"
+        document={outcome.document}
+        onDocumentChange={onDocumentChange}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Message Chatty"), {
+      target: { value: "Make the arcade harder" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(
+      await screen.findByText(
+        "I kept this game comfortable and easy to follow.",
+      ),
+    ).toBeTruthy();
+    expect(onDocumentChange).not.toHaveBeenCalled();
+  });
+
   test("requires an explicit click before repairing a key-door validation issue", async () => {
     const currentDocument = createDefaultGameDocument();
     const repairedDocument = {
@@ -1770,6 +2095,7 @@ describe("PixiChattyPanel", () => {
       <PixiChattyPanel
         projectId="project-1"
         document={currentDocument}
+        expectedVersionId="version-1"
         onDocumentChange={onDocumentChange}
       />,
     );
@@ -1797,6 +2123,7 @@ describe("PixiChattyPanel", () => {
           currentDocument,
           null,
           null,
+          "version-1",
         );
       },
       { timeout: 10000 },

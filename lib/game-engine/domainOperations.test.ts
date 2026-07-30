@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { buildStarterPromptCreationOutcome } from "@/lib/starter-prompts/starterGeneration";
 
 import { createDefaultGameDocument } from "./defaultDocument";
-import { convertDomainOperationsToDocumentOperations } from "./domainOperations";
+import {
+  convertDomainOperationsToDocumentOperations,
+  parseDomainOperationEnvelope,
+} from "./domainOperations";
 import { applyGameDocumentOperations } from "./operations";
 
 describe("V1 domain operation helpers", () => {
@@ -178,7 +181,12 @@ describe("V1 domain operation helpers", () => {
       schemaVersion: 1,
       operations: result.operations,
     });
-    expect(applied.ok).toBe(true);
+    expect(
+      applied.ok,
+      applied.ok
+        ? undefined
+        : applied.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
     if (!applied.ok) {
       throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
     }
@@ -251,7 +259,45 @@ describe("V1 domain operation helpers", () => {
         operations: [
           {
             type: "set-arcade-difficulty",
-            preset: "hard",
+            preset: "very-hard",
+          },
+          {
+            type: "change-arcade-difficulty",
+            direction: "easier",
+          },
+          {
+            type: "set-arcade-hazard-concurrency",
+            maxConcurrent: 3,
+          },
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+          {
+            type: "set-arcade-hazard-frequency",
+            frequencyMultiplier: 1.4,
+          },
+          {
+            type: "change-arcade-hazard-frequency",
+            direction: "decrease",
+          },
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.2,
+          },
+          {
+            type: "change-arcade-hazard-type-speed",
+            hazardTypeId: "falling-rock-type",
+            direction: "decrease",
+          },
+          {
+            type: "set-arcade-hazard-movement-variety",
+            movementVariety: "straight-only",
+          },
+          {
+            type: "set-arcade-hazard-type-motion",
+            hazardTypeId: "falling-rock-type",
+            motionProfiles: ["straight"],
           },
           {
             type: "set-arcade-spawn-rate",
@@ -269,13 +315,551 @@ describe("V1 domain operation helpers", () => {
     expect(result.operations).toEqual([
       {
         type: "set-arcade-difficulty",
-        preset: "hard",
+        preset: "very-hard",
+      },
+      {
+        type: "change-arcade-difficulty",
+        direction: "easier",
+      },
+      {
+        type: "set-arcade-hazard-concurrency",
+        maxConcurrent: 3,
+      },
+      {
+        type: "change-arcade-hazard-concurrency",
+        direction: "increase",
+      },
+      {
+        type: "set-arcade-hazard-frequency",
+        frequencyMultiplier: 1.4,
+      },
+      {
+        type: "change-arcade-hazard-frequency",
+        direction: "decrease",
+      },
+      {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: 1.2,
+      },
+      {
+        type: "change-arcade-hazard-type-speed",
+        hazardTypeId: "falling-rock-type",
+        direction: "decrease",
+      },
+      {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "straight-only",
+      },
+      {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId: "falling-rock-type",
+        motionProfiles: ["straight"],
       },
       {
         type: "set-arcade-spawn-rate",
         spawnRateMultiplier: 1.25,
       },
     ]);
+  });
+
+  it("maps relative Chatty difficulty without erasing explicit hazard tuning", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardTypeId = arcade.hazards.types[0]!.id;
+    arcade.hazards.types[0]!.spawnWeight = 2;
+    arcade.hazards.tuning = {
+      maxConcurrent: 3,
+      frequencyMultiplier: 1.4,
+      globalSpeedMultiplier: 1.2,
+      movementVariety: "straight-only",
+      types: {
+        [hazardTypeId]: {
+          speedMultiplier: 0.8,
+          motionProfiles: ["straight"],
+        },
+      },
+    };
+    const tuningBefore = structuredClone(arcade.hazards.tuning);
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [{ type: "change-arcade-difficulty", direction: "harder" }],
+      },
+    );
+    expect(
+      converted.ok,
+      converted.ok
+        ? undefined
+        : converted.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(
+      applied.ok,
+      applied.ok
+        ? undefined
+        : applied.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: {
+          preset: "hard",
+          speedMultiplier: 1.25,
+          spawnRateMultiplier: 1.25,
+        },
+        hazards: expect.objectContaining({ tuning: tuningBefore }),
+      }),
+    );
+    expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
+  });
+
+  it("applies both global motion-variety steps to a deterministic starter pool", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    let document = outcome.document;
+
+    for (const movementVariety of ["mixed", "varied"] as const) {
+      const converted = convertDomainOperationsToDocumentOperations(document, {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-movement-variety",
+            movementVariety,
+          },
+        ],
+      });
+      if (!converted.ok) {
+        throw new Error(
+          converted.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      const applied = applyGameDocumentOperations(document, {
+        schemaVersion: 1,
+        operations: converted.operations,
+      });
+      expect(applied.ok).toBe(true);
+      if (!applied.ok) {
+        throw new Error(
+          applied.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      document = applied.document;
+    }
+  });
+
+  it("maps add more of a named hazard to its weight without adding a type", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const rocks = arcade.hazards.types[0]!;
+    const snowballs = {
+      ...structuredClone(rocks),
+      id: "snowball-type",
+      label: "Snowballs",
+    };
+    arcade.hazards.types.push(snowballs);
+    arcade.hazards.pool[1]!.hazardTypeId = snowballs.id;
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "increase-arcade-hazard-type-abundance",
+            hazardTypeId: snowballs.id,
+          },
+        ],
+      },
+    );
+    expect(converted.ok).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade?.hazards?.types).toHaveLength(2);
+    expect(
+      updatedArcade?.hazards?.tuning?.types?.[snowballs.id]?.spawnWeight,
+    ).toBe(2);
+    expect(updatedArcade?.hazards?.tuning?.maxConcurrent).toBeUndefined();
+  });
+
+  it("maps one-type abundance to one additional concurrent pool member", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const hazardType =
+      arcade?.id === "arcade-loop" ? arcade.hazards?.types[0] : undefined;
+    if (!hazardType) {
+      throw new Error("Expected configured arcade hazard.");
+    }
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "increase-arcade-hazard-type-abundance",
+            hazardTypeId: hazardType.id,
+          },
+        ],
+      },
+    );
+    expect(converted.ok).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade?.hazards?.tuning?.maxConcurrent).toBe(3);
+    expect(
+      updatedArcade?.hazards?.tuning?.types?.[hazardType.id]?.spawnWeight,
+    ).toBeUndefined();
+  });
+
+  it("accepts one bounded descriptive request for server-owned hazard type addition", () => {
+    const result = parseDomainOperationEnvelope({
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "add-arcade-hazard-type",
+          descriptionTerms: ["falling branches", "leafy branches"],
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      envelope: {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-hazard-type",
+            descriptionTerms: ["falling branches", "leafy branches"],
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    [[]],
+    [["one", "two", "three", "four"]],
+    [["https://example.test/branch.png"]],
+    [["snowy-summit-courier-snow-clump-01"]],
+  ])(
+    "rejects unsafe or unbounded hazard type terms: %j",
+    (descriptionTerms) => {
+      const result = parseDomainOperationEnvelope({
+        schemaVersion: 1,
+        operations: [{ type: "add-arcade-hazard-type", descriptionTerms }],
+      });
+
+      expect(result.ok).toBe(false);
+    },
+  );
+
+  it.each(["assetId", "entityId", "trustedBaseline"])(
+    "rejects model-supplied hazard type addition field %s",
+    (field) => {
+      const result = parseDomainOperationEnvelope({
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "add-arcade-hazard-type",
+            descriptionTerms: ["falling branches"],
+            [field]: "forged-value",
+          },
+        ],
+      });
+
+      expect(result.ok).toBe(false);
+    },
+  );
+
+  it("maps add more hazards to concurrency only", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardTypeId = arcade.hazards.types[0]!.id;
+    arcade.hazards.types[0]!.spawnWeight = 2;
+    arcade.hazards.tuning = {
+      maxConcurrent: 1,
+      frequencyMultiplier: 1.4,
+      globalSpeedMultiplier: 1.2,
+      movementVariety: "straight-only",
+      types: {
+        [hazardTypeId]: {
+          speedMultiplier: 0.8,
+          motionProfiles: ["straight"],
+        },
+      },
+    };
+    const difficultyBefore = structuredClone(arcade.difficulty);
+    const tuningBefore = structuredClone(arcade.hazards.tuning);
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "change-arcade-hazard-concurrency",
+            direction: "increase",
+          },
+        ],
+      },
+    );
+    expect(
+      converted.ok,
+      converted.ok
+        ? undefined
+        : converted.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(
+      applied.ok,
+      applied.ok
+        ? undefined
+        : applied.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: { ...tuningBefore, maxConcurrent: 2 },
+        }),
+      }),
+    );
+    expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
+  });
+
+  it("maps spawn more hazards to frequency only at the domain boundary", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcade = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcade || arcade.id !== "arcade-loop" || !arcade.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardTypeId = arcade.hazards.types[0]!.id;
+    arcade.hazards.types[0]!.spawnWeight = 2;
+    arcade.hazards.tuning = {
+      maxConcurrent: 3,
+      frequencyMultiplier: 1.4,
+      globalSpeedMultiplier: 1.2,
+      movementVariety: "straight-only",
+      types: {
+        [hazardTypeId]: {
+          speedMultiplier: 0.8,
+          motionProfiles: ["straight"],
+        },
+      },
+    };
+    const difficultyBefore = structuredClone(arcade.difficulty);
+    const tuningBefore = structuredClone(arcade.hazards.tuning);
+
+    const converted = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          { type: "change-arcade-hazard-frequency", direction: "increase" },
+        ],
+      },
+    );
+    expect(
+      converted.ok,
+      converted.ok
+        ? undefined
+        : converted.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!converted.ok) {
+      throw new Error(
+        converted.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: converted.operations,
+    });
+    expect(
+      applied.ok,
+      applied.ok
+        ? undefined
+        : applied.issues.map((issue) => issue.message).join("\n"),
+    ).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+    const updatedArcade = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(updatedArcade).toEqual(
+      expect.objectContaining({
+        difficulty: difficultyBefore,
+        hazards: expect.objectContaining({
+          tuning: { ...tuningBefore, frequencyMultiplier: 1.5 },
+        }),
+      }),
+    );
+    expect(updatedArcade?.hazards?.types[0]?.spawnWeight).toBe(2);
+  });
+
+  it("rejects invalid named and imprecise hazard speed operations", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const unknownType = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-type-speed",
+            hazardTypeId: "missing-type",
+            speedMultiplier: 1.2,
+          },
+        ],
+      },
+    );
+    expect(unknownType).toEqual(
+      expect.objectContaining({
+        ok: false,
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: "operations[0].hazardTypeId" }),
+        ]),
+      }),
+    );
+
+    const invalidPrecision = convertDomainOperationsToDocumentOperations(
+      outcome.document,
+      {
+        schemaVersion: 1,
+        operations: [
+          {
+            type: "set-arcade-hazard-global-speed",
+            speedMultiplier: 1.95,
+          },
+        ],
+      },
+    );
+    expect(invalidPrecision.ok).toBe(false);
   });
 
   it("rejects arcade spawn rate changes when no spawners exist", () => {
@@ -438,6 +1022,11 @@ describe("V1 domain operation helpers", () => {
         entityId: "falling-rock",
         name: "Storm Clouds",
       },
+      ...[2, 3, 4, 5].map((poolIndex) => ({
+        type: "renameEntity" as const,
+        entityId: `falling-rock-pool-${poolIndex}`,
+        name: "Storm Clouds",
+      })),
     ]);
 
     const applied = applyGameDocumentOperations(outcome.document, {
@@ -478,6 +1067,61 @@ describe("V1 domain operation helpers", () => {
         }),
       ]),
     );
+    expect(
+      applied.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.types,
+    ).toEqual([
+      expect.objectContaining({
+        id: "falling-rock-type",
+        label: "Storm Clouds",
+      }),
+    ]);
+  });
+
+  it("keeps every member of a pooled hazard type aligned after one entity rename", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const applied = applyGameDocumentOperations(outcome.document, {
+      schemaVersion: 1,
+      operations: [
+        {
+          type: "renameEntity",
+          entityId: "falling-rock-pool-2",
+          name: "Storm Clouds",
+        },
+      ],
+    });
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw new Error(applied.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const arcadeSystem = applied.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const pooledEntityIds = new Set(
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards?.pool.map((member) => member.entityId)
+        : [],
+    );
+    expect(
+      applied.document.scenes[0].entities
+        .filter((entity) => pooledEntityIds.has(entity.id))
+        .map((entity) => entity.name),
+    ).toEqual(Array.from({ length: 5 }, () => "Storm Clouds"));
+    expect(
+      arcadeSystem?.id === "arcade-loop"
+        ? arcadeSystem.hazards?.types[0]?.label
+        : undefined,
+    ).toBe("Storm Clouds");
   });
 
   it("rejects gameplay-only arcade object labels", () => {
@@ -1146,9 +1790,7 @@ describe("V1 domain operation helpers", () => {
       outcome.document,
       {
         schemaVersion: 1,
-        operations: [
-          { type: "apply-shared-catalog-pack", terms: ["rooftop"] },
-        ],
+        operations: [{ type: "apply-shared-catalog-pack", terms: ["rooftop"] }],
       },
     );
     expect(converted.ok).toBe(true);
@@ -1224,9 +1866,7 @@ describe("V1 domain operation helpers", () => {
             ?.packId,
       ),
     ).toEqual(Array(4).fill("rooftop-sort-arcade-pack"));
-    expect(
-      applied.document.assets.map((asset) => asset.id),
-    ).not.toEqual(
+    expect(applied.document.assets.map((asset) => asset.id)).not.toEqual(
       expect.arrayContaining([
         "sunburst-catch-effect-01",
         "storm-warning-marker-01",
@@ -1299,7 +1939,7 @@ describe("V1 domain operation helpers", () => {
           entity.components.arcadeObject ||
           entity.id === "generated-arcade-background",
       );
-    expect(changedThemeEntities).toHaveLength(3);
+    expect(changedThemeEntities).toHaveLength(7);
     expect(
       changedThemeEntities.map((entity) => {
         const visual = entity.components.visual;
@@ -1308,11 +1948,7 @@ describe("V1 domain operation helpers", () => {
               ?.source?.packId
           : undefined;
       }),
-    ).toEqual([
-      "bubble-reef-arcade-pack",
-      "bubble-reef-arcade-pack",
-      "bubble-reef-arcade-pack",
-    ]);
+    ).toEqual(Array(7).fill("bubble-reef-arcade-pack"));
   });
 
   it("adds a shared arcade background when the document has no background entity", () => {

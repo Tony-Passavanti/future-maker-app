@@ -5,8 +5,8 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: shared-asset AI integration through combined S7 acceptance and
-asset-factory batch-005.
+Reflects: AI-first semantic starter creation Phase 2 through S8, Arcade Hazard
+Variety Phase 1.5 through H14, and asset-factory batch-005.
 
 ---
 
@@ -268,9 +268,55 @@ The current Pixi JSON editor surface shows:
 - for Pixi arcade documents with an enabled `arcade-loop`, Chatty can change
   bounded starting lives with requests such as "Change lives to 5" and can set
   a bounded countdown timer with requests such as "Set the timer to 45
-  seconds"; Chatty can also set bounded arcade difficulty with requests such as
-  "Make the arcade harder", tune spawn rate for spawner-backed arcade games
-  with requests such as "Make rocks spawn faster", and add a bounded arcade
+  seconds"; Chatty maps "Make the arcade harder" and "Make it easier" to one
+  level at a time and maps exact very-easy/easy/normal/hard/very-hard requests
+  to that level without changing hazard concurrency, frequency, global or named
+  speed, motion, or type weights. Requests already at the minimum or maximum
+  return server-owned unchanged guidance. "Add more hazards" increases only
+  simultaneous hazard density by one, stopping at the smaller of five and the
+  current game's pool capacity with server-owned unchanged guidance at that
+  limit; repeating an already-explicit concurrency request also returns
+  unchanged guidance without saving an identical document version. It does not
+  change spawn frequency or expand a legacy pool. "Spawn
+  more hazards" and "Spawn hazards more often" increase only pooled-hazard
+  frequency by one 0.1 step, while "Spawn hazards less often" and "Make hazards
+  spawn slower" decrease it by one step; requests stop at 0.5 or 2.0 with
+  server-owned unchanged guidance and preserve difficulty, simultaneous
+  density, speed, motion, hazard types, and spawn weights. The protected 5-7
+  profile keeps its server-owned frequency with no explicit override. "Make
+  hazards faster" and "Make hazards slower" adjust global pooled-hazard speed
+  by one bounded 0.1 step. A request naming one unambiguous configured hazard
+  label, such as "Make the rocks slower", adjusts only that type; unknown or
+  ambiguous names and exact multipliers are declined. Both paths preserve
+  difficulty, frequency, concurrency, motion, types, and spawn weights, and the
+  protected 5-7 profile keeps its server-owned speed without an explicit
+  override. "Make movement less predictable" advances global pooled-hazard
+  motion by one closed deterministic step, while a request naming one
+  unambiguous weave-capable type, such as "Make the snow clumps zigzag", changes
+  only that type's future activations to the closed straight-plus-weave subset.
+  Unknown or ambiguous names, unsupported profiles, combined motion edits, and
+  requests beyond `varied` are declined; the protected 5-7 profile remains
+  straight-only with no named override. A request to add more of one
+  unambiguous existing hazard label increases that type's observable abundance:
+  one-type games gain one simultaneous pool member up to their bounded pool
+  capacity, while multi-type games increase only that type's relative spawn
+  weight by one up to five. Unknown or ambiguous labels are declined, boundary
+  requests return server-owned unchanged guidance, and no path adds a new type
+  or changes difficulty, frequency, speed, or motion. The protected 5-7 profile
+  blocks the one-type concurrency form while retaining bounded multi-type
+  weighting. A request such as "Add falling branches as another hazard" can
+  add one distinct second or third hazard type. The model supplies only one to
+  three short descriptive terms; authenticated server code rechecks AI logging
+  consent, excludes assets already used by the game, resolves a compatible
+  shared hazard, assigns its identity, rebalances the static pool, copies its
+  manifest asset, validates the complete document, and saves one append-only
+  version. Any resolution, consent, copying, validation, or persistence failure
+  leaves the document, manifest, and pool unchanged. A fourth type returns
+  friendly unchanged guidance, young games retain their complete protected
+  profile, and structured logging records only the operation category and
+  resulting type count. Chatty can also tune legacy spawn rate for other
+  spawner-backed arcade games with requests such as "Make rocks spawn faster"
+  and add a bounded arcade
   checkpoint with requests such as "Add a checkpoint"; accepted edits save a
   new append-only document version, update the live arcade runtime, and persist
   after reload
@@ -282,7 +328,9 @@ The current Pixi JSON editor surface shows:
   collectible, hazard, and background roles; accepted image previews keep the
   existing approval gate, promote the preview to public `game-assets` storage,
   add a generated `pixi-overhead-arcade-v1` asset, and apply it to the matching
-  arcade document role; arcade object transformation prompts such as "Make
+  arcade document role; a request whose expected document version is already
+  stale fails before reserving a generation slot or calling the image provider;
+  arcade object transformation prompts such as "Make
   Space Gems be cupcakes" also open the collectible image preview path instead
   of doing a label-only rename; projectile and effect preview roles are
   rejected before promotion or save until those roles have visible document
@@ -336,7 +384,9 @@ The current Pixi JSON editor surface shows:
   History panel immediately, without waiting for a reload
 - restoring an older History entry opens a confirmation dialog, saves that
   document as a new current append-only version, updates the live preview, and
-  leaves the older version rows intact
+  leaves the older version rows intact; protected 5-7 arcade games can restore
+  entries from before a hazard-type addition while retaining the current safe
+  player geometry, difficulty, concurrency, and movement profile
 - authored Pixi V1 documents can opt into an enabled `arcade-loop` system for
   a bounded catch/avoid loop: catch objects increase score, avoid objects reduce
   lives, reaching zero lives enters game-over, and Space/Enter/R retries with
@@ -351,15 +401,77 @@ The current Pixi JSON editor surface shows:
   as game-over or completed, depending on the document's `endBehavior`
 - authored Pixi V1 arcade falling objects can opt into deterministic spawners;
   spawned objects start inactive, use document-defined lane sequences, respect
-  bounded active-object caps, and apply `easy` / `normal` / `hard` difficulty
+  bounded active-object caps, and apply `very-easy` / `easy` / `normal` /
+  `hard` / `very-hard` difficulty
   speed and spawn-rate multipliers during runtime
+- authored Pixi V1 arcade spawners can constrain entry to the top, left, or
+  right edge and choose from bounded straight, diagonal, weave, and horizontal-
+  sweep profiles; warned objects begin completely offscreen, reserve separated
+  entry space, retain at least 750 ms of projected reaction time, keep their
+  fully composed velocity between 30 and 500 pixels per second, and deactivate
+  only after crossing their selected exit boundary
+- catch/avoid and dodge/collect documents can persist one server-owned hazard
+  configuration with one to three typed hazards and a one-to-five-member static
+  pool; validation bounds weights, base speeds, per-spawn variation, entry and
+  motion sets, requires `straight` for every type, and rejects duplicate or
+  missing type/entity/spawner references; older single-hazard documents receive
+  a one-type, one-member, straight-only adapter only in the normalized runtime
+  copy
+- pooled avoid hazards use one authoritative active-plus-warning concurrency
+  limit across every type: the five difficulty baselines are one, one, two,
+  three, and five, capped by available pool members; a closed document/domain
+  tuning operation can set or move an explicit one-to-five limit without
+  expanding the static pool, and the runtime consumes that override before the
+  capped difficulty baseline; boundary no-ops return server-owned guidance
+  without saving or logging a redundant version; scheduling chooses only
+  inactive members by deterministic type weight, staggers initial warnings,
+  consumes blocked opportunities without a later burst, and reuses members
+  after collision or exit
+- an existing named hazard type has a bounded one-through-five tuning weight.
+  Multi-type scheduling uses that override instead of the authored base weight,
+  so increasing one type changes only its deterministic relative selection
+  share; one-type abundance uses concurrency instead because changing a sole
+  type's relative weight would have no visible effect
+- pooled hazard spawn frequency is an independent, closed tuning axis from 0.5
+  through 2.0 in one-decimal steps: exact and relative operations preserve
+  difficulty and concurrency, boundary requests return server-owned no-op
+  guidance, and the runtime composes the explicit multiplier with difficulty
+  only for subsequent hazard schedules while preserving deterministic retry
+- pooled hazard speed is independently tunable globally or for an existing
+  named type from 0.5 through 2.0 in one-decimal steps; named speed overrides
+  replace rather than multiply the global value, preserve all earlier tuning
+  axes, compose with difficulty and seeded variation for future activations,
+  and reuse the final 30-500 px/s safety clamp with child-facing limit guidance
+- pooled hazard motion is independently tunable with closed `straight-only`,
+  `mixed`, and `varied` global choices or a non-empty configured subset for an
+  existing named type; named subsets take precedence, preserve the type's speed
+  and every other tuning axis, and affect only future deterministic activations
+  while existing warnings and active paths remain unchanged
+- repeating an exact hazard frequency, global speed, named speed, movement
+  variety, or named motion setting is reported as already set and does not save
+  or log a redundant document version
+- closed document and domain operations can set any valid difficulty exactly or
+  move one level harder/easier; boundary moves preserve the document and return
+  server-owned minimum/maximum guidance, while invalid exact values fail
+- each pooled hazard activation deterministically samples its type's bounded
+  zero-to-25-percent speed variation around the type base speed, composes that
+  with difficulty, and then reuses the shared 30–500 px/s final velocity bound;
+  the sampled velocity stays fixed while active, same-type members can differ,
+  reuse may select a new speed, and retry reproduces the same sequence
+- spawned avoid-object contacts in catch/avoid and dodge/collect loops grant
+  750 ms of hit protection: the colliding hazard deactivates, overlapping or
+  immediately following hazards remain active without removing another life,
+  and contact resumes when the window expires; terminal states and retry clear
+  the transient protection without changing maze, soft-shooter, or legacy
+  platformer contact behavior
 - authored Pixi V1 arcade loops can enable checkpoints; touching a checkpoint
   records a transient play-session restart point, and retry resumes from the
   latest active checkpoint instead of writing progress into saved document
   versions
-- the Pixi canvas wrapper exposes arcade score, lives, timer, and status as
-  data attributes and shows a compact score/lives/time HUD plus a retry prompt
-  when the runtime is in game-over
+- the Pixi canvas wrapper exposes arcade score, lives, timer, status, active
+  hazard count, and warning-reserved hazard count as data attributes and shows
+  a compact score/lives/time HUD plus a retry prompt when the runtime is in
+  game-over
 
 The V1 Chatty path is isolated from the legacy Platformer Chatty implementation.
 It requires active `ai_logging` consent before calling the Pixi model adapter,
@@ -417,12 +529,12 @@ while the V1 editor path stays isolated from Platformer UI wiring.
   verifies the editor route project loader resolves active-child ownership
   server-side and still rejects another child's project.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-structured-edit.spec.ts` -
-  submits a V1 Chatty speed request plus arcade lives, timer, and difficulty
-  requests, plus shared-catalog decoration, player-avatar swap, key-door quest,
-  and bounded support-text requests for story games; verifies the live preview
-  or saved document updates, verifies accepted interaction logging under the
-  active session, verifies raw generated support lines are not stored in
-  `edit_delta`, and verifies the edits persist after reload.
+  submits V1 Chatty speed and motion requests plus arcade lives, timer, and
+  difficulty requests, plus shared-catalog decoration, player-avatar swap,
+  key-door quest, and bounded support-text requests for story games; verifies
+  the live preview or saved document updates, verifies accepted interaction
+  logging under the active session, verifies raw generated support lines are
+  not stored in `edit_delta`, and verifies the edits persist after reload.
 - E2E: `npx playwright test tests/e2e/pixi-chatty-chest.spec.ts` -
   submits a V1 Chatty treasure-chest request, verifies the created chest starts
   closed with a nearby Pixi prompt, opens it from the playable preview, and
@@ -470,8 +582,34 @@ while the V1 editor path stays isolated from Platformer UI wiring.
 - Unit: `npx vitest run lib/game-engine/runtime.test.ts` - verifies terrain
   walkability blocks boundary and water movement without terrain blocker
   entities, verifies catch/avoid, dodge/collect, soft-shooter, and maze-dot
-  arcade runtime behavior, and verifies locked goals require collected
-  inventory before completion.
+  arcade runtime behavior, including pooled global concurrency, weighting,
+  staggering, reuse, and deterministic retry, and verifies locked goals require
+  collected inventory before completion.
+- E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/pixi-preview.spec.ts
+-g "three distinct hazard types|three-type dodge collect"` - verifies
+  five-member, three-type catch/avoid and dodge/collect fixtures. Catch/avoid
+  reaches the Very Hard five-hazard cap, applies a collision, enters game-over,
+  and retries; dodge/collect exercises top/left/right bounded motion, scores a
+  collectible, and completes its timer.
+- Unit/integration: `npx vitest run lib/starter-prompts/ageBand.test.ts
+lib/game-engine/agePolicy.test.ts lib/game-engine/saveDocument.test.ts
+lib/game-engine/restoreDocument.test.ts lib/chatty/imagePreview.test.ts
+app/(app)/games/[id]/actions.test.ts
+app/(app)/games/[id]/actions.unit.test.ts` - verifies server-owned young-age
+  derivation, exhaustive operation filtering, idempotent protected geometry,
+  authoritative provider input, and enforcement through every save path.
+- E2E: `PLAYWRIGHT_PORT=3013 FMS_FAKE_CHATTY=1 npx playwright test
+tests/e2e/pixi-chatty-structured-edit.spec.ts -g "complete young arcade
+profile"` - creates a real age-6 arcade, requests every Phase 1.5 Chatty hazard
+  command family, verifies friendly guidance or the one server-owned distinct-
+  type addition as applicable, and proves the protected difficulty, density,
+  speed, motion, geometry, and player-speed profile remains authoritative after
+  reload.
+- E2E: `PLAYWRIGHT_PORT=3013 npx playwright test
+tests/e2e/pixi-chatty-structured-edit.spec.ts -g "server-owned hazard type|three-type
+game"` - verifies one distinct hazard type, its pool member and copied manifest
+  asset persist together, while a fourth-type request leaves a three-type game
+  unchanged with bounded guidance.
 - Unit: `npx vitest run lib/game-engine/operations.test.ts` - verifies V1
   document operations can atomically add inventory items, inventory pickups, and
   item-gated goals without mutating the source document.
@@ -603,6 +741,85 @@ text while preserving raw model interpretation solely for the unchanged
 fail-closed safety checks. Raw text is not shown, tokenized, or success-logged;
 validated proposal labels still provide prompt-specific theming.
 
+Configured semantic AI now routes consented free-form starter ideas through a
+validated semantic interpreter before game-family construction. The seven
+supported families are `dodge_collect`, `catch_avoid`, `soft_shooter`,
+`top_down_adventure`, `maze_dot_collector`, `key_door_puzzle`, and
+`customization_room`. Every trusted intent requires theme, environment, and
+player roles plus exactly the family-specific roles owned by its server-side
+builder. Dodge/collect and catch/avoid also require one to three distinct
+hazard descriptions;
+dodge/collect requires exactly one collectible description, while catch/avoid
+requires exactly one catch-object description. Exact repeated hazards collapse
+to one semantic type, while similar-but-distinct concepts remain separate.
+Cross-family or simultaneous positive-object slots fail closed. A
+provider response may be either
+the raw JSON object or one whole-response `json` code fence; surrounding prose,
+multiple blocks, malformed JSON, and contract-invalid fields still fail closed.
+If a contract-valid intent invents wording outside the bounded collect/avoid
+policy, the app rechecks `ai_logging` consent and makes one repair attempt with
+only server-owned diagnostic codes and field paths. It never returns the
+rejected wording to the provider; a second unsafe response remains a terminal
+fail-closed result. Every repaired intent passes the same safety checks again
+before the server signs a plan. A separate consent-gated completeness check
+then verifies that the validated intent retained every explicitly requested
+hazard. Omitted or merged types, invalid verifier output, provider failure, or
+more than three requested types return server-owned guidance without creating a
+plan or project.
+On **Make it!**, the server
+rechecks consent, verifies the signed plan token, verifies that its family still
+matches the server-owned template, embeds the family-specific asset roles in one
+batch, and jointly resolves a compatible coherent set from the server-owned
+catalog and generated index. Every distinct hazard must resolve to a distinct,
+compatible catalog asset. The resolved background, player, positive object, and
+hazards are copied through the existing manifest-safe path and the document is
+validated before any project is inserted. Provider failure, stale index, or a
+low-confidence required role returns bounded retry guidance without partial
+persistence. Catalog IDs, rankings, and resolver diagnostics remain
+server-only. Soft shooter resolves a harmless projectile and target; adventure
+resolves a guide, quest item, and goal; maze resolves pickups and a patrol;
+key/door resolves a key and gate; customization resolves a decoration. Their
+validated semantic labels shape entity names, prompts, and scene text while
+deterministic builders continue to own mechanics and document structure.
+The semantic key/door route permits a child to refer to the same single key
+more than once; plural keys, multiple key targets, and other unsupported puzzle
+scope still fail closed through the typed intent contract. The no-AI fallback
+policy is unchanged.
+
+When both `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are configured, semantic
+interpretation and runtime asset resolution are authoritative for eligible safe
+starter prompts, including natural paraphrases that do not match deterministic
+vocabulary. When either required provider is not configured, the pre-existing
+deterministic fallback remains unchanged. Known natural-language coverage gaps
+in that no-AI fallback are tracked in GitHub issue #294 instead of being patched
+during Phase 2.
+
+The anchor prompt “Make a snowy mountain game where a sled courier collects
+lantern tokens and dodges snow clumps” now resolves to a snowy mountain
+background, winter courier-like player, lantern/light collectible, and
+snow/ice hazard from one coherent arcade pack. Free-form dodge/collect asset
+choice no longer depends on exact regex vocabulary.
+
+The catch/avoid anchor prompt “Make a bakery game where a mixing bowl catches
+berry tarts and avoids burnt toast” now follows the same semantic preview and
+signed-confirmation path, selecting the bakery background, mixing-bowl player,
+berry-tart catch object, and burnt-toast hazard while preserving the
+`catch_avoid` family end to end.
+
+Multi-hazard variants such as adding flour puffs to that bakery prompt create
+one validated hazard type per distinct request, assign each type different
+catalog art, and distribute the five reusable pool members across those types.
+Prompt-grounded tuning can choose one of five difficulty labels, one through
+five simultaneous hazards, sparse/normal/frequent spawning,
+slow/normal/fast global speed, and straight-only/mixed/varied movement. A
+named hazard can also request a closed speed or motion hint, which overrides
+the corresponding global hint for that type. Older semantic starters use the
+server-owned `mixed` movement default when the prompt gives no motion hint. The provider cannot supply raw
+speeds, multipliers, weights, asset IDs, coordinates, seeds, paths, or document
+operations. For ages 5-7, the server-owned young profile remains authoritative:
+easy difficulty, one simultaneous hazard, straight-only movement, and no
+prompt-requested speed or frequency override.
+
 Each project card includes a **Delete** button. Clicking it opens a confirmation dialog named for the game, moves keyboard focus to **Cancel**, traps Tab/Shift+Tab inside the dialog until it closes, and **Delete game** permanently removes the project from the active child's library. Project-owned game data is removed, but prior editor/play `sessions` rows and their linked event timelines are preserved for the admin dashboard with an unknown-project label. Another child's project returns `Project not found.` and is not deleted.
 
 The empty state shows a branded "Ready to make your first game?" prompt with a short top-down adventure hint. Clicking **New Game** in the header opens a starter modal with a **Starter prompt** field. Submitting a supported safe prompt shows a plan card before project creation; **Change my idea** returns to the prompt, and **Make it!** creates the project with the reviewed game name and redirects into the editor at `/games/[id]`. Deterministic support covers small rescue, find, collect, help, explore, and return-object variants. Supported story prompts seed a simplified prompt-built V1 document with one prompt-shaped scene, helper NPC, quest item, goal, non-rendered scene exit, and solid edge boundaries instead of carrying forward the old Forest Crossing sample structure.
@@ -615,12 +832,13 @@ chat-only New Game prompts:
 - catch/avoid prompts such as "catch falling stars and avoid rocks" and the
   representative corpus prompt "make a game where i move a basket to catch
   eggs but not rocks" create a `pixi-catch-avoid-arcade` document with score,
-  lives, retry, deterministic spawners, and one falling catch object plus one
-  falling avoid object
+  lives, retry, one falling catch object, and five reusable avoid-object pool
+  members while preserving the current one-reserved-hazard play behavior
 - dodge/collect survival prompts such as "make a game where i dodge rolling
   rocks and collect crystals" and "make a rocket dodge astroids and get space
   gems" create a `pixi-dodge-collect-arcade` document with a survival timer,
-  collectible rewards, falling hazards, lives, and retry
+  collectible rewards, five reusable hazard pool members, lives, retry, and the
+  current one-reserved-hazard play behavior
 - catch/avoid and dodge/collect starters use different default scene colors,
   player visuals, collectible visuals, and hazard visuals so the two starter
   families are visually distinguishable before any generated-asset edits
@@ -679,11 +897,27 @@ contains Submarine, Sea Gem, and Shark entities with the existing top-down
 movement, collection, hazard, and dodge/collect arcade-loop systems. Literal
 product, privacy, protected-IP, and safety boundaries remain fail closed.
 
-Age 5-7 arcade starters use easier generated defaults: easy difficulty,
-slower player movement, larger catch hitboxes, and smaller avoid hitboxes.
-Older age bands keep the normal template defaults. Leaderboards, sharing,
+Age 5-7 arcade starters use an authoritative server-owned young profile: exact
+easy difficulty, player speed 220, one simultaneous straight-moving hazard, no
+explicit frequency or global/named speed or motion overrides, larger catch
+hitboxes, and smaller avoid hitboxes. Every authenticated document save reapplies
+that profile from the active child record, including direct editor saves, Chatty
+edits, image acceptance, and history restore. Protected speed, difficulty,
+spawn-rate, density, frequency, and motion requests return friendly unchanged
+guidance; client-supplied documents never become Chatty's pre-edit source.
+Existing legacy young documents materialize their effective collider dimensions
+without repeated scaling, malformed or missing age data fails closed, and older
+age bands keep normal bounded editing. Leaderboards, sharing,
 multiplayer, full Pac-Man clone behavior, and complex enemy AI remain deferred;
 checkpoints are available as a bounded Chatty edit after an arcade game exists.
+
+Pixi document saves use atomic expected-version checks. The editor keeps the
+opaque ID of the document version it loaded, advances that ID after each
+successful Chatty edit, image acceptance, repair, or history restore, and asks
+the child to reload when another save wins first. A stale request appends no
+history version and never silently overwrites the newer game. Signed Pixi image
+preview tokens bind the version that was current when the preview was created,
+so accepting an old preview cannot replace later work.
 
 Supported adventure and key-door starters select compatible factory players,
 NPCs, quest items, collectibles, and goal props when a matching pack covers the
@@ -709,6 +943,11 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Integration: `npx vitest run lib/projects/deleteProject.test.ts` - covers active-child project deletion, V1 document cascade cleanup, another-child rejection, and retained session/event history after deleting a project.
 - Unit: `npx vitest run lib/projects/deleteProject.unit.test.ts` - covers database deletion before best-effort storage cleanup so asset cleanup failures cannot corrupt a still-visible game.
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
+- Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
+- Focused semantic catch/avoid E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default single-hazard catch avoid starter"` - covers consented semantic preview, signed confirmation, family-specific positive-role mapping, and coherent bakery asset persistence with deterministic test providers.
+- Focused cross-family semantic E2E: `PLAYWRIGHT_PORT=3012 npx playwright test tests/e2e/new-game.spec.ts -g "representative semantic adventure"` - covers semantic preview, signed confirmation, exact catalog-role persistence, and rendering for adventure, maze, key/door, and customization families.
+- Focused semantic multi-hazard E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default multi-hazard catch avoid starter|truncated four-hazard"` - covers distinct bakery hazard types and catalog assets, plus fail-closed completeness rejection with no project persistence when a four-type request is truncated.
+- Focused tuned semantic E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/new-game.spec.ts -g "tuned multi-hazard starter|young-age profile authoritative"` - covers prompt-grounded global and named hazard tuning through preview, signed confirmation, atomic persistence, and both the older and protected-young saved catch/avoid documents.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.
 - Focused customization guard: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "keeps broad customization requests out of the bounded starter path"` - covers deferred customization scope staying retryable.
 - Component: `npx vitest run components/AppRouteSkeletons.test.tsx` - covers the route loading skeleton landmarks for `/my-games` and `/games/[id]`.
@@ -860,7 +1099,7 @@ of this baseline.
 - Manual: `npm run dev`, open any page. Heading text on Cards renders in
   Bricolage Grotesque; body in DM Sans. Default buttons render in brand blue.
 
-### Database schema (18 migrations through V1 game document persistence)
+### Database schema (22 migrations through atomic V1 game document persistence)
 
 Applied locally on `supabase start` / `supabase db reset`. Seed in `supabase/seed.sql` populates `consent_scope_catalog`.
 

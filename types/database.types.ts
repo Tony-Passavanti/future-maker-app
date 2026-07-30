@@ -855,6 +855,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_starter_project_with_document: {
+        Args: {
+          p_document: Json
+          p_genre: Database["public"]["Enums"]["project_genre"]
+          p_name: string
+          p_pseudonym_id: string
+          p_schema_version: string
+          p_template_id: string
+        }
+        Returns: {
+          game_document_id: string
+          project_id: string
+          version: number
+          version_id: string
+        }[]
+      }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       reserve_image_generation_request: {
         Args: {
@@ -868,6 +884,7 @@ export type Database = {
       save_game_document_version: {
         Args: {
           p_document: Json
+          p_expected_version_id: string | null
           p_project_id: string
           p_pseudonym_id: string
           p_schema_version: string

@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
 
+import { getEntityBounds } from "./collision";
 import { createDefaultGameDocument } from "./defaultDocument";
 import { normalizeGameDocument } from "./document";
 import { applyGameDocumentOperations } from "./operations";
-import { createRuntimeState, stepRuntime } from "./runtime";
-import type { GameEntity } from "./types";
+import {
+  ARCADE_HAZARD_MAX_SPEED,
+  ARCADE_HAZARD_HIT_PROTECTION_MS,
+  ARCADE_SPAWN_WARNING_DURATION_MS,
+  calculateArcadeHazardVariationFactor,
+  createRuntimeState,
+  effectiveArcadeHazardMotionProfiles,
+  enforceArcadeHazardVelocity,
+  stepRuntime,
+} from "./runtime";
+import type { GameDocument, GameEntity, GameRuntimeState } from "./types";
 
 describe("V1 game runtime state", () => {
   it("starts the player at the scene spawn", () => {
@@ -936,6 +946,598 @@ describe("V1 game runtime state", () => {
     expect(afterRetry.entitiesById["rock-three"].active).toBe(true);
   });
 
+  it("removes only one life for overlapping hazards inside the protection window", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "overlap-one-seed");
+    configureAvoidSpawner(source, "rock-two", "overlap-two-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-two"].active = true;
+    runtime.entitiesById["rock-two"].position = { x: 160, y: 160 };
+
+    const afterOverlap = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(afterOverlap.arcade?.lives).toBe(2);
+    expect(afterOverlap.arcade?.hitProtectionMsRemaining).toBe(
+      ARCADE_HAZARD_HIT_PROTECTION_MS,
+    );
+    expect(afterOverlap.entitiesById["rock-one"].active).toBe(false);
+    expect(afterOverlap.entitiesById["rock-two"].active).toBe(true);
+  });
+
+  it("protects dodge/collect from simultaneous spawned hazard contacts", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.metadata.template = "pixi-dodge-collect-arcade";
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? { ...system, mode: "dodge-collect" as const }
+        : system,
+    );
+    configureAvoidSpawner(source, "rock-one", "dodge-overlap-one-seed");
+    configureAvoidSpawner(source, "rock-two", "dodge-overlap-two-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    for (const hazardId of ["rock-one", "rock-two"]) {
+      runtime.entitiesById[hazardId].active = true;
+      runtime.entitiesById[hazardId].position = { x: 160, y: 160 };
+    }
+
+    const afterOverlap = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(afterOverlap.arcade?.lives).toBe(2);
+    expect(afterOverlap.arcade?.hitProtectionMsRemaining).toBe(
+      ARCADE_HAZARD_HIT_PROTECTION_MS,
+    );
+    expect(afterOverlap.entitiesById["rock-one"].active).toBe(false);
+    expect(afterOverlap.entitiesById["rock-two"].active).toBe(true);
+  });
+
+  it("allows another spawned hazard contact after protection expires", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "expiry-one-seed");
+    configureAvoidSpawner(source, "rock-two", "expiry-two-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-two"].active = true;
+    runtime.entitiesById["rock-two"].position = { x: 300, y: 160 };
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    runtime.entitiesById.player.position = { x: 32, y: 320 };
+    runtime.player.position = { x: 32, y: 320 };
+    for (let elapsedMs = 0; elapsedMs < 700; elapsedMs += 100) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 49,
+    });
+    expect(runtime.arcade?.hitProtectionMsRemaining).toBe(1);
+
+    runtime.entitiesById.player.position = { x: 220, y: 160 };
+    runtime.player.position = { x: 220, y: 160 };
+    runtime.entitiesById["rock-two"].position = { x: 220, y: 160 };
+    const afterExpiry = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(afterExpiry.arcade?.lives).toBe(1);
+    expect(afterExpiry.entitiesById["rock-two"].active).toBe(false);
+    expect(afterExpiry.arcade?.hitProtectionMsRemaining).toBe(
+      ARCADE_HAZARD_HIT_PROTECTION_MS,
+    );
+  });
+
+  it("ignores a swept contact that occurs before protection expires mid-step", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "protected-sweep-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 500;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.transform!.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.hitProtectionMsRemaining = 50;
+    runtime.entitiesById.player.position = { x: 110, y: 160 };
+    runtime.player.position = { x: 110, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterSweep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterSweep.arcade?.lives).toBe(3);
+    expect(afterSweep.entitiesById["rock-one"].active).toBe(true);
+    expect(afterSweep.arcade?.hitProtectionMsRemaining).toBeUndefined();
+  });
+
+  it("accepts a swept contact that overlaps across protection expiry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "cross-expiry-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 100;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.transform!.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.hitProtectionMsRemaining = 50;
+    runtime.entitiesById.player.position = { x: 110, y: 160 };
+    runtime.player.position = { x: 110, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 100, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterSweep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterSweep.arcade?.lives).toBe(2);
+    expect(afterSweep.entitiesById["rock-one"].active).toBe(false);
+    expect(afterSweep.arcade?.hitProtectionMsRemaining).toBe(700);
+  });
+
+  it("ignores continuous overlap when protection outlasts the step", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "protected-endpoint-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.hitProtectionMsRemaining = 150;
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 160, y: 160 };
+
+    const afterStep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterStep.arcade?.lives).toBe(3);
+    expect(afterStep.entitiesById["rock-one"].active).toBe(true);
+    expect(afterStep.arcade?.hitProtectionMsRemaining).toBe(50);
+  });
+
+  it("ages new protection from the swept contact time to the frame endpoint", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "contact-time-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 500;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.transform!.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 115, y: 160 };
+    runtime.player.position = { x: 115, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterContact = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterContact.arcade?.lives).toBe(2);
+    expect(afterContact.arcade?.hitProtectionMsRemaining).toBeCloseTo(660, 8);
+  });
+
+  it("deactivates the first physical swept contact instead of the first scene entity", () => {
+    const source = createCatchAvoidArcadeDocument();
+    for (const [hazardId, seed] of [
+      ["rock-one", "later-scene-first-seed"],
+      ["rock-two", "earlier-scene-second-seed"],
+    ] as const) {
+      configureAvoidSpawner(source, hazardId, seed);
+      const hazard = source.scenes[0].entities.find(
+        (entity) => entity.id === hazardId,
+      )! as unknown as GameEntity;
+      hazard.components.transform!.size = { width: 10, height: 10 };
+      hazard.components.collider = {
+        shape: "rectangle",
+        size: { width: 10, height: 10 },
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      };
+      hazard.components.fallingMotion!.speedY = 500;
+      Object.assign(hazard.components.spawner!, {
+        allowedEntries: ["left"],
+        motionProfiles: ["straight"],
+        lanes: [160],
+      });
+    }
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.transform!.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 120, y: 160 };
+    runtime.player.position = { x: 120, y: 160 };
+    for (const [hazardId, startX] of [
+      ["rock-one", 70],
+      ["rock-two", 100],
+    ] as const) {
+      runtime.entitiesById[hazardId].active = true;
+      runtime.entitiesById[hazardId].position = { x: startX, y: 160 };
+      runtime.arcade!.spawners![hazardId].activeMotion = {
+        entryEdge: "left",
+        profile: "straight",
+        startPosition: { x: startX, y: 160 },
+        velocity: { x: 500, y: 0 },
+        exitEdge: "right",
+        elapsedMs: 0,
+        hasEnteredWorld: true,
+        weavePhase: 0,
+        weaveAmplitude: 32,
+        weaveFrequency: 0.5,
+      };
+    }
+
+    const afterContacts = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterContacts.arcade?.lives).toBe(2);
+    expect(afterContacts.entitiesById["rock-one"].active).toBe(true);
+    expect(afterContacts.entitiesById["rock-two"].active).toBe(false);
+  });
+
+  it.each([
+    {
+      entryEdge: "top",
+      profile: "weave",
+      playerPosition: { x: 113.3, y: 100 },
+    },
+    {
+      entryEdge: "left",
+      profile: "horizontal-sweep",
+      playerPosition: { x: 100, y: 113.3 },
+    },
+  ] as const)(
+    "accepts a $profile contact that occurs just after protection expires",
+    ({ entryEdge, profile, playerPosition }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${profile}-expiry-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      rock.components.transform!.size = { width: 10, height: 10 };
+      rock.components.collider = {
+        shape: "rectangle",
+        size: { width: 10, height: 10 },
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      };
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [entryEdge],
+        motionProfiles: [profile],
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      });
+      const player = source.scenes[0].entities.find(
+        (entity) => entity.id === "player",
+      )! as unknown as GameEntity;
+      player.components.transform!.size = { width: 2, height: 2 };
+      player.components.collider = {
+        shape: "rectangle",
+        size: { width: 2, height: 2 },
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      };
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues
+            .map((issue) => `${issue.path}: ${issue.message}`)
+            .join("\n"),
+        );
+      }
+
+      const runtime = createRuntimeState(normalized.document);
+      runtime.arcade!.hitProtectionMsRemaining = 10.5;
+      runtime.entitiesById.player.position = playerPosition;
+      runtime.player.position = playerPosition;
+      runtime.entitiesById["rock-one"].active = true;
+      runtime.entitiesById["rock-one"].position = { x: 100, y: 100 };
+      runtime.arcade!.spawners!["rock-one"].activeMotion = {
+        entryEdge,
+        profile,
+        startPosition: { x: 100, y: 100 },
+        velocity: profile === "weave" ? { x: 0, y: 100 } : { x: 100, y: 0 },
+        exitEdge: entryEdge === "top" ? "bottom" : "right",
+        elapsedMs: 0,
+        hasEnteredWorld: true,
+        weavePhase: 0,
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      };
+
+      const afterArc = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+
+      expect(afterArc.arcade?.lives).toBe(2);
+      expect(afterArc.entitiesById["rock-one"].active).toBe(false);
+      const contactElapsedMs =
+        (Math.asin(3.3 / 32) / (1.5 * Math.PI * 2)) * 1_000;
+      expect(afterArc.arcade?.hitProtectionMsRemaining).toBeCloseTo(
+        ARCADE_HAZARD_HIT_PROTECTION_MS - (100 - contactElapsedMs),
+        8,
+      );
+    },
+  );
+
+  it("clears spawned-hazard protection on terminal completion and retry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            timer: { durationMs: 1_000, endBehavior: "complete" as const },
+          }
+        : system,
+    );
+    configureAvoidSpawner(source, "rock-one", "terminal-protection-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.timerMsRemaining = 1;
+    runtime.entitiesById.player.position = { x: 160, y: 160 };
+    runtime.player.position = { x: 160, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 160, y: 160 };
+    const afterCompletion = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(afterCompletion.status).toBe("completed");
+    expect(afterCompletion.arcade?.hitProtectionMsRemaining).toBeUndefined();
+
+    const gameOverRuntime = {
+      ...afterCompletion,
+      status: "game-over" as const,
+      completed: false,
+      arcade: {
+        ...afterCompletion.arcade!,
+        hitProtectionMsRemaining: ARCADE_HAZARD_HIT_PROTECTION_MS,
+      },
+    };
+    const afterRetry = stepRuntime(normalized.document, gameOverRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+
+    expect(afterRetry.status).toBe("ready");
+    expect(afterRetry.arcade?.hitProtectionMsRemaining).toBeUndefined();
+  });
+
+  it("does not protect repeated soft-shooter player contacts", () => {
+    const source = createSoftShooterArcadeDocument();
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (const expectedLives of [2, 1]) {
+      runtime.entitiesById["incoming-asteroid"].active = true;
+      runtime.entitiesById["incoming-asteroid"].position = {
+        ...runtime.entitiesById.player.position,
+      };
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 1,
+      });
+      expect(runtime.arcade?.lives).toBe(expectedLives);
+      expect(runtime.arcade?.hitProtectionMsRemaining).toBeUndefined();
+    }
+  });
+
   it("emits the configured shared catch effect after a positive arcade contact", () => {
     const normalized = normalizeGameDocument(createCatchAvoidArcadeDocument());
     expect(normalized.ok).toBe(true);
@@ -1412,7 +2014,11 @@ describe("V1 game runtime state", () => {
     );
     const starComponents = star?.components as
       | {
-          fallingMotion?: { speedY: number };
+          fallingMotion?: {
+            speedY: number;
+            resetY: number;
+            bottomY: number;
+          };
           spawner?: {
             seed: string;
             intervalMs: number;
@@ -1426,6 +2032,8 @@ describe("V1 game runtime state", () => {
       throw new Error("Expected arcade star with falling motion.");
     }
     starComponents.fallingMotion.speedY = 100;
+    starComponents.fallingMotion.resetY = -48;
+    starComponents.fallingMotion.bottomY = 410;
     starComponents.spawner = {
       seed: "a",
       intervalMs: 250,
@@ -1468,7 +2076,7 @@ describe("V1 game runtime state", () => {
     expect(runtime.entitiesById["falling-star"]).toEqual(
       expect.objectContaining({
         active: true,
-        position: expect.objectContaining({ x: 160 }),
+        position: { x: 160, y: -48 },
       }),
     );
     const firstSpawnY = runtime.entitiesById["falling-star"].position.y;
@@ -1548,13 +2156,17 @@ describe("V1 game runtime state", () => {
     }
 
     expect(runtime.entitiesById["rock-one"].active).toBe(false);
-    expect(runtime.arcade?.spawners?.["rock-one"].warning).toEqual({
-      assetId: "warning-marker",
-      position: { x: 174, y: 14 },
-      size: { width: 28, height: 28 },
-      elapsedMs: 0,
-      durationMs: 300,
-    });
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toEqual(
+      expect.objectContaining({
+        assetId: "warning-marker",
+        entryEdge: "top",
+        profile: "straight",
+        position: { x: 174, y: 0 },
+        size: { width: 28, height: 28 },
+        elapsedMs: 0,
+        durationMs: 300,
+      }),
+    );
 
     for (let index = 0; index < 3; index += 1) {
       runtime = stepRuntime(normalized.document, runtime, {
@@ -1572,10 +2184,2428 @@ describe("V1 game runtime state", () => {
     );
   });
 
+  it("enforces one global active-plus-warning cap across pooled hazard types", () => {
+    const source = createCatchAvoidArcadeDocument();
+    for (const [entityId, seed, lane] of [
+      ["rock-one", "global-cap-one", 64],
+      ["rock-two", "global-cap-two", 192],
+      ["rock-three", "global-cap-three", 320],
+    ] as const) {
+      configureAvoidSpawner(source, entityId, seed);
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      );
+      Object.assign(
+        (entity?.components as unknown as GameEntity["components"]).spawner!,
+        { lanes: [lane] },
+      );
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 4; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    const reservedHazardIds = ["rock-one", "rock-two", "rock-three"].filter(
+      (entityId) =>
+        runtime.entitiesById[entityId].active ||
+        runtime.arcade?.spawners?.[entityId].warning,
+    );
+    expect(reservedHazardIds).toHaveLength(2);
+  });
+
+  it.each([
+    ["very-easy", 1],
+    ["easy", 1],
+    ["normal", 2],
+    ["hard", 3],
+    ["very-hard", 5],
+  ] as const)(
+    "keeps the %s pooled hazard balance matrix within fair runtime bounds",
+    (preset, expectedCap) => {
+      const source = createCatchAvoidArcadeDocument();
+      source.scenes[0].world.size = { width: 640, height: 480 };
+      source.scenes[0].spawns[0].position = { x: 600, y: 440 };
+      const player = source.scenes[0].entities.find(
+        (entity) => entity.id === "player",
+      );
+      player!.components.transform!.position = { x: 600, y: 440 };
+      const hazardTemplate = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-three",
+      );
+      if (!hazardTemplate) {
+        throw new Error("Expected hazard template.");
+      }
+      for (const [entityId, name] of [
+        ["rock-four", "Rock Four"],
+        ["rock-five", "Rock Five"],
+      ] as const) {
+        source.scenes[0].entities.push({
+          ...structuredClone(hazardTemplate),
+          id: entityId,
+          name,
+        });
+      }
+      configureSeparatedHazardPool(source);
+      for (const [entityId, seed, lane] of [
+        ["rock-four", "separated-pool-four", 272],
+        ["rock-five", "separated-pool-five", 352],
+      ] as const) {
+        configureAvoidSpawner(source, entityId, seed);
+        const entity = source.scenes[0].entities.find(
+          (candidate) => candidate.id === entityId,
+        );
+        Object.assign(
+          (entity?.components as unknown as GameEntity["components"]).spawner!,
+          {
+            lanes: [lane],
+            allowedEntries: ["top"],
+            motionProfiles: ["straight"],
+          },
+        );
+      }
+      for (const [entityId, lane] of [
+        ["rock-one", 32],
+        ["rock-two", 112],
+        ["rock-three", 192],
+        ["rock-four", 272],
+        ["rock-five", 352],
+      ] as const) {
+        const entity = source.scenes[0].entities.find(
+          (candidate) => candidate.id === entityId,
+        );
+        (
+          entity?.components as unknown as GameEntity["components"]
+        ).spawner!.lanes = [lane];
+      }
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as
+        | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+        | undefined;
+      if (!arcadeSystem?.hazards) {
+        throw new Error("Expected pooled arcade hazards.");
+      }
+      arcadeSystem.hazards.types[0].allowedEntries = ["top"];
+      arcadeSystem.hazards.types[0].motionProfiles = ["straight"];
+      setArcadeDifficultyPreset(source, preset);
+      const normalized = normalizeGameDocument(source);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues
+            .map((issue) => `${issue.path}: ${issue.message}`)
+            .join("\n"),
+        );
+      }
+      expect(normalized.ok).toBe(true);
+
+      let runtime = createRuntimeState(normalized.document);
+      for (let index = 0; index < 10; index += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+        const warnings = Object.values(runtime.arcade?.spawners ?? {}).flatMap(
+          (state) => (state.warning ? [state.warning] : []),
+        );
+        for (const warning of warnings) {
+          expect(warning.durationMs).toBeGreaterThanOrEqual(300);
+          expect(["top", "left", "right"]).toContain(warning.entryEdge);
+          expect(
+            warning.startPosition.y + warning.size.height,
+          ).toBeLessThanOrEqual(0);
+          expect(
+            Math.hypot(warning.velocity.x, warning.velocity.y),
+          ).toBeLessThanOrEqual(ARCADE_HAZARD_MAX_SPEED);
+        }
+        for (let first = 0; first < warnings.length; first += 1) {
+          for (let second = first + 1; second < warnings.length; second += 1) {
+            const a = warnings[first];
+            const b = warnings[second];
+            const overlaps =
+              a.position.x - a.size.width / 2 <
+                b.position.x + b.size.width / 2 &&
+              a.position.x + a.size.width / 2 >
+                b.position.x - b.size.width / 2 &&
+              a.position.y - a.size.height / 2 <
+                b.position.y + b.size.height / 2 &&
+              a.position.y + a.size.height / 2 >
+                b.position.y - b.size.height / 2;
+            expect(overlaps).toBe(false);
+          }
+        }
+      }
+
+      expect(
+        ["rock-one", "rock-two", "rock-three", "rock-four", "rock-five"].filter(
+          (entityId) =>
+            runtime.entitiesById[entityId].active ||
+            runtime.arcade?.spawners?.[entityId].warning,
+        ),
+      ).toHaveLength(expectedCap);
+
+      expectDifficultyLifecycleFairness(normalized.document, expectedCap);
+    },
+  );
+
+  it.each([
+    [1, 1],
+    [5, 3],
+  ] as const)(
+    "uses explicit hazard concurrency %s within pool capacity",
+    (maxConcurrent, expectedCap) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureSeparatedHazardPool(source);
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as
+        | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+        | undefined;
+      if (!arcadeSystem?.hazards) {
+        throw new Error("Expected pooled arcade hazards.");
+      }
+      arcadeSystem.difficulty = {
+        preset: "very-hard",
+        speedMultiplier: 1.5,
+        spawnRateMultiplier: 1.5,
+      };
+      arcadeSystem.hazards.tuning = { maxConcurrent };
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      for (let index = 0; index < 10; index += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+      }
+      expect(countReservedTestHazards(runtime)).toBe(expectedCap);
+
+      runtime.status = "game-over";
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false, retry: true },
+        deltaMs: 16,
+      });
+      for (let index = 0; index < 10; index += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+      }
+      expect(countReservedTestHazards(runtime)).toBe(expectedCap);
+    },
+  );
+
+  it("composes hazard frequency with difficulty for subsequent deterministic schedules", () => {
+    const makeNormalized = (frequencyMultiplier: number) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureSeparatedHazardPool(source);
+      const arcadeSystem = source.systems.find(
+        (system) => system.id === "arcade-loop",
+      ) as unknown as Extract<
+        GameDocument["systems"][number],
+        { id: "arcade-loop" }
+      >;
+      arcadeSystem.difficulty = {
+        preset: "hard",
+        speedMultiplier: 1.25,
+        spawnRateMultiplier: 1.25,
+      };
+      arcadeSystem.hazards!.tuning = {
+        maxConcurrent: 1,
+        frequencyMultiplier,
+      };
+      const normalized = normalizeGameDocument(source);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      return normalized.document;
+    };
+
+    const frequentDocument = makeNormalized(2);
+    const infrequentDocument = makeNormalized(0.5);
+    const frequent = advancePooledRuntime(
+      frequentDocument,
+      createRuntimeState(frequentDocument),
+      1,
+    );
+    const infrequentEarly = advancePooledRuntime(
+      infrequentDocument,
+      createRuntimeState(infrequentDocument),
+      1,
+    );
+
+    expect(firstWarnedTestHazardId(frequent)).toBeDefined();
+    expect(firstWarnedTestHazardId(infrequentEarly)).toBeUndefined();
+
+    const infrequent = advancePooledRuntime(
+      infrequentDocument,
+      infrequentEarly,
+      3,
+    );
+    expect(firstWarnedTestHazardId(infrequent)).toBeDefined();
+    expect(countReservedTestHazards(infrequent)).toBe(1);
+
+    frequent.status = "game-over";
+    const retried = stepRuntime(frequentDocument, frequent, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 16,
+    });
+    const replayed = advancePooledRuntime(frequentDocument, retried, 1);
+    expect(firstWarnedTestHazardId(replayed)).toBe(
+      firstWarnedTestHazardId(frequent),
+    );
+  });
+
+  it("rebases idle hazard timers when frequency changes mid-game", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      2,
+    );
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(200);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(200);
+    runtime.entitiesById["rock-one"].active = true;
+
+    const changedDocument = structuredClone(normalized.document);
+    const arcadeSystem = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected pooled arcade hazards.");
+    }
+    arcadeSystem.hazards.tuning = {
+      ...arcadeSystem.hazards.tuning,
+      frequencyMultiplier: 2,
+    };
+
+    runtime = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.arcade?.spawners?.["rock-one"].elapsedMs).toBe(100);
+    expect(runtime.arcade?.spawners?.["rock-two"].elapsedMs).toBe(101);
+    expect(runtime.arcade?.spawners?.["rock-three"].elapsedMs).toBe(101);
+    expect(runtime.arcade).toEqual(
+      expect.objectContaining({ hazardSpawnRateMultiplier: 2 }),
+    );
+  });
+
+  it("uses rounded spawner intervals when rebasing hazard frequency", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    for (const entityId of ["rock-one", "rock-two", "rock-three"]) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      );
+      (
+        entity?.components as unknown as GameEntity["components"]
+      ).spawner!.intervalMs = 850;
+    }
+    const sourceArcade = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    sourceArcade.difficulty = {
+      preset: "very-easy",
+      speedMultiplier: 0.7,
+      spawnRateMultiplier: 0.65,
+    };
+    sourceArcade.hazards!.tuning = {
+      maxConcurrent: 1,
+      frequencyMultiplier: 0.6,
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    for (const state of Object.values(runtime.arcade?.spawners ?? {})) {
+      state.elapsedMs = 2178;
+    }
+    const changedDocument = structuredClone(normalized.document);
+    const changedArcade = changedDocument.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (changedArcade?.id !== "arcade-loop" || !changedArcade.hazards?.tuning) {
+      throw new Error("Expected pooled arcade hazard tuning.");
+    }
+    changedArcade.hazards.tuning.frequencyMultiplier = 0.7;
+
+    const rebased = stepRuntime(changedDocument, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(firstWarnedTestHazardId(rebased)).toBeDefined();
+    expect(countReservedTestHazards(rebased)).toBe(1);
+  });
+
+  it("staggers initial pooled warnings instead of reserving them together", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(countReservedTestHazards(runtime)).toBe(1);
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    const warningElapsedTimes = Object.values(runtime.arcade?.spawners ?? {})
+      .flatMap((state) => (state.warning ? [state.warning.elapsedMs] : []))
+      .sort((left, right) => left - right);
+    expect(warningElapsedTimes).toEqual([0, 100]);
+  });
+
+  it("selects only an inactive pooled hazard member", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 0, y: 350 };
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(
+      ["rock-two", "rock-three"].some(
+        (entityId) => runtime.arcade?.spawners?.[entityId].warning,
+      ),
+    ).toBe(true);
+  });
+
+  it("consumes blocked pooled opportunities without a backlog burst", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-two"].active = true;
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    runtime.entitiesById["rock-one"].active = false;
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(runtime.arcade?.spawners?.["rock-three"].warning).toBeUndefined();
+
+    for (let index = 0; index < 2; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+    expect(countReservedTestHazards(runtime)).toBe(2);
+  });
+
+  it("selects pooled hazard types by deterministic configured weight", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    arcadeSystem.hazards = {
+      seed: "weighted-runtime-schedule",
+      poolCapacity: 3,
+      types: [
+        {
+          id: "light-type",
+          label: "Light",
+          baseSpeed: 80,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+        {
+          id: "heavy-type",
+          label: "Heavy",
+          baseSpeed: 200,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [
+        { entityId: "rock-one", hazardTypeId: "light-type" },
+        { entityId: "rock-two", hazardTypeId: "heavy-type" },
+        { entityId: "rock-three", hazardTypeId: "heavy-type" },
+      ],
+      tuning: {
+        types: { "heavy-type": { spawnWeight: 3 } },
+      },
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    const selectedTypes: string[] = [];
+    for (let opportunity = 0; opportunity < 4; opportunity += 1) {
+      for (const entityId of ["rock-one", "rock-two", "rock-three"]) {
+        runtime.entitiesById[entityId].active = false;
+        const state = runtime.arcade!.spawners![entityId];
+        state.warning = undefined;
+        state.elapsedMs = 250;
+      }
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 1,
+      });
+      const selectedId = ["rock-one", "rock-two", "rock-three"].find(
+        (entityId) => runtime.arcade?.spawners?.[entityId].warning,
+      );
+      const selectedWarning = selectedId
+        ? runtime.arcade?.spawners?.[selectedId].warning
+        : undefined;
+      expect(
+        Math.hypot(selectedWarning!.velocity.x, selectedWarning!.velocity.y),
+      ).toBe(selectedId === "rock-one" ? 80 : 200);
+      selectedTypes.push(
+        selectedId === "rock-one" ? "light-type" : "heavy-type",
+      );
+    }
+
+    expect(selectedTypes.filter((type) => type === "light-type")).toHaveLength(
+      1,
+    );
+    expect(selectedTypes.filter((type) => type === "heavy-type")).toHaveLength(
+      3,
+    );
+  });
+
+  it("replays the same first pooled hazard after retry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const firstRuntime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      3,
+    );
+    const firstSelectedId = firstWarnedTestHazardId(firstRuntime);
+    firstRuntime.status = "game-over";
+    const retried = stepRuntime(normalized.document, firstRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+    const replayed = advancePooledRuntime(normalized.document, retried, 3);
+
+    expect(replayed.arcade?.retryCount).toBe(1);
+    expect(firstWarnedTestHazardId(replayed)).toBe(firstSelectedId);
+  });
+
+  it("replays pooled scheduling deterministically from identical runtime state", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const first = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      5,
+    );
+    const second = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      5,
+    );
+
+    expect(first.arcade?.hazardScheduleSequence).toBe(
+      second.arcade?.hazardScheduleSequence,
+    );
+    expect(first.arcade?.spawners).toEqual(second.arcade?.spawners);
+    expect(first.entitiesById).toEqual(second.entitiesById);
+  });
+
+  it("assigns deterministic per-activation speeds to pooled hazards", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    arcadeSystem.hazards!.types[0].speedVariation = 0.25;
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 32, y: 350 };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = advancePooledRuntime(normalized.document, runtime, 7);
+
+    const activeSpeeds = ["rock-one", "rock-two", "rock-three"].flatMap(
+      (entityId) => {
+        const velocity =
+          runtime.arcade?.spawners?.[entityId].activeMotion?.velocity;
+        return velocity ? [Math.hypot(velocity.x, velocity.y)] : [];
+      },
+    );
+    expect(activeSpeeds).toHaveLength(2);
+    expect(new Set(activeSpeeds).size).toBe(2);
+    expect(activeSpeeds.every((speed) => speed >= 90 && speed < 150)).toBe(
+      true,
+    );
+  });
+
+  it("uses named hazard speed instead of multiplying it by global speed", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    arcadeSystem.difficulty = {
+      preset: "normal",
+      speedMultiplier: 1,
+      spawnRateMultiplier: 1,
+    };
+    arcadeSystem.hazards = {
+      seed: "speed-precedence-schedule",
+      poolCapacity: 3,
+      types: [
+        {
+          id: "light-type",
+          label: "Light",
+          baseSpeed: 100,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+        {
+          id: "heavy-type",
+          label: "Heavy",
+          baseSpeed: 500,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [
+        { entityId: "rock-one", hazardTypeId: "light-type" },
+        { entityId: "rock-two", hazardTypeId: "heavy-type" },
+        { entityId: "rock-three", hazardTypeId: "heavy-type" },
+      ],
+      tuning: {
+        maxConcurrent: 1,
+        globalSpeedMultiplier: 1.2,
+        types: { "light-type": { speedMultiplier: 0.8 } },
+      },
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const namedRuntime = createRuntimeState(normalized.document);
+    namedRuntime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const named = stepRuntime(normalized.document, namedRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    const namedVelocity = named.arcade!.spawners!["rock-one"].warning!.velocity;
+    expect(Math.hypot(namedVelocity.x, namedVelocity.y)).toBe(80);
+    expect(Math.hypot(namedVelocity.x, namedVelocity.y)).not.toBe(96);
+
+    arcadeSystem.difficulty = {
+      preset: "very-hard",
+      speedMultiplier: 1.5,
+      spawnRateMultiplier: 1.5,
+    };
+    const clampedDocument = normalizeGameDocument(source);
+    expect(clampedDocument.ok).toBe(true);
+    if (!clampedDocument.ok) {
+      throw new Error(
+        clampedDocument.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const globalRuntime = createRuntimeState(clampedDocument.document);
+    globalRuntime.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const global = stepRuntime(clampedDocument.document, globalRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    const globalVelocity =
+      global.arcade!.spawners!["rock-two"].warning!.velocity;
+    expect(Math.hypot(globalVelocity.x, globalVelocity.y)).toBe(500);
+
+    global.status = "game-over";
+    const retried = stepRuntime(clampedDocument.document, global, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+    retried.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const replayed = stepRuntime(clampedDocument.document, retried, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(replayed.arcade?.spawners?.["rock-two"].warning?.velocity).toEqual(
+      globalVelocity,
+    );
+  });
+
+  it("applies named hazard motion before global variety only to future activations", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    const hazardType = arcadeSystem.hazards!.types[0];
+    hazardType.allowedEntries = ["top"];
+    hazardType.motionProfiles = ["straight", "weave"];
+    for (const member of arcadeSystem.hazards!.pool) {
+      const spawner = (
+        source.scenes[0].entities.find(
+          (entity) => entity.id === member.entityId,
+        )!.components as unknown as GameEntity["components"]
+      ).spawner!;
+      spawner.allowedEntries = ["top"];
+      spawner.motionProfiles = ["straight", "weave"];
+    }
+    arcadeSystem.hazards!.tuning = {
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+      types: { [hazardType.id]: { motionProfiles: ["weave"] } },
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const named = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(named.arcade?.spawners?.["rock-one"].warning?.profile).toBe("weave");
+
+    const globallyTuned = structuredClone(normalized.document);
+    const changedArcade = globallyTuned.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (changedArcade?.id !== "arcade-loop" || !changedArcade.hazards) {
+      throw new Error("Expected pooled hazards.");
+    }
+    changedArcade.hazards.tuning!.types = undefined;
+    const unchangedWarning = stepRuntime(globallyTuned, named, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(
+      unchangedWarning.arcade?.spawners?.["rock-one"].warning?.profile,
+    ).toBe("weave");
+
+    unchangedWarning.arcade!.spawners!["rock-one"].warning = undefined;
+    unchangedWarning.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const future = stepRuntime(globallyTuned, unchangedWarning, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(future.arcade?.spawners?.["rock-one"].warning?.profile).toBe(
+      "straight",
+    );
+  });
+
+  it("does not reserve a pooled member that cannot execute its tuned motion subset", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+    const hazardType = arcadeSystem.hazards!.types[0];
+    hazardType.allowedEntries = ["top"];
+    hazardType.motionProfiles = ["straight", "weave"];
+    arcadeSystem.hazards!.tuning = {
+      maxConcurrent: 1,
+      types: { [hazardType.id]: { motionProfiles: ["weave"] } },
+    };
+    for (const [entityId, motionProfiles] of [
+      ["rock-one", ["straight"]],
+      ["rock-two", ["straight", "weave"]],
+      ["rock-three", ["straight", "weave"]],
+    ] as const) {
+      const spawner = (
+        source.scenes[0].entities.find((entity) => entity.id === entityId)!
+          .components as unknown as GameEntity["components"]
+      ).spawner!;
+      spawner.allowedEntries = ["top"];
+      spawner.motionProfiles = [...motionProfiles];
+    }
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    const stepped = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+
+    expect(stepped.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(stepped.arcade?.spawners?.["rock-one"].elapsedMs).toBeLessThan(250);
+    stepped.arcade!.spawners!["rock-one"].elapsedMs = 250;
+    stepped.arcade!.spawners!["rock-two"].elapsedMs = 250;
+    const compatible = stepRuntime(normalized.document, stepped, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(compatible.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+    expect(compatible.arcade?.spawners?.["rock-two"].warning?.profile).toBe(
+      "weave",
+    );
+  });
+
+  it("derives deterministic global hazard motion sets with named precedence", () => {
+    const configured = ["straight", "diagonal", "weave"] as const;
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "straight-only"),
+    ).toEqual(["straight"]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "mixed"),
+    ).toEqual(["straight", "diagonal"]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "varied"),
+    ).toEqual([...configured]);
+    expect(
+      effectiveArcadeHazardMotionProfiles([...configured], "straight-only", [
+        "weave",
+      ]),
+    ).toEqual(["weave"]);
+  });
+
+  it("samples symmetric half-open hazard speed variation endpoints", () => {
+    const maximumHalfOpenSample = 0xffff_ffff / 0x1_0000_0000;
+
+    expect(calculateArcadeHazardVariationFactor(0.25, 0)).toBe(0.75);
+    const upperFactor = calculateArcadeHazardVariationFactor(
+      0.25,
+      maximumHalfOpenSample,
+    );
+    expect(upperFactor).toBeLessThan(1.25);
+    expect(upperFactor).toBeCloseTo(1.25, 8);
+    expect(calculateArcadeHazardVariationFactor(0, 0)).toBe(1);
+    expect(calculateArcadeHazardVariationFactor(0, maximumHalfOpenSample)).toBe(
+      1,
+    );
+
+    const bounded = enforceArcadeHazardVelocity({
+      x: 0,
+      y: 500 * upperFactor * 1.25,
+    });
+    expect(Math.hypot(bounded.x, bounded.y)).toBe(500);
+  });
+
+  it("keeps a sampled pooled hazard speed stable while active", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      7,
+    );
+    const activeId = ["rock-one", "rock-two", "rock-three"].find(
+      (entityId) => runtime.entitiesById[entityId].active,
+    )!;
+    const initialVelocity = {
+      ...runtime.arcade!.spawners![activeId].activeMotion!.velocity,
+    };
+    runtime = advancePooledRuntime(normalized.document, runtime, 2);
+
+    expect(runtime.entitiesById[activeId].active).toBe(true);
+    expect(runtime.arcade?.spawners?.[activeId].activeMotion?.velocity).toEqual(
+      initialVelocity,
+    );
+  });
+
+  it("selects a meaningfully different deterministic speed when a member is reused", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "speed-reuse-seed");
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      6,
+    );
+    const firstVelocity =
+      runtime.arcade!.spawners!["rock-one"].activeMotion!.velocity;
+    const firstSpeed = Math.hypot(firstVelocity.x, firstVelocity.y);
+    runtime.entitiesById["rock-one"].active = false;
+    runtime.arcade!.spawners!["rock-one"].activeMotion = undefined;
+    runtime = advancePooledRuntime(normalized.document, runtime, 6);
+    const secondVelocity =
+      runtime.arcade!.spawners!["rock-one"].activeMotion!.velocity;
+    const secondSpeed = Math.hypot(secondVelocity.x, secondVelocity.y);
+
+    expect(Math.abs(firstSpeed - secondSpeed)).toBeGreaterThan(1);
+  });
+
+  it("replays sampled pooled speeds deterministically after retry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    setPooledHazardSpeedVariation(source, 0.25);
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const first = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      7,
+    );
+    const expectedMotions = Object.fromEntries(
+      Object.entries(first.arcade?.spawners ?? {}).map(([id, state]) => [
+        id,
+        state.activeMotion,
+      ]),
+    );
+    first.status = "game-over";
+    const retried = stepRuntime(normalized.document, first, {
+      input: { moveX: 0, moveY: 0, interact: false, retry: true },
+      deltaMs: 1,
+    });
+    const replayed = advancePooledRuntime(normalized.document, retried, 7);
+
+    expect(replayed.arcade?.retryCount).toBe(1);
+    expect(
+      Object.fromEntries(
+        Object.entries(replayed.arcade?.spawners ?? {}).map(([id, state]) => [
+          id,
+          state.activeMotion,
+        ]),
+      ),
+    ).toEqual(expectedMotions);
+  });
+
+  it("caps pooled concurrency at the available member capacity", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureSeparatedHazardPool(source);
+    setArcadeDifficultyPreset(source, "hard");
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as unknown as Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    >;
+    arcadeSystem.hazards!.poolCapacity = 2;
+    arcadeSystem.hazards!.pool = arcadeSystem.hazards!.pool.slice(0, 2);
+    source.scenes[0].entities = source.scenes[0].entities.filter(
+      (entity) => entity.id !== "rock-three",
+    );
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      4,
+    );
+    expect(
+      ["rock-one", "rock-two"].filter(
+        (entityId) =>
+          runtime.entitiesById[entityId].active ||
+          runtime.arcade?.spawners?.[entityId].warning,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("reuses a pooled hazard member after collision", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "collision-reuse-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = advancePooledRuntime(
+      normalized.document,
+      createRuntimeState(normalized.document),
+      3,
+    );
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      runtime.arcade!.spawners!["rock-one"].warning!.durationMs,
+    );
+    runtime.entitiesById.player.position = {
+      ...runtime.entitiesById["rock-one"].position,
+    };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = advancePooledRuntime(normalized.document, runtime, 3);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeDefined();
+  });
+
+  it("warns then spawns edge-relative straight hazards from top left and right", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "three-edge-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top", "left", "right"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    const expectedStarts = {
+      top: { x: 160, y: -28 },
+      left: { x: -28, y: 160 },
+      right: { x: 384, y: 160 },
+    } as const;
+
+    for (const expectedEdge of ["top", "left", "right"] as const) {
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning as
+        | { entryEdge?: string; durationMs: number }
+        | undefined;
+      expect(warning?.entryEdge).toBe(expectedEdge);
+
+      runtime = advanceWarningToActivation(
+        normalized.document,
+        runtime,
+        warning!.durationMs,
+      );
+
+      expect(runtime.entitiesById["rock-one"]).toEqual(
+        expect.objectContaining({
+          active: true,
+          position: expectedStarts[expectedEdge],
+        }),
+      );
+      expect(
+        (
+          runtime.arcade?.spawners?.["rock-one"] as
+            | {
+                activeMotion?: {
+                  entryEdge: string;
+                  velocity: { x: number; y: number };
+                };
+              }
+            | undefined
+        )?.activeMotion,
+      ).toEqual(
+        expect.objectContaining({
+          entryEdge: expectedEdge,
+          velocity: inwardVelocityForEdge(expectedEdge),
+        }),
+      );
+
+      runtime.entitiesById["rock-one"].active = false;
+      const spawnerState = runtime.arcade!.spawners!["rock-one"] as {
+        activeMotion?: unknown;
+      };
+      spawnerState.activeMotion = undefined;
+    }
+  });
+
+  it("defers a warned path that becomes unfair before activation", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "fairness-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    expect(warning).toBeDefined();
+
+    runtime.entitiesById.player.position = {
+      x: warning!.startPosition.x,
+      y: 0,
+    };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    runtime.player.position = { ...runtime.entitiesById.player.position };
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 1,
+    });
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+  });
+
+  it("reserves the reaction margin after the first rendered movement step", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "rendered-margin-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 160, y: 96 };
+    runtime.player.position = { x: 160, y: 96 };
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+  });
+
+  it("uses collider geometry for offscreen entry and activation fairness", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "collider-fairness-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 28, height: 28 },
+      offset: { x: 0, y: 20 },
+      isTrigger: true,
+    };
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 60, height: 28 },
+      offset: { x: -30, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    runtime.player.position = { x: 320, y: 320 };
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    expect(
+      warning!.startPosition.y +
+        rock.components.collider.offset.y +
+        rock.components.collider.size!.height,
+    ).toBeLessThanOrEqual(0);
+
+    runtime.entitiesById.player.position = { x: 200, y: 0 };
+    runtime.player.position = { x: 200, y: 0 };
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+  });
+
+  it.each([
+    {
+      edge: "top",
+      offset: { x: 0, y: -20 },
+      isFullyOutside: (position: { x: number; y: number }) =>
+        position.y + 28 <= 0,
+    },
+    {
+      edge: "left",
+      offset: { x: -20, y: 0 },
+      isFullyOutside: (position: { x: number; y: number }) =>
+        position.x + 28 <= 0,
+    },
+  ] as const)(
+    "keeps the visual fully outside for a negative collider offset at $edge entry",
+    ({ edge, offset, isFullyOutside }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${edge}-offset-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: ["straight"],
+        lanes: [160],
+      });
+      rock.components.collider = {
+        shape: "rectangle",
+        size: { width: 28, height: 28 },
+        offset,
+        isTrigger: true,
+      };
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+
+      expect(isFullyOutside(warning!.startPosition)).toBe(true);
+    },
+  );
+
+  it("points an edge-adjacent diagonal hazard into the world", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "edge-diagonal-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    if (!rock.components.transform) {
+      throw new Error("Expected arcade rock transform.");
+    }
+    rock.components.transform.size = { width: 10, height: 100 };
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["diagonal"],
+      lanes: [0],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 320, y: 320 };
+    runtime.player.position = { x: 320, y: 320 };
+    runtime.arcade!.spawners!["rock-one"].sequence = 1;
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    expect(warning!.velocity.x).toBeGreaterThan(0);
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+    for (let index = 0; index < 10; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.entitiesById["rock-one"].position.x).toBeGreaterThan(0);
+  });
+
+  it.each([
+    {
+      edge: "top",
+      profile: "weave",
+      lane: 374,
+      size: { width: 10, height: 100 },
+      crossAxis: "x",
+    },
+    {
+      edge: "left",
+      profile: "horizontal-sweep",
+      lane: 374,
+      size: { width: 100, height: 10 },
+      crossAxis: "y",
+    },
+  ] as const)(
+    "points an edge-adjacent $profile oscillation into the world",
+    ({ edge, profile, lane, size, crossAxis }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${edge}-${profile}-edge-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      if (!rock.components.transform) {
+        throw new Error("Expected arcade rock transform.");
+      }
+      rock.components.transform.size = size;
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: [profile],
+        lanes: [lane],
+        weaveAmplitude: 96,
+        weaveFrequency: 0.8,
+      });
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      runtime.entitiesById.player.position = { x: 320, y: 320 };
+      runtime.player.position = { x: 320, y: 320 };
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+      expect(warning!.weavePhase).toBe(Math.PI);
+      runtime = advanceWarningToActivation(
+        normalized.document,
+        runtime,
+        warning!.durationMs,
+      );
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+
+      expect(runtime.entitiesById["rock-one"].active).toBe(true);
+      expect(runtime.entitiesById["rock-one"].position[crossAxis]).toBeLessThan(
+        lane,
+      );
+    },
+  );
+
+  it("preserves the warning delay when no warning asset is configured", () => {
+    const source = createCatchAvoidArcadeDocument();
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    ) as
+      | {
+          presentation?: {
+            catchEffectAssetId?: string;
+            hazardWarningAssetId?: string;
+          };
+        }
+      | undefined;
+    if (!arcadeSystem) {
+      throw new Error("Expected arcade system.");
+    }
+    arcadeSystem.presentation = {
+      catchEffectAssetId: arcadeSystem.presentation?.catchEffectAssetId,
+    };
+    configureAvoidSpawner(source, "rock-one", "assetless-warning-seed");
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toEqual(
+      expect.objectContaining({
+        elapsedMs: 0,
+        durationMs: ARCADE_SPAWN_WARNING_DURATION_MS,
+      }),
+    );
+    expect("assetId" in runtime.arcade!.spawners!["rock-one"].warning!).toBe(
+      false,
+    );
+  });
+
+  it("bounds fully composed diagonal hazard velocity to 500 pixels per second", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            difficulty: {
+              preset: "hard",
+              speedMultiplier: 2,
+              spawnRateMultiplier: 1,
+            },
+          }
+        : system,
+    );
+    configureAvoidSpawner(source, "rock-one", "speed-bound-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.fallingMotion!.speedY = 500;
+    setPooledHazardBaseSpeed(source, 500);
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["diagonal"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+    const velocity = (
+      runtime.arcade?.spawners?.["rock-one"] as
+        | { activeMotion?: { velocity: { x: number; y: number } } }
+        | undefined
+    )?.activeMotion?.velocity;
+
+    expect(velocity).toBeDefined();
+    expect(Math.hypot(velocity!.x, velocity!.y)).toBeCloseTo(500, 8);
+    expect(velocity!.x).toBeGreaterThan(0);
+    expect(velocity!.y).not.toBe(0);
+  });
+
+  it("detects a narrow hazard sweeping through the player between frames", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "swept-contact-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    if (!rock.components.transform || !rock.components.fallingMotion) {
+      throw new Error("Expected arcade rock motion.");
+    }
+    rock.components.transform.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion.speedY = 500;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const player = source.scenes[0].entities.find(
+      (entity) => entity.id === "player",
+    )! as unknown as GameEntity;
+    if (!player.components.transform) {
+      throw new Error("Expected arcade player transform.");
+    }
+    player.components.transform.size = { width: 10, height: 10 };
+    player.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: false,
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 125, y: 160 };
+    runtime.player.position = { x: 125, y: 160 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+
+    const afterSweep = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(afterSweep.arcade?.lives).toBe(2);
+    expect(afterSweep.entitiesById["rock-one"].active).toBe(false);
+  });
+
+  it.each([
+    { entryEdge: "top", profile: "weave", playerPosition: { x: 140, y: 104 } },
+    {
+      entryEdge: "left",
+      profile: "horizontal-sweep",
+      playerPosition: { x: 104, y: 140 },
+    },
+  ] as const)(
+    "detects a narrow hazard following a $profile arc between frames",
+    ({ entryEdge, profile, playerPosition }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${profile}-arc-contact-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      rock.components.transform!.size = { width: 10, height: 10 };
+      rock.components.collider = {
+        shape: "rectangle",
+        size: { width: 10, height: 10 },
+        offset: { x: 0, y: 0 },
+        isTrigger: true,
+      };
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [entryEdge],
+        motionProfiles: [profile],
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      });
+      const player = source.scenes[0].entities.find(
+        (entity) => entity.id === "player",
+      )! as unknown as GameEntity;
+      player.components.transform!.size = { width: 2, height: 2 };
+      player.components.collider = {
+        shape: "rectangle",
+        size: { width: 2, height: 2 },
+        offset: { x: 0, y: 0 },
+        isTrigger: false,
+      };
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      const runtime = createRuntimeState(normalized.document);
+      const angularStep = 1.5 * Math.PI * 2 * 0.1;
+      const weavePhase = Math.PI / 2 - angularStep / 2;
+      const oscillatingStart = 100 + Math.sin(weavePhase) * 32;
+      runtime.entitiesById.player.position = playerPosition;
+      runtime.player.position = playerPosition;
+      runtime.entitiesById["rock-one"].active = true;
+      runtime.entitiesById["rock-one"].position =
+        profile === "weave"
+          ? { x: oscillatingStart, y: 100 }
+          : { x: 100, y: oscillatingStart };
+      runtime.arcade!.spawners!["rock-one"].activeMotion = {
+        entryEdge,
+        profile,
+        startPosition: { x: 100, y: 100 },
+        velocity: profile === "weave" ? { x: 0, y: 100 } : { x: 100, y: 0 },
+        exitEdge: entryEdge === "top" ? "bottom" : "right",
+        elapsedMs: 0,
+        hasEnteredWorld: true,
+        weavePhase,
+        weaveAmplitude: 32,
+        weaveFrequency: 1.5,
+      };
+
+      const afterArc = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+
+      expect(afterArc.arcade?.lives).toBe(2);
+      expect(afterArc.entitiesById["rock-one"].active).toBe(false);
+    },
+  );
+
+  it("does not apply a retained hazard sweep after a projectile intercepts it", () => {
+    const source = createSoftShooterArcadeDocument();
+    const arcadeSystem = source.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (!arcadeSystem || !("score" in arcadeSystem) || !arcadeSystem.score) {
+      throw new Error("Expected soft-shooter arcade system.");
+    }
+    arcadeSystem.score.winScore = 100;
+    const asteroid = source.scenes[0].entities.find(
+      (entity) => entity.id === "incoming-asteroid",
+    )! as unknown as GameEntity;
+    asteroid.components.transform!.size = { width: 10, height: 10 };
+    asteroid.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    asteroid.components.fallingMotion!.speedY = 500;
+    Object.assign(asteroid.components.spawner!, {
+      seed: "intercepted-sweep-seed",
+      allowedEntries: ["left"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    const runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 125, y: 160 };
+    runtime.player.position = { x: 125, y: 160 };
+    runtime.entitiesById["incoming-asteroid"].active = true;
+    runtime.entitiesById["incoming-asteroid"].position = { x: 100, y: 160 };
+    runtime.arcade!.spawners!["incoming-asteroid"].activeMotion = {
+      entryEdge: "left",
+      profile: "straight",
+      startPosition: { x: 100, y: 160 },
+      velocity: { x: 500, y: 0 },
+      exitEdge: "right",
+      elapsedMs: 0,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    };
+    runtime.entitiesById["sparkle-shot"].active = true;
+    runtime.entitiesById["sparkle-shot"].position = { x: 150, y: 194 };
+
+    const afterIntercept = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false, fire: false },
+      deltaMs: 100,
+    });
+
+    expect(afterIntercept.entitiesById["incoming-asteroid"].active).toBe(false);
+    expect(afterIntercept.arcade?.score).toBe(10);
+    expect(afterIntercept.arcade?.lives).toBe(3);
+  });
+
+  it("bounds peak weave velocity after composing its oscillation", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.systems = source.systems.map((system) =>
+      system.id === "arcade-loop"
+        ? {
+            ...system,
+            difficulty: {
+              preset: "hard",
+              speedMultiplier: 2,
+              spawnRateMultiplier: 1,
+            },
+          }
+        : system,
+    );
+    configureAvoidSpawner(source, "rock-one", "weave-speed-bound-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.fallingMotion!.speedY = 500;
+    setPooledHazardBaseSpeed(source, 500);
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["weave"],
+      lanes: [160],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+    const activeMotion = runtime.arcade?.spawners?.["rock-one"].activeMotion;
+    const peakLateralSpeed =
+      activeMotion!.weaveAmplitude * activeMotion!.weaveFrequency * Math.PI * 2;
+
+    expect(
+      Math.hypot(
+        activeMotion!.velocity.x + peakLateralSpeed,
+        activeMotion!.velocity.y,
+      ),
+    ).toBeLessThanOrEqual(500);
+  });
+
+  it("cancels a weave warning that can cross an offset player too soon", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "weave-fairness-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["weave"],
+      lanes: [160],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 320, y: 0 };
+    runtime.player.position = { x: 320, y: 0 };
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime.entitiesById.player.position = { x: 184, y: 0 };
+    runtime.player.position = { x: 184, y: 0 };
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+  });
+
+  it("keeps a weave hazard active during a temporary cross-axis exit", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "cross-axis-exit-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.transform!.size = { width: 10, height: 10 };
+    rock.components.collider = {
+      shape: "rectangle",
+      size: { width: 10, height: 10 },
+      offset: { x: 0, y: 0 },
+      isTrigger: true,
+    };
+    rock.components.fallingMotion!.speedY = 30;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["weave"],
+      lanes: [0],
+      weaveAmplitude: 16,
+      weaveFrequency: 1.5,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById.player.position = { x: 300, y: 300 };
+    runtime.player.position = { x: 300, y: 300 };
+    runtime.entitiesById["rock-one"].active = true;
+    runtime.entitiesById["rock-one"].position = {
+      x: Math.sin(1.5 * Math.PI * 2 * 0.4) * 16,
+      y: -10 + 30 * 0.4,
+    };
+    runtime.arcade!.spawners!["rock-one"].activeMotion = {
+      entryEdge: "top",
+      profile: "weave",
+      startPosition: { x: 0, y: -10 },
+      velocity: { x: 0, y: 30 },
+      exitEdge: "bottom",
+      elapsedMs: 400,
+      hasEnteredWorld: true,
+      weavePhase: 0,
+      weaveAmplitude: 16,
+      weaveFrequency: 1.5,
+    };
+
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(runtime.entitiesById["rock-one"].position.x).toBeCloseTo(-16, 8);
+    expect(runtime.entitiesById["rock-one"].active).toBe(true);
+    expect(runtime.arcade?.spawners?.["rock-one"].activeMotion).toBeDefined();
+  });
+
+  it("deactivates a hazard that crosses a tiny world within one frame", () => {
+    const source = createCatchAvoidArcadeDocument();
+    source.scenes[0].world.size.height = 10;
+    configureAvoidSpawner(source, "rock-one", "tiny-world-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    rock.components.fallingMotion!.speedY = 500;
+    setPooledHazardBaseSpeed(source, 500);
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+    runtime = stepRuntime(normalized.document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].activeMotion).toBeUndefined();
+
+    runtime = advancePooledRuntime(normalized.document, runtime, 3);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeDefined();
+  });
+
+  it("moves horizontal sweep differently from side-entry straight motion", () => {
+    const positions = ["straight", "horizontal-sweep"].map((profile) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${profile}-comparison-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: ["left"],
+        motionProfiles: [profile],
+        lanes: [160],
+        weaveAmplitude: 32,
+        weaveFrequency: 0.5,
+      });
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      let runtime = createRuntimeState(normalized.document);
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+      runtime = advanceWarningToActivation(
+        normalized.document,
+        runtime,
+        warning!.durationMs,
+      );
+      for (let elapsedMs = 0; elapsedMs < 300; elapsedMs += 100) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+      }
+      return runtime.entitiesById["rock-one"].position;
+    });
+
+    expect(positions[1].y).not.toBe(positions[0].y);
+  });
+
+  it.each([
+    { edge: "top", profile: "diagonal" },
+    { edge: "top", profile: "weave" },
+    { edge: "left", profile: "horizontal-sweep" },
+    { edge: "right", profile: "diagonal" },
+  ] as const)(
+    "moves a $edge-entry $profile hazard through the world and out an exit",
+    ({ edge, profile }) => {
+      const source = createCatchAvoidArcadeDocument();
+      configureAvoidSpawner(source, "rock-one", `${edge}-${profile}-seed`);
+      const rock = source.scenes[0].entities.find(
+        (entity) => entity.id === "rock-one",
+      )! as unknown as GameEntity;
+      Object.assign(rock.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: [profile],
+        lanes: [160],
+        weaveAmplitude: 32,
+        weaveFrequency: 0.5,
+      });
+
+      const normalized = normalizeGameDocument(source);
+      expect(normalized.ok).toBe(true);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      let runtime = createRuntimeState(normalized.document);
+      runtime.entitiesById.player.position = { x: 320, y: 320 };
+      runtime.player.position = { x: 320, y: 320 };
+      runtime = advanceUntilHazardWarning(normalized.document, runtime);
+      const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+      expect(warning).toEqual(
+        expect.objectContaining({ entryEdge: edge, profile }),
+      );
+      runtime = advanceWarningToActivation(
+        normalized.document,
+        runtime,
+        warning!.durationMs,
+      );
+      expect(runtime.entitiesById["rock-one"].active).toBe(true);
+
+      let enteredWorld = false;
+      for (let elapsedMs = 0; elapsedMs < 10_000; elapsedMs += 100) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+        enteredWorld ||=
+          runtime.arcade?.spawners?.["rock-one"].activeMotion
+            ?.hasEnteredWorld === true;
+        if (!runtime.entitiesById["rock-one"].active) {
+          break;
+        }
+      }
+
+      expect(enteredWorld).toBe(true);
+      expect(runtime.entitiesById["rock-one"].active).toBe(false);
+      expect(
+        runtime.arcade?.spawners?.["rock-one"].activeMotion,
+      ).toBeUndefined();
+    },
+  );
+
+  it("separates simultaneous warning reservations on the same edge", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "shared-warning-seed");
+    configureAvoidSpawner(source, "rock-two", "shared-warning-seed-two");
+    for (const entityId of ["rock-one", "rock-two"]) {
+      const spawner = source.scenes[0].entities.find(
+        (entity) => entity.id === entityId,
+      )!.components as unknown as GameEntity["components"];
+      const spawnerConfig = spawner.spawner!;
+      spawnerConfig.maxActive = 2;
+      spawnerConfig.lanes = [160];
+      Object.assign(spawnerConfig, {
+        allowedEntries: ["top"],
+        motionProfiles: ["straight"],
+        weaveAmplitude: 32,
+        weaveFrequency: 0.5,
+      });
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("separates same-edge warnings just inside the collider-sized gap", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "threshold-one-seed");
+    configureAvoidSpawner(source, "rock-two", "threshold-two-seed");
+    for (const [entityId, lane] of [
+      ["rock-one", 160],
+      ["rock-two", 202],
+    ] as const) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      )! as unknown as GameEntity;
+      Object.assign(entity.components.spawner!, {
+        allowedEntries: ["top"],
+        motionProfiles: ["straight"],
+        lanes: [lane],
+        maxActive: 2,
+      });
+    }
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("separates warning reservations after edge rendering clamps their centers", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "clamped-warning-one-seed");
+    configureAvoidSpawner(source, "rock-two", "clamped-warning-two-seed");
+    for (const [entityId, lane] of [
+      ["rock-one", 160],
+      ["rock-two", 220],
+    ] as const) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      )! as unknown as GameEntity;
+      Object.assign(entity.components.spawner!, {
+        allowedEntries: ["top"],
+        motionProfiles: ["straight"],
+        lanes: [lane],
+        maxActive: 2,
+      });
+      entity.components.collider = {
+        shape: "rectangle",
+        size: { width: 28, height: 28 },
+        offset: { x: -200, y: 0 },
+        isTrigger: true,
+      };
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("separates overlapping warning bounds approaching the same corner", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "corner-warning-top-seed");
+    configureAvoidSpawner(source, "rock-two", "corner-warning-left-seed");
+    for (const [entityId, edge] of [
+      ["rock-one", "top"],
+      ["rock-two", "left"],
+    ] as const) {
+      const entity = source.scenes[0].entities.find(
+        (candidate) => candidate.id === entityId,
+      )! as unknown as GameEntity;
+      if (!entity.components.transform) {
+        throw new Error(`Expected ${entityId} transform.`);
+      }
+      entity.components.transform.size = { width: 100, height: 100 };
+      Object.assign(entity.components.spawner!, {
+        allowedEntries: [edge],
+        motionProfiles: ["straight"],
+        lanes: [83],
+        maxActive: 2,
+      });
+    }
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(
+      Object.values(runtime.arcade?.spawners ?? {}).filter(
+        (spawner) => spawner.warning,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("does not treat active catch objects as hazard warning reservations", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "catch-neighbor-seed");
+    const rock = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rock.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+    });
+    const star = source.scenes[0].entities.find(
+      (entity) => entity.id === "falling-star",
+    )! as unknown as GameEntity;
+    star.components.spawner = {
+      seed: "inactive-catch-seed",
+      intervalMs: 5_000,
+      maxActive: 1,
+      lanes: [160],
+      objectRole: "catch",
+    };
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime.entitiesById["falling-star"].active = true;
+    runtime.entitiesById["falling-star"].position = { x: 160, y: -28 };
+    for (let index = 0; index < 3; index += 1) {
+      runtime = stepRuntime(normalized.document, runtime, {
+        input: { moveX: 0, moveY: 0, interact: false },
+        deltaMs: 100,
+      });
+    }
+
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeDefined();
+  });
+
+  it("cancels activation when another hazard crowds the warned entry", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "activation-gap-seed");
+    configureAvoidSpawner(source, "rock-two", "other-hazard-seed");
+    const rockOne = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rockOne.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+      maxActive: 2,
+    });
+    const rockTwo = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-two",
+    )! as unknown as GameEntity;
+    Object.assign(rockTwo.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [320],
+      maxActive: 2,
+      intervalMs: 5_000,
+    });
+
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime.entitiesById["rock-two"].active = true;
+    runtime.entitiesById["rock-two"].position = {
+      ...warning!.startPosition,
+    };
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+    expect(runtime.arcade?.spawners?.["rock-one"].warning).toBeUndefined();
+  });
+
+  it("uses the other hazard collider when rechecking the warned entry gap", () => {
+    const source = createCatchAvoidArcadeDocument();
+    configureAvoidSpawner(source, "rock-one", "collider-gap-seed");
+    configureAvoidSpawner(source, "rock-two", "collider-gap-other-seed");
+    const rockOne = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-one",
+    )! as unknown as GameEntity;
+    Object.assign(rockOne.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [160],
+      maxActive: 2,
+    });
+    const rockTwo = source.scenes[0].entities.find(
+      (entity) => entity.id === "rock-two",
+    )! as unknown as GameEntity;
+    Object.assign(rockTwo.components.spawner!, {
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      lanes: [320],
+      maxActive: 2,
+      intervalMs: 5_000,
+    });
+    rockTwo.components.collider = {
+      shape: "rectangle",
+      size: { width: 100, height: 100 },
+      offset: { x: -40, y: 0 },
+      isTrigger: true,
+    };
+    const normalized = normalizeGameDocument(source);
+    expect(normalized.ok).toBe(true);
+    if (!normalized.ok) {
+      throw new Error(
+        normalized.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+
+    let runtime = createRuntimeState(normalized.document);
+    runtime = advanceUntilHazardWarning(normalized.document, runtime);
+    const warning = runtime.arcade?.spawners?.["rock-one"].warning;
+    runtime.entitiesById["rock-two"].active = true;
+    runtime.entitiesById["rock-two"].position = {
+      x: 220,
+      y: warning!.startPosition.y,
+    };
+    runtime = advanceWarningToActivation(
+      normalized.document,
+      runtime,
+      warning!.durationMs,
+    );
+
+    expect(runtime.entitiesById["rock-one"].active).toBe(false);
+  });
+
   it("reserves an avoid spawn slot while synchronized warnings are active", () => {
     const source = createCatchAvoidArcadeDocument();
     configureAvoidSpawner(source, "rock-one", "shared-warning-seed");
-    configureAvoidSpawner(source, "rock-two", "shared-warning-seed");
+    configureAvoidSpawner(source, "rock-two", "shared-warning-seed-two");
 
     const normalized = normalizeGameDocument(source);
     expect(normalized.ok).toBe(true);
@@ -2108,6 +5138,388 @@ function configureAvoidSpawner(
     lanes: [160, 224],
     objectRole: "avoid",
   };
+
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as unknown as
+    | Extract<GameDocument["systems"][number], { id: "arcade-loop" }>
+    | undefined;
+  if (!arcadeSystem) {
+    throw new Error("Expected arcade loop system.");
+  }
+  const pooledHazards = source.scenes[0].entities.filter((candidate) => {
+    const candidateComponents =
+      candidate.components as unknown as GameEntity["components"];
+    return (
+      candidateComponents.arcadeObject?.role === "avoid" &&
+      candidateComponents.spawner?.objectRole === "avoid" &&
+      candidateComponents.fallingMotion !== undefined
+    );
+  });
+  const firstHazardComponents = pooledHazards[0]
+    .components as unknown as GameEntity["components"];
+  const hazardTypeId = "runtime-test-hazard-type";
+  arcadeSystem.hazards = {
+    seed: "runtime-test-hazard-schedule",
+    poolCapacity: pooledHazards.length,
+    types: [
+      {
+        id: hazardTypeId,
+        label: "runtime test hazard",
+        baseSpeed: firstHazardComponents.fallingMotion!.speedY,
+        speedVariation: 0,
+        spawnWeight: 1,
+        allowedEntries: ["top", "left", "right"],
+        motionProfiles: ["straight", "diagonal", "weave", "horizontal-sweep"],
+      },
+    ],
+    pool: pooledHazards.map((hazard) => ({
+      entityId: hazard.id,
+      hazardTypeId,
+    })),
+  };
+}
+
+function configureSeparatedHazardPool(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+) {
+  for (const [entityId, seed, lane] of [
+    ["rock-one", "separated-pool-one", 64],
+    ["rock-two", "separated-pool-two", 192],
+    ["rock-three", "separated-pool-three", 320],
+  ] as const) {
+    configureAvoidSpawner(source, entityId, seed);
+    const entity = source.scenes[0].entities.find(
+      (candidate) => candidate.id === entityId,
+    );
+    Object.assign(
+      (entity?.components as unknown as GameEntity["components"]).spawner!,
+      {
+        lanes: [lane],
+        allowedEntries: ["top"],
+        motionProfiles: ["straight"],
+      },
+    );
+  }
+}
+
+function setArcadeDifficultyPreset(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+  preset: "very-easy" | "easy" | "normal" | "hard" | "very-hard",
+) {
+  const multipliers = {
+    "very-easy": { speedMultiplier: 0.7, spawnRateMultiplier: 0.65 },
+    easy: { speedMultiplier: 0.85, spawnRateMultiplier: 0.8 },
+    normal: { speedMultiplier: 1, spawnRateMultiplier: 1 },
+    hard: { speedMultiplier: 1.25, spawnRateMultiplier: 1.25 },
+    "very-hard": { speedMultiplier: 1.5, spawnRateMultiplier: 1.5 },
+  } as const;
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as Extract<GameDocument["systems"][number], { id: "arcade-loop" }>;
+  arcadeSystem.difficulty = { preset, ...multipliers[preset] };
+}
+
+function setPooledHazardBaseSpeed(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+  baseSpeed: number,
+) {
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as unknown as Extract<
+    GameDocument["systems"][number],
+    { id: "arcade-loop" }
+  >;
+  for (const hazardType of arcadeSystem.hazards?.types ?? []) {
+    hazardType.baseSpeed = baseSpeed;
+  }
+}
+
+function setPooledHazardSpeedVariation(
+  source: ReturnType<typeof createCatchAvoidArcadeDocument>,
+  speedVariation: number,
+) {
+  const arcadeSystem = source.systems.find(
+    (system) => system.id === "arcade-loop",
+  ) as unknown as Extract<
+    GameDocument["systems"][number],
+    { id: "arcade-loop" }
+  >;
+  for (const hazardType of arcadeSystem.hazards?.types ?? []) {
+    hazardType.speedVariation = speedVariation;
+  }
+}
+
+function countReservedTestHazards(runtime: GameRuntimeState) {
+  return ["rock-one", "rock-two", "rock-three"].filter(
+    (entityId) =>
+      runtime.entitiesById[entityId].active ||
+      runtime.arcade?.spawners?.[entityId].warning,
+  ).length;
+}
+
+function expectDifficultyLifecycleFairness(
+  document: GameDocument,
+  expectedCap: number,
+) {
+  const hazardIds = [
+    "rock-one",
+    "rock-two",
+    "rock-three",
+    "rock-four",
+    "rock-five",
+  ];
+
+  expectReactionBoundary(document, hazardIds, 749, false);
+  expectReactionBoundary(document, hazardIds, 751, true);
+
+  let exitRuntime = createRuntimeState(document);
+  exitRuntime = advanceUntilAnyHazardWarning(document, exitRuntime, hazardIds);
+  const exitingHazardId = hazardIds.find(
+    (entityId) => exitRuntime.arcade?.spawners?.[entityId].warning,
+  );
+  if (!exitingHazardId) {
+    throw new Error("Expected a warned hazard for the exit lifecycle.");
+  }
+  const exitWarning = exitRuntime.arcade?.spawners?.[exitingHazardId].warning;
+  if (!exitWarning) {
+    throw new Error("Expected warning state for the exit lifecycle.");
+  }
+  exitRuntime = advanceWarningToActivation(
+    document,
+    exitRuntime,
+    exitWarning.durationMs,
+  );
+  expect(exitRuntime.entitiesById[exitingHazardId].active).toBe(true);
+  let enteredWorld = false;
+  for (
+    let elapsedMs = 0;
+    elapsedMs < 10_000 && exitRuntime.entitiesById[exitingHazardId].active;
+    elapsedMs += 100
+  ) {
+    exitRuntime = stepRuntime(document, exitRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    enteredWorld ||=
+      exitRuntime.arcade?.spawners?.[exitingHazardId].activeMotion
+        ?.hasEnteredWorld === true;
+  }
+  expect(enteredWorld).toBe(true);
+  expect(exitRuntime.entitiesById[exitingHazardId].active).toBe(false);
+  expect(
+    exitRuntime.arcade?.spawners?.[exitingHazardId].activeMotion,
+  ).toBeUndefined();
+
+  let collisionRuntime = createRuntimeState(document);
+  collisionRuntime.player.position = { x: 500, y: 300 };
+  collisionRuntime.entitiesById.player.position = { x: 500, y: 300 };
+  for (const entityId of hazardIds.slice(0, 2)) {
+    collisionRuntime.entitiesById[entityId].active = true;
+    collisionRuntime.entitiesById[entityId].position = { x: 500, y: 300 };
+  }
+  collisionRuntime = stepRuntime(document, collisionRuntime, {
+    input: { moveX: 0, moveY: 0, interact: false },
+    deltaMs: 1,
+  });
+  expect(collisionRuntime.arcade?.lives).toBe(2);
+  expect(collisionRuntime.arcade?.hitProtectionMsRemaining).toBe(
+    ARCADE_HAZARD_HIT_PROTECTION_MS,
+  );
+
+  let backlogRuntime = createRuntimeState(document);
+  for (const [index, entityId] of hazardIds.slice(0, expectedCap).entries()) {
+    backlogRuntime.entitiesById[entityId].active = true;
+    backlogRuntime.entitiesById[entityId].position = {
+      x: 440 + index * 24,
+      y: 0,
+    };
+  }
+  backlogRuntime = advancePooledRuntime(document, backlogRuntime, 10);
+  backlogRuntime.entitiesById[hazardIds[0]].active = false;
+  backlogRuntime = stepRuntime(document, backlogRuntime, {
+    input: { moveX: 0, moveY: 0, interact: false },
+    deltaMs: 1,
+  });
+  expect(
+    hazardIds.filter(
+      (entityId) => backlogRuntime.arcade?.spawners?.[entityId].warning,
+    ),
+  ).toHaveLength(0);
+  let sawReplacementWarning = false;
+  for (let index = 0; index < 20; index += 1) {
+    const warningsBefore = new Set(
+      hazardIds.filter(
+        (entityId) => backlogRuntime.arcade?.spawners?.[entityId].warning,
+      ),
+    );
+    backlogRuntime = stepRuntime(document, backlogRuntime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+    const newWarnings = hazardIds.filter(
+      (entityId) =>
+        backlogRuntime.arcade?.spawners?.[entityId].warning &&
+        !warningsBefore.has(entityId),
+    );
+    expect(newWarnings.length).toBeLessThanOrEqual(1);
+    if (newWarnings.length === 1) {
+      sawReplacementWarning = true;
+      break;
+    }
+  }
+  expect(sawReplacementWarning).toBe(true);
+  expect(
+    hazardIds.filter(
+      (entityId) =>
+        backlogRuntime.entitiesById[entityId].active ||
+        backlogRuntime.arcade?.spawners?.[entityId].warning,
+    ),
+  ).toHaveLength(expectedCap);
+}
+
+function expectReactionBoundary(
+  document: GameDocument,
+  hazardIds: string[],
+  remainingAfterFirstStepMs: number,
+  expectedActive: boolean,
+) {
+  let runtime = advanceUntilAnyHazardWarning(
+    document,
+    createRuntimeState(document),
+    hazardIds,
+  );
+  const warnedHazardId = hazardIds.find(
+    (entityId) => runtime.arcade?.spawners?.[entityId].warning,
+  );
+  const warning = warnedHazardId
+    ? runtime.arcade?.spawners?.[warnedHazardId].warning
+    : undefined;
+  if (!warnedHazardId || !warning) {
+    throw new Error("Expected warning state for the reaction boundary.");
+  }
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const hazardEntity = scene?.entities.find(
+    (candidate) => candidate.id === warnedHazardId,
+  );
+  const playerEntity = scene?.entities.find(
+    (candidate) => candidate.id === "player",
+  );
+  if (!hazardEntity || !playerEntity) {
+    throw new Error("Expected player and hazard entities for fairness bounds.");
+  }
+  const hazardBounds = getEntityBounds(
+    {
+      ...runtime.entitiesById[warnedHazardId],
+      position: warning.startPosition,
+    },
+    hazardEntity,
+  );
+  const playerAtOriginBounds = getEntityBounds(
+    { ...runtime.entitiesById.player, position: { x: 0, y: 0 } },
+    playerEntity,
+  );
+  const hazardCenterX = (hazardBounds.left + hazardBounds.right) / 2;
+  const playerCenterOffsetX =
+    (playerAtOriginBounds.left + playerAtOriginBounds.right) / 2;
+  const firstOverlapMs = remainingAfterFirstStepMs + 100;
+  const playerTop =
+    hazardBounds.bottom + warning.velocity.y * (firstOverlapMs / 1_000);
+  const playerPosition = {
+    x: hazardCenterX - playerCenterOffsetX,
+    y: playerTop - playerAtOriginBounds.top,
+  };
+  runtime.player.position = playerPosition;
+  runtime.entitiesById.player.position = { ...playerPosition };
+  runtime = advanceWarningToActivation(document, runtime, warning.durationMs);
+
+  expect(runtime.entitiesById[warnedHazardId].active).toBe(expectedActive);
+  expect(runtime.arcade?.spawners?.[warnedHazardId].warning).toBeUndefined();
+}
+
+function advanceUntilAnyHazardWarning(
+  document: GameDocument,
+  initialRuntime: GameRuntimeState,
+  hazardIds: string[],
+) {
+  let runtime = initialRuntime;
+  for (let elapsedMs = 0; elapsedMs <= 2_000; elapsedMs += 50) {
+    if (
+      hazardIds.some((entityId) => runtime.arcade?.spawners?.[entityId].warning)
+    ) {
+      return runtime;
+    }
+    runtime = stepRuntime(document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 50,
+    });
+  }
+  throw new Error("Expected a pooled hazard warning.");
+}
+
+function advancePooledRuntime(
+  document: GameDocument,
+  initialRuntime: GameRuntimeState,
+  steps: number,
+) {
+  let runtime = initialRuntime;
+  for (let index = 0; index < steps; index += 1) {
+    runtime = stepRuntime(document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 100,
+    });
+  }
+  return runtime;
+}
+
+function firstWarnedTestHazardId(runtime: GameRuntimeState) {
+  return ["rock-one", "rock-two", "rock-three"].find(
+    (entityId) => runtime.arcade?.spawners?.[entityId].warning,
+  );
+}
+
+function advanceUntilHazardWarning(
+  document: GameDocument,
+  initialRuntime: GameRuntimeState,
+): GameRuntimeState {
+  let runtime = initialRuntime;
+  for (let elapsedMs = 0; elapsedMs <= 1_000; elapsedMs += 50) {
+    if (runtime.arcade?.spawners?.["rock-one"].warning) {
+      return runtime;
+    }
+    runtime = stepRuntime(document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: 50,
+    });
+  }
+  throw new Error("Expected rock-one to reserve a warning.");
+}
+
+function advanceWarningToActivation(
+  document: GameDocument,
+  initialRuntime: GameRuntimeState,
+  durationMs: number,
+): GameRuntimeState {
+  let runtime = initialRuntime;
+  for (let elapsedMs = 0; elapsedMs < durationMs; elapsedMs += 100) {
+    runtime = stepRuntime(document, runtime, {
+      input: { moveX: 0, moveY: 0, interact: false },
+      deltaMs: Math.min(100, durationMs - elapsedMs),
+    });
+  }
+  return runtime;
+}
+
+function inwardVelocityForEdge(edge: "top" | "left" | "right") {
+  if (edge === "top") {
+    return { x: 0, y: 120 };
+  }
+  if (edge === "left") {
+    return { x: 120, y: 0 };
+  }
+  return { x: -120, y: 0 };
 }
 
 function createMazeDotArcadeDocument() {

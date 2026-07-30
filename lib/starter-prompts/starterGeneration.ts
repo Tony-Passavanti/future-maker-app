@@ -8,6 +8,7 @@ import {
 import { collectReferencedGameAssetIds } from "@/lib/game-engine/document";
 import { selectSharedAssetSet } from "@/lib/game-engine/sharedAssetSelection";
 import type {
+  ArcadeHazardType,
   ExitTrigger,
   GameDocument,
   GameEntity,
@@ -39,6 +40,82 @@ export type StarterPromptClassification = {
   blockedReasons: string[];
 };
 
+export type ResolvedDodgeCollectAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  collectible: SharedAssetCatalogEntry;
+  hazards: readonly ResolvedSemanticHazardAsset[];
+};
+
+export type ResolvedCatchAvoidAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  catchObject: SharedAssetCatalogEntry;
+  hazards: readonly ResolvedSemanticHazardAsset[];
+};
+
+export type ResolvedSoftShooterAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  projectile: SharedAssetCatalogEntry;
+  target: SharedAssetCatalogEntry;
+};
+
+export type ResolvedTopDownAdventureAssets = {
+  player: SharedAssetCatalogEntry;
+  guide: SharedAssetCatalogEntry;
+  questItem: SharedAssetCatalogEntry;
+  goal: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    guide: string;
+    questItem: string;
+    goal: string;
+  };
+};
+
+export type ResolvedMazeDotCollectorAssets = {
+  environment: SharedAssetCatalogEntry;
+  player: SharedAssetCatalogEntry;
+  pickup: SharedAssetCatalogEntry;
+  patrol: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    pickup: string;
+    patrol: string;
+  };
+};
+
+export type ResolvedKeyDoorPuzzleAssets = {
+  player: SharedAssetCatalogEntry;
+  key: SharedAssetCatalogEntry;
+  gate: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    key: string;
+    gate: string;
+  };
+};
+
+export type ResolvedCustomizationRoomAssets = {
+  player: SharedAssetCatalogEntry;
+  decoration: SharedAssetCatalogEntry;
+  labels: {
+    environment: string;
+    player: string;
+    decoration: string;
+  };
+};
+
+export type ResolvedSemanticHazardAsset = {
+  key: string;
+  label: string;
+  asset: SharedAssetCatalogEntry;
+};
+
 export type StarterPromptCreationOutcome =
   | {
       kind: "create";
@@ -63,7 +140,8 @@ const STARTER_PLANNER_OUTPUT_INELIGIBLE_TERMS =
 const STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS =
   /\b(3[-\s]?d|accounts?|ads?|arrows?|aunts?|battle|boss(?:es)?|boyfriend|brothers?|bullets?|bullied|bullies|bully|bullying|buy|buying|cash|chat|classmates?|co[-\s]?op|co[-\s]?play|cooperative(?:ly)?|cousins?|crush|currency|dads?|darts?|dating|defeat(?:s|ed|ing)?|destroy(?:s|ed|ing)?|dialogue|enem(?:y|ies)|family|fathers?|fight|fighting|fireballs?|flappy|fortnite|friends?|galaga|girlfriend|grandmas?|grandmothers?|grandpas?|grandfathers?|grandparents?|guns?|hurt(?:s|ing)?|injur(?:e|es|ed|ies|ing|y)|huge|infinite|lasers?|leaderboards?|levels?|mario|massive|minecraft|minigames?|missiles?|moms?|money|mothers?|multiplayer|nephews?|nieces?|npcs?|online|open[-\s]?world|openworld|paid|parents?|platformer|platforms?|pokemon|procedural|purchase|purchases|race|racing|roblox|school|shop|siblings?|sisters?|social|sonic|stardew|students?|teachers?|teams?|together|trade|trading|tycoon|uncles?|upgrades?|voice|weapons?|zelda)\b|\bamong[-\s]?us\b|\bpac[-\s]?man\b|\bside[-\s]?scroll(?:er|ing)?\b|\bsidescroller\b|\btime[-\s]?limit\b/;
 const STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS =
-  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|projectiles?|puzzles?|riddles?|runners?|snake|solve|solving|talking|timed|timers?|vr)\b/;
+  /\b(branching|brick[-\s]?breaker|breakout|chapters?|choices?|claw\s+machine|projectiles?|puzzles?|riddles?|snake|solve|solving|talking|timed|timers?|vr)\b/;
+const STARTER_PLANNER_RUNNER_TERM = /\brunners?\b/;
 const STARTER_PLANNER_PLANNED_ONLY_OUTPUT_TERMS =
   /\b(?:audio[-\s]+timing|beat[-\s]?maps?|rhythm|physics|aiming)\b/;
 const STARTER_PLANNER_PLANNED_ONLY_INPUT_TERMS =
@@ -409,9 +487,23 @@ export function buildStarterPromptCreationOutcome(input: {
 export function buildStarterDocumentFromPlan({
   gameName,
   plan,
+  resolvedCatchAvoidAssets,
+  resolvedCustomizationRoomAssets,
+  resolvedDodgeCollectAssets,
+  resolvedKeyDoorPuzzleAssets,
+  resolvedMazeDotCollectorAssets,
+  resolvedSoftShooterAssets,
+  resolvedTopDownAdventureAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
+  resolvedCustomizationRoomAssets?: ResolvedCustomizationRoomAssets;
+  resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedKeyDoorPuzzleAssets?: ResolvedKeyDoorPuzzleAssets;
+  resolvedMazeDotCollectorAssets?: ResolvedMazeDotCollectorAssets;
+  resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
+  resolvedTopDownAdventureAssets?: ResolvedTopDownAdventureAssets;
 }): GameDocument | null {
   const validation = validateStarterPromptPlan(plan);
   if (!validation.ok || validation.plan.supportLevel !== "supported_now") {
@@ -421,6 +513,13 @@ export function buildStarterDocumentFromPlan({
   return buildPixiStarterDocument({
     gameName,
     plan: validation.plan,
+    resolvedCatchAvoidAssets,
+    resolvedCustomizationRoomAssets,
+    resolvedDodgeCollectAssets,
+    resolvedKeyDoorPuzzleAssets,
+    resolvedMazeDotCollectorAssets,
+    resolvedSoftShooterAssets,
+    resolvedTopDownAdventureAssets,
   });
 }
 
@@ -442,6 +541,17 @@ export function isStarterPlannerInputPolicySafeText(value: string): boolean {
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value));
 }
 
+export function isSemanticStarterInterpreterInputPolicySafeText(
+  value: string,
+): boolean {
+  return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
+    allowHarmlessProjectileDescription: true,
+    allowPuzzleVocabulary: true,
+    allowRepeatedSingleKeyReference: true,
+    allowRunnerPlayerDescription: true,
+  });
+}
+
 type StarterPlannerOutputPolicyOptions = {
   templateId?: string;
   fieldIntent?: "gameplay" | "constraint";
@@ -454,10 +564,7 @@ export function isStarterPlannerOutputPolicySafeText(
   const normalizedText = normalizePrompt(value);
   const positiveScopeText =
     options.fieldIntent === "constraint"
-      ? plannerConstraintPositiveScopeText(
-          normalizedText,
-          options.templateId,
-        )
+      ? plannerConstraintPositiveScopeText(normalizedText, options.templateId)
       : normalizedText;
   const outputDenylistText =
     starterPlannerOutputDenylistText(positiveScopeText);
@@ -486,8 +593,7 @@ function plannerConstraintPositiveScopeText(
     .split(/[.;!?]+/)
     .map((sentence) => sentence.trim())
     .filter(
-      (sentence) =>
-        !isClearlyNegatedPlannerConstraint(sentence, templateId),
+      (sentence) => !isClearlyNegatedPlannerConstraint(sentence, templateId),
     )
     .join(" ");
 }
@@ -539,9 +645,9 @@ function isClearlyNegatedPlannerConstraint(
   );
   return Boolean(
     negatedActionPrefix &&
-      isBoundedNegatedProductBoundaryList(
-        sentence.slice(negatedActionPrefix[0].length),
-      ),
+    isBoundedNegatedProductBoundaryList(
+      sentence.slice(negatedActionPrefix[0].length),
+    ),
   );
 }
 
@@ -590,48 +696,99 @@ export function isStarterPlannerOutputAggregatePolicySafeText(
 function buildPixiStarterDocument({
   gameName,
   plan,
+  resolvedCatchAvoidAssets,
+  resolvedCustomizationRoomAssets,
+  resolvedDodgeCollectAssets,
+  resolvedKeyDoorPuzzleAssets,
+  resolvedMazeDotCollectorAssets,
+  resolvedSoftShooterAssets,
+  resolvedTopDownAdventureAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedCatchAvoidAssets?: ResolvedCatchAvoidAssets;
+  resolvedCustomizationRoomAssets?: ResolvedCustomizationRoomAssets;
+  resolvedDodgeCollectAssets?: ResolvedDodgeCollectAssets;
+  resolvedKeyDoorPuzzleAssets?: ResolvedKeyDoorPuzzleAssets;
+  resolvedMazeDotCollectorAssets?: ResolvedMazeDotCollectorAssets;
+  resolvedSoftShooterAssets?: ResolvedSoftShooterAssets;
+  resolvedTopDownAdventureAssets?: ResolvedTopDownAdventureAssets;
 }): GameDocument {
   if (plan.templateId === "pixi-catch-avoid-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiCatchAvoidArcadeDocument({ gameName, plan }),
+      buildPixiCatchAvoidArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedCatchAvoidAssets,
+      }),
       plan.ageBand,
     );
   }
   if (plan.templateId === "pixi-dodge-collect-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiDodgeCollectArcadeDocument({ gameName, plan }),
+      buildPixiDodgeCollectArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedDodgeCollectAssets,
+      }),
       plan.ageBand,
     );
   }
   if (plan.templateId === "pixi-soft-shooter-arcade") {
     return applyArcadeAgeFitProfile(
-      buildPixiSoftShooterArcadeDocument({ gameName, plan }),
+      buildPixiSoftShooterArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedSoftShooterAssets,
+      }),
       plan.ageBand,
     );
   }
   if (plan.templateId === "pixi-maze-dot-collector") {
     return applyArcadeAgeFitProfile(
-      buildPixiMazeDotArcadeDocument({ gameName, plan }),
+      buildPixiMazeDotArcadeDocument({
+        gameName,
+        plan,
+        resolvedAssets: resolvedMazeDotCollectorAssets,
+      }),
       plan.ageBand,
     );
   }
   if (plan.templateId === "pixi-key-door-story-puzzle") {
-    return buildPixiKeyDoorStoryPuzzleDocument({ gameName, plan });
+    return buildPixiKeyDoorStoryPuzzleDocument({
+      gameName,
+      plan,
+      resolvedAssets: resolvedKeyDoorPuzzleAssets,
+    });
   }
   if (plan.templateId === "pixi-customization-room") {
-    return buildPixiCustomizationRoomDocument({ gameName, plan });
+    return buildPixiCustomizationRoomDocument({
+      gameName,
+      plan,
+      resolvedAssets: resolvedCustomizationRoomAssets,
+    });
   }
 
   const title = sanitizeGameName(gameName);
-  const sceneName = toTitleLabel(plan.intentFrame.theme);
-  const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
-  const helperLabel = toTitleLabel(helperLabelForPlan(plan));
-  const itemLabel = toTitleLabel(
-    plan.intentFrame.requestedAssets.at(-1) ?? objectiveLabel,
+  const sceneName = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.environment ??
+      plan.intentFrame.theme,
   );
+  const objectiveLabel = sanitizeDerivedText(plan.intentFrame.objective);
+  const helperLabel = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.guide ?? helperLabelForPlan(plan),
+  );
+  const itemLabel = toTitleLabel(
+    resolvedTopDownAdventureAssets?.labels.questItem ??
+      plan.intentFrame.requestedAssets.at(-1) ??
+      objectiveLabel,
+  );
+  const goalLabel = resolvedTopDownAdventureAssets
+    ? toTitleLabel(resolvedTopDownAdventureAssets.labels.goal)
+    : toTitleSentence(objectiveLabel);
+  const playerLabel =
+    resolvedTopDownAdventureAssets?.labels.player ??
+    plan.intentFrame.playerRole;
 
   const document: GameDocument = {
     schemaVersion: "game-document-v1",
@@ -666,7 +823,9 @@ function buildPixiStarterDocument({
       {
         id: "story-starter",
         name: sceneName,
-        themeId: "day-forest",
+        themeId: resolvedTopDownAdventureAssets
+          ? "semantic-adventure"
+          : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
           backgroundColor: backgroundColorForEnvironment(
@@ -686,10 +845,10 @@ function buildPixiStarterDocument({
         ],
         exits: [makeStoryExit()],
         entities: [
-          makePlayer(plan.intentFrame.playerRole),
+          makePlayer(playerLabel),
           makeHelperNpc(helperLabel, objectiveLabel),
           makeQuestItem(itemLabel),
-          makeStoryGoal(toTitleSentence(objectiveLabel)),
+          makeStoryGoal(goalLabel),
           ...makeBoundarySolids(),
         ],
       },
@@ -704,6 +863,14 @@ function buildPixiStarterDocument({
     collectibleEntityId: "quest-item",
     propEntityId: "story-goal",
     inventoryItemId: "quest-token",
+    resolvedAssets: resolvedTopDownAdventureAssets
+      ? {
+          player: resolvedTopDownAdventureAssets.player,
+          npc: resolvedTopDownAdventureAssets.guide,
+          collectible: resolvedTopDownAdventureAssets.questItem,
+          prop: resolvedTopDownAdventureAssets.goal,
+        }
+      : undefined,
   });
 }
 
@@ -752,6 +919,12 @@ function applyArcadeAgeFitProfile(
   }
 
   arcadeSystem.difficulty = { ...profile.difficulty };
+  if (ageBand === "5-7" && arcadeSystem.hazards) {
+    arcadeSystem.hazards.tuning = {
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+    };
+  }
 
   for (const scene of document.scenes) {
     for (const entity of scene.entities) {
@@ -761,6 +934,9 @@ function applyArcadeAgeFitProfile(
             ...entity.components.playerControl,
             speed: profile.playerSpeed,
           };
+          if (entity.components.transform) {
+            alignExplicitColliderSize(entity, entity.components.transform.size);
+          }
         }
       }
 
@@ -791,9 +967,9 @@ function alignExplicitColliderSize(
   if (!collider) {
     return;
   }
-  if (collider.shape === "rectangle" && collider.size) {
+  if (collider.shape === "rectangle") {
     collider.size = { ...size };
-  } else if (collider.shape === "circle" && collider.radius !== undefined) {
+  } else if (collider.shape === "circle") {
     collider.radius = Math.min(size.width, size.height) / 2;
   }
 }
@@ -819,14 +995,14 @@ function scaleSize(
 function buildPixiCatchAvoidArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedCatchAvoidAssets;
 }): GameDocument {
-  const seed =
-    buildArcadeCatchAvoidSeed(plan.sourcePrompt) ??
-    buildArcadeCatchAvoidSeedFromIntentFrame(plan) ??
-    {
+  const seed = buildArcadeCatchAvoidSeed(plan.sourcePrompt) ??
+    buildArcadeCatchAvoidSeedFromIntentFrame(plan) ?? {
       catchLabel: "stars",
       avoidLabel: "rocks",
       playerRoleLabel: "basket",
@@ -902,27 +1078,31 @@ function buildPixiCatchAvoidArcadeDocument({
     ],
   };
 
-  return applySharedArcadeStarterAssets({
-    document,
-    plan,
-    playerLabel: seed.playerRoleLabel,
-    playerRolePromptDerived: seed.playerRolePromptDerived,
-    positiveLabel: seed.catchLabel,
-    negativeLabel: seed.avoidLabel,
-  });
+  return applyDefaultArcadeHazardPool(
+    applySharedArcadeStarterAssets({
+      document,
+      plan,
+      resolvedAssets,
+      playerLabel: seed.playerRoleLabel,
+      playerRolePromptDerived: seed.playerRolePromptDerived,
+      positiveLabel: seed.catchLabel,
+      negativeLabel: seed.avoidLabel,
+    }),
+    resolvedAssets?.hazards,
+  );
 }
 
 function buildPixiDodgeCollectArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedDodgeCollectAssets;
 }): GameDocument {
-  const seed =
-    buildArcadeDodgeCollectSeed(plan.sourcePrompt) ??
-    buildArcadeDodgeCollectSeedFromIntentFrame(plan) ??
-    {
+  const seed = buildArcadeDodgeCollectSeed(plan.sourcePrompt) ??
+    buildArcadeDodgeCollectSeedFromIntentFrame(plan) ?? {
       collectibleLabel: "crystals",
       hazardLabel: "rolling rocks",
       playerRoleLabel: "runner",
@@ -1003,22 +1183,143 @@ function buildPixiDodgeCollectArcadeDocument({
     ],
   };
 
-  return applySharedArcadeStarterAssets({
-    document,
-    plan,
-    playerLabel: seed.playerRoleLabel,
-    playerRolePromptDerived: seed.playerRolePromptDerived,
-    positiveLabel: seed.collectibleLabel,
-    negativeLabel: seed.hazardLabel,
+  return applyDefaultArcadeHazardPool(
+    applySharedArcadeStarterAssets({
+      document,
+      plan,
+      resolvedAssets,
+      playerLabel: seed.playerRoleLabel,
+      playerRolePromptDerived: seed.playerRolePromptDerived,
+      positiveLabel: seed.collectibleLabel,
+      negativeLabel: seed.hazardLabel,
+    }),
+    resolvedAssets?.hazards,
+  );
+}
+
+export function allocateArcadeHazardPoolTypeIds(
+  types: ArcadeHazardType[],
+  poolCapacity: number,
+): string[] {
+  const allocated = types.slice(0, poolCapacity).map((type) => type.id);
+  const counts = new Map(types.map((type) => [type.id, 1]));
+  while (allocated.length < poolCapacity) {
+    const next = types.reduce((best, candidate) => {
+      const candidateScore =
+        candidate.spawnWeight / ((counts.get(candidate.id) ?? 0) + 1);
+      const bestScore = best.spawnWeight / ((counts.get(best.id) ?? 0) + 1);
+      return candidateScore > bestScore ? candidate : best;
+    });
+    allocated.push(next.id);
+    counts.set(next.id, (counts.get(next.id) ?? 0) + 1);
+  }
+  return allocated;
+}
+
+function applyDefaultArcadeHazardPool(
+  document: GameDocument,
+  resolvedHazards?: readonly ResolvedSemanticHazardAsset[],
+): GameDocument {
+  const arcadeSystem = document.systems.find(
+    (
+      system,
+    ): system is Extract<
+      GameDocument["systems"][number],
+      { id: "arcade-loop" }
+    > =>
+      system.id === "arcade-loop" &&
+      (system.mode === "catch-avoid" || system.mode === "dodge-collect"),
+  );
+  const scene = document.scenes.find(
+    (candidate) => candidate.id === document.startSceneId,
+  );
+  const sourceHazard = scene?.entities.find(
+    (entity) =>
+      entity.components.arcadeObject?.role === "avoid" &&
+      entity.components.spawner?.objectRole === "avoid" &&
+      entity.components.fallingMotion !== undefined,
+  );
+  if (!arcadeSystem || !scene || !sourceHazard) {
+    return document;
+  }
+
+  const sourceSpawner = sourceHazard.components.spawner!;
+  const sourceMotion = sourceHazard.components.fallingMotion!;
+  const semanticHazards = resolvedHazards?.length
+    ? resolvedHazards
+    : [{ key: "default", label: sourceHazard.name, asset: null }];
+  const hasResolvedSemanticHazards = Boolean(resolvedHazards?.length);
+  const hazardTypes: ArcadeHazardType[] = semanticHazards.map((hazard) => ({
+    id:
+      semanticHazards.length === 1
+        ? `${sourceHazard.id}-type`
+        : `${sourceHazard.id}-type-${hazard.key}`,
+    label: toTitleLabel(hazard.label),
+    baseSpeed: sourceMotion.speedY,
+    speedVariation: 0.15,
+    spawnWeight: 1,
+    allowedEntries: hasResolvedSemanticHazards
+      ? ["top", "left", "right"]
+      : ["top"],
+    motionProfiles: hasResolvedSemanticHazards
+      ? ["straight", "diagonal", "weave", "horizontal-sweep"]
+      : ["straight", "diagonal", "weave"],
+  }));
+  const allocatedTypeIds = allocateArcadeHazardPoolTypeIds(hazardTypes, 5);
+  const hazardByTypeId = new Map(
+    hazardTypes.map((type, index) => [type.id, semanticHazards[index]]),
+  );
+  const pooledEntities = allocatedTypeIds.map((hazardTypeId, index) => {
+    let entity = structuredClone(sourceHazard);
+    const hazardType = hazardTypes.find((type) => type.id === hazardTypeId)!;
+    const spawner = entity.components.spawner!;
+    spawner.allowedEntries = [...hazardType.allowedEntries];
+    spawner.motionProfiles = [...hazardType.motionProfiles];
+    if (index > 0) {
+      entity.id = `${sourceHazard.id}-pool-${index + 1}`;
+      entity.components.spawner!.seed = `${sourceSpawner.seed}-pool-${index + 1}`;
+    }
+    const semanticHazard = hazardByTypeId.get(hazardTypeId);
+    entity.name = semanticHazard
+      ? toTitleLabel(semanticHazard.label)
+      : `${sourceHazard.name} ${index + 1}`;
+    if (semanticHazard?.asset) {
+      entity = applyCatalogMetadataToArcadeEntity(entity, semanticHazard.asset);
+    }
+    return { entity, hazardTypeId };
   });
+  scene.entities = scene.entities.map((entity) =>
+    entity.id === sourceHazard.id ? pooledEntities[0]!.entity : entity,
+  );
+  scene.entities.push(...pooledEntities.slice(1).map(({ entity }) => entity));
+  arcadeSystem.hazards = {
+    seed: `${sourceSpawner.seed}-hazard-schedule`,
+    poolCapacity: 5,
+    types: hazardTypes,
+    pool: pooledEntities.map(({ entity, hazardTypeId }) => ({
+      entityId: entity.id,
+      hazardTypeId,
+    })),
+    tuning: { movementVariety: "straight-only" },
+  };
+  const assets = semanticHazards.reduce(
+    (manifest, hazard) =>
+      hazard.asset
+        ? copySharedCatalogAssetToManifest(manifest, hazard.asset.id)
+        : manifest,
+    document.assets,
+  );
+  return { ...document, assets };
 }
 
 function buildPixiSoftShooterArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedSoftShooterAssets;
 }): GameDocument {
   const seed = buildArcadeSoftShooterSeed(plan.sourcePrompt) ?? {
     playerRoleLabel: "spaceship",
@@ -1031,7 +1332,7 @@ function buildPixiSoftShooterArcadeDocument({
   const title = sanitizeGameName(gameName);
   const targetName = toTitleLabel(seed.targetLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1093,29 +1394,91 @@ function buildPixiSoftShooterArcadeDocument({
       },
     ],
   };
+  if (!resolvedAssets) return document;
+
+  const assets = [
+    resolvedAssets.environment,
+    resolvedAssets.player,
+    resolvedAssets.projectile,
+    resolvedAssets.target,
+  ].reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  return {
+    ...document,
+    assets,
+    scenes: document.scenes.map((scene) =>
+      scene.id !== document.startSceneId
+        ? scene
+        : {
+            ...scene,
+            entities: [
+              makeSharedArcadeBackgroundEntity(
+                resolvedAssets.environment,
+                scene.world.size,
+                plan.intentFrame.theme,
+                scene.terrain ? scene.terrain.layer - 1 : 0,
+              ),
+              ...scene.entities.map((entity) => {
+                if (entity.id === "player") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.player,
+                  );
+                }
+                if (entity.id === "sparkle-shot") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.projectile,
+                  );
+                }
+                if (entity.id === "incoming-asteroid") {
+                  return applyCatalogMetadataToArcadeEntity(
+                    entity,
+                    resolvedAssets.target,
+                  );
+                }
+                return entity;
+              }),
+            ],
+          },
+    ),
+  };
 }
 
 function buildPixiMazeDotArcadeDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedMazeDotCollectorAssets;
 }): GameDocument {
-  const seed = buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
-    playerRoleLabel: "player",
-    dotLabel: "dots",
-    patrolLabel: "patrol bubbles",
-    themeLabel: "tiny dot maze arcade",
-    objectiveLabel:
-      "Collect dots in an original maze and avoid patrol bubbles.",
-    transformedForSafety: false,
-  };
+  const seed = resolvedAssets
+    ? {
+        playerRoleLabel: resolvedAssets.labels.player,
+        dotLabel: resolvedAssets.labels.pickup,
+        patrolLabel: resolvedAssets.labels.patrol,
+        themeLabel: resolvedAssets.labels.environment,
+        objectiveLabel: `Collect the ${resolvedAssets.labels.pickup} and avoid the ${resolvedAssets.labels.patrol}.`,
+        transformedForSafety: false,
+      }
+    : (buildArcadeMazeDotSeed(plan.sourcePrompt) ?? {
+        playerRoleLabel: "player",
+        dotLabel: "dots",
+        patrolLabel: "patrol bubbles",
+        themeLabel: "tiny dot maze arcade",
+        objectiveLabel:
+          "Collect dots in an original maze and avoid patrol bubbles.",
+        transformedForSafety: false,
+      });
   const title = sanitizeGameName(gameName);
   const dotName = toTitleLabel(seed.dotLabel);
   const patrolName = toTitleLabel(seed.patrolLabel);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1152,7 +1515,7 @@ function buildPixiMazeDotArcadeDocument({
       {
         id: "maze-dot-field",
         name: toTitleLabel(seed.themeLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-maze" : "day-forest",
         world: {
           size: { width: 640, height: 320 },
           backgroundColor: "#0f766e",
@@ -1180,23 +1543,80 @@ function buildPixiMazeDotArcadeDocument({
       },
     ],
   };
+  if (!resolvedAssets) return document;
+  const assets = [
+    resolvedAssets.environment,
+    resolvedAssets.player,
+    resolvedAssets.pickup,
+    resolvedAssets.patrol,
+  ].reduce(
+    (manifest, entry) => copySharedCatalogAssetToManifest(manifest, entry.id),
+    document.assets,
+  );
+  return {
+    ...document,
+    assets,
+    scenes: document.scenes.map((scene) => ({
+      ...scene,
+      entities: [
+        makeSharedArcadeBackgroundEntity(
+          resolvedAssets.environment,
+          scene.world.size,
+          seed.themeLabel,
+          -10,
+        ),
+        ...scene.entities.map((entity) => {
+          if (entity.id === "player") {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.player,
+            );
+          }
+          if (entity.id.startsWith("dot-pellet-")) {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.pickup,
+            );
+          }
+          if (entity.id === "patrol-hazard") {
+            return applyCatalogMetadataToArcadeEntity(
+              entity,
+              resolvedAssets.patrol,
+            );
+          }
+          return entity;
+        }),
+      ],
+    })),
+  };
 }
 
 function buildPixiKeyDoorStoryPuzzleDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedKeyDoorPuzzleAssets;
 }): GameDocument {
-  const seed = buildKeyDoorStoryPuzzleSeed(plan.sourcePrompt) ?? {
-    themeLabel: "key-door story puzzle",
-    objectiveLabel: "Find the Key and open the Gate.",
-    playerRoleLabel: "adventurer",
-    keyLabel: "key",
-    gateLabel: "gate",
-    sceneLabel: "locked gate path",
-  };
+  const seed = resolvedAssets
+    ? {
+        themeLabel: plan.intentFrame.theme,
+        objectiveLabel: `Find the ${toTitleLabel(resolvedAssets.labels.key)} and open the ${toTitleLabel(resolvedAssets.labels.gate)}.`,
+        playerRoleLabel: resolvedAssets.labels.player,
+        keyLabel: resolvedAssets.labels.key,
+        gateLabel: resolvedAssets.labels.gate,
+        sceneLabel: resolvedAssets.labels.environment,
+      }
+    : (buildKeyDoorStoryPuzzleSeed(plan.sourcePrompt) ?? {
+        themeLabel: "key-door story puzzle",
+        objectiveLabel: "Find the Key and open the Gate.",
+        playerRoleLabel: "adventurer",
+        keyLabel: "key",
+        gateLabel: "gate",
+        sceneLabel: "locked gate path",
+      });
   const title = sanitizeGameName(gameName);
   const keyName = toTitleLabel(seed.keyLabel);
   const gateName = toTitleLabel(seed.gateLabel);
@@ -1235,7 +1655,7 @@ function buildPixiKeyDoorStoryPuzzleDocument({
       {
         id: "key-door-starter",
         name: toTitleLabel(seed.sceneLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-key-door" : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
           backgroundColor: backgroundColorForEnvironment(seed.sceneLabel),
@@ -1271,25 +1691,41 @@ function buildPixiKeyDoorStoryPuzzleDocument({
     collectibleEntityId: "key-pickup",
     propEntityId: "locked-gate",
     inventoryItemId: "quest-key",
+    resolvedAssets: resolvedAssets
+      ? {
+          player: resolvedAssets.player,
+          collectible: resolvedAssets.key,
+          prop: resolvedAssets.gate,
+        }
+      : undefined,
   });
 }
 
 function buildPixiCustomizationRoomDocument({
   gameName,
   plan,
+  resolvedAssets,
 }: {
   gameName: string;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedCustomizationRoomAssets;
 }): GameDocument {
-  const seed = buildCustomizationStyleSeed(plan.sourcePrompt) ?? {
-    themeLabel: "forest decoration room",
-    objectiveLabel: "Decorate a forest room with safe catalog assets.",
-    avatarLabel: "girl avatar",
-    decorationLabel: "mushrooms",
-  };
+  const seed = resolvedAssets
+    ? {
+        themeLabel: resolvedAssets.labels.environment,
+        objectiveLabel: `Decorate the ${toTitleLabel(resolvedAssets.labels.environment)} with the ${toTitleLabel(resolvedAssets.labels.decoration)}.`,
+        avatarLabel: resolvedAssets.labels.player,
+        decorationLabel: resolvedAssets.labels.decoration,
+      }
+    : (buildCustomizationStyleSeed(plan.sourcePrompt) ?? {
+        themeLabel: "forest decoration room",
+        objectiveLabel: "Decorate a forest room with safe catalog assets.",
+        avatarLabel: "girl avatar",
+        decorationLabel: "mushrooms",
+      });
   const title = sanitizeGameName(gameName);
 
-  return {
+  const document: GameDocument = {
     schemaVersion: "game-document-v1",
     engine: "pixi-top-down-v1",
     engineVersion: "1.0.0",
@@ -1310,10 +1746,12 @@ function buildPixiCustomizationRoomDocument({
       {
         id: "customization-room",
         name: toTitleLabel(seed.themeLabel),
-        themeId: "day-forest",
+        themeId: resolvedAssets ? "semantic-customization" : "day-forest",
         world: {
           size: PROMPT_WORLD_SIZE,
-          backgroundColor: "#8fcf7a",
+          backgroundColor: resolvedAssets
+            ? semanticRoomBackgroundColor(resolvedAssets.decoration.id)
+            : "#8fcf7a",
           grid: {
             cellSize: 64,
             visible: false,
@@ -1336,6 +1774,21 @@ function buildPixiCustomizationRoomDocument({
       },
     ],
   };
+  return applySharedAdventureStarterAssets({
+    document,
+    plan,
+    playerEntityId: "player",
+    npcEntityId: "customization-guide",
+    collectibleEntityId: "unused-customization-collectible",
+    propEntityId: "starter-mushroom-decoration",
+    inventoryItemId: "unused-customization-item",
+    resolvedAssets: resolvedAssets
+      ? {
+          player: resolvedAssets.player,
+          prop: resolvedAssets.decoration,
+        }
+      : undefined,
+  });
 }
 
 function classificationFromPlan(
@@ -1811,8 +2264,7 @@ function buildKeyDoorStoryPuzzleSeed(
   const hasQuestAction =
     /\b(opens?|opening|unlocks?|unlocking|escape|escapes|escaping)\b/.test(
       normalizedPrompt,
-    ) ||
-    hasLockedDoorClue;
+    ) || hasLockedDoorClue;
 
   if (
     (!hasExplicitKey && !hasLockedDoorClue) ||
@@ -1837,12 +2289,18 @@ function buildKeyDoorStoryPuzzleSeed(
 
 function hasUnsupportedKeyDoorStoryPuzzleScope(
   normalizedPrompt: string,
+  {
+    allowRepeatedSingleKeyReference = false,
+  }: { allowRepeatedSingleKeyReference?: boolean } = {},
 ): boolean {
   return (
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedPluralKeyReference(normalizedPrompt) ||
     hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
-    countSingularKeyMentions(normalizedPrompt) > 1 ||
+    (countSingularKeyMentions(normalizedPrompt) > 1 &&
+      (!allowRepeatedSingleKeyReference ||
+        hasDistinctSingularKeyDescriptions(normalizedPrompt) ||
+        hasRepeatedSingularKeyAcquisitions(normalizedPrompt))) ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
     hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
@@ -1867,10 +2325,8 @@ function hasUnsupportedPluralKeyReference(normalizedPrompt: string): boolean {
 function hasUnsupportedCodePasswordDoorMechanic(
   normalizedPrompt: string,
 ): boolean {
-  const codeSecret =
-    String.raw`(?:codes?|combinations?|keypads?|keypad[-\s]+codes?|passcodes?|passwords?|pins?)`;
-  const entryAction =
-    String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
+  const codeSecret = String.raw`(?:codes?|combinations?|keypads?|keypad[-\s]+codes?|passcodes?|passwords?|pins?)`;
+  const entryAction = String.raw`(?:enter|enters|entering|input|inputs|inputting|type|types|typing|use|uses|using)`;
   const doorAction = String.raw`(?:opens?|opening|unlocks?|unlocking)`;
   const requirementAction = String.raw`(?:requires?|needs?)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
@@ -1882,70 +2338,66 @@ function hasUnsupportedCodePasswordDoorMechanic(
     new RegExp(`\\b${lockedTarget}\\b.*\\b${combinationLock}\\b`).test(
       normalizedPrompt,
     ) ||
-    new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${doorAction}\\b.*\\b${lockedTarget}\\b.*\\b${codeSecret}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\b${doorAction}\\b.*\\b${codeSecret}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\b${requirementAction}\\b.*\\b${codeSecret}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${codeSecret}\\b.*\\b(?:required|needed)\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\blocked\\s+(?:by|with)\\b.*\\b${codeSecret}\\b`).test(
-      normalizedPrompt,
-    )
+    new RegExp(
+      `\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${entryAction}\\b.*\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${codeSecret}\\b.*\\b${doorAction}\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${codeSecret}\\b.*\\b${lockedTarget}\\b.*\\b${doorAction}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${doorAction}\\b.*\\b${lockedTarget}\\b.*\\b${codeSecret}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\b${doorAction}\\b.*\\b${codeSecret}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\b${requirementAction}\\b.*\\b${codeSecret}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${codeSecret}\\b.*\\b(?:required|needed)\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\blocked\\s+(?:by|with)\\b.*\\b${codeSecret}\\b`,
+    ).test(normalizedPrompt)
   );
 }
 
 function hasUnsupportedKeyDoorTriggerMechanic(
   normalizedPrompt: string,
 ): boolean {
-  const trigger =
-    String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|spells?|switch(?:es)?)`;
-  const magicActionTrigger =
-    String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
-  const triggerAction =
-    String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
-  const magicPrepositionTrigger =
-    String.raw`(?:(?:by|with)\s+magic\b(?!\s+keys?\b)|(?:by|with)\s+(?:a\s+)?spells?\b)`;
+  const trigger = String.raw`(?:buttons?|levers?|pressure[-\s]+plates?|spells?|switch(?:es)?)`;
+  const magicActionTrigger = String.raw`(?:(?:casts?|casting|uses?|used|using)\s+(?:a\s+)?(?:magic|spells?))`;
+  const triggerAction = String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked|reveals?|revealing|triggers?|triggering|toggles?|toggling)`;
+  const magicPrepositionTrigger = String.raw`(?:(?:by|with)\s+magic\b(?!\s+keys?\b)|(?:by|with)\s+(?:a\s+)?spells?\b)`;
   const lockedTarget = String.raw`(?:doors?|gates?)`;
   return (
-    new RegExp(`\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${trigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${trigger}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${magicActionTrigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${magicActionTrigger}\\b.*\\b${lockedTarget}\\b.*\\b${triggerAction}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicActionTrigger}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicPrepositionTrigger}\\b`).test(
-      normalizedPrompt,
-    )
+    new RegExp(
+      `\\bmagic\\b\\s+${triggerAction}\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${trigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${trigger}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${magicActionTrigger}\\b.*\\b${triggerAction}\\b.*\\b${lockedTarget}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${magicActionTrigger}\\b.*\\b${lockedTarget}\\b.*\\b${triggerAction}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicActionTrigger}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${lockedTarget}\\b.*\\b${triggerAction}\\b.*\\b${magicPrepositionTrigger}\\b`,
+    ).test(normalizedPrompt)
   );
 }
 
@@ -1957,13 +2409,219 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
 }
 
-function hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt: string): boolean {
+const KEY_REFERENCE_BOUNDARY_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "bring",
+  "bringing",
+  "brings",
+  "brought",
+  "carry",
+  "carried",
+  "carries",
+  "carrying",
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "for",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "my",
+  "one",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "or",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "the",
+  "then",
+  "this",
+  "that",
+  "to",
+  "took",
+  "up",
+  "use",
+  "used",
+  "uses",
+  "using",
+  "with",
+  "your",
+]);
+const KEY_ACQUISITION_WORDS = new Set([
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "took",
+]);
+const ADDITIONAL_KEY_REFERENCE_WORDS = new Set([
+  "another",
+  "different",
+  "fifth",
+  "fourth",
+  "next",
+  "other",
+  "second",
+  "third",
+]);
+const DEFINITE_KEY_REFERENCE_WORDS = new Set([
+  "my",
+  "that",
+  "the",
+  "this",
+  "your",
+]);
+const INDEFINITE_KEY_REFERENCE_WORDS = new Set(["a", "an", "one"]);
+
+function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  const descriptions: string[] = [];
+
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    const precedingWord = words[index - 1];
+    if (
+      precedingWord &&
+      ADDITIONAL_KEY_REFERENCE_WORDS.has(precedingWord)
+    ) {
+      return true;
+    }
+
+    const descriptorWords: string[] = [];
+    let boundaryWord: string | undefined;
+    for (let descriptorIndex = index - 1; descriptorIndex >= 0; descriptorIndex -= 1) {
+      const descriptorWord = words[descriptorIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(descriptorWord)) {
+        return true;
+      }
+      if (KEY_REFERENCE_BOUNDARY_WORDS.has(descriptorWord)) {
+        boundaryWord = descriptorWord;
+        break;
+      }
+      descriptorWords.unshift(descriptorWord);
+    }
+    const description = descriptorWords.join(" ");
+    if (description) {
+      descriptions.push(description);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      DEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      descriptions.push(descriptions[descriptions.length - 1]);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      INDEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      return true;
+    }
+    descriptions.push(descriptions[descriptions.length - 1] ?? "$generic");
+  }
+
+  return new Set(descriptions).size > 1;
+}
+
+function hasRepeatedSingularKeyAcquisitions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  let acquisitions = 0;
+
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    for (let scanIndex = index - 1; scanIndex >= 0; scanIndex -= 1) {
+      const scanWord = words[scanIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(scanWord)) {
+        break;
+      }
+      if (!KEY_REFERENCE_BOUNDARY_WORDS.has(scanWord)) {
+        continue;
+      }
+
+      const precedingWord = words[scanIndex - 1];
+      const wordBeforePreceding = words[scanIndex - 2];
+      const isAcquisition =
+        KEY_ACQUISITION_WORDS.has(scanWord) ||
+        KEY_ACQUISITION_WORDS.has(precedingWord) ||
+        (precedingWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(wordBeforePreceding)) ||
+        (scanWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(precedingWord));
+      if (isAcquisition) {
+        acquisitions += 1;
+        if (acquisitions > 1) {
+          return true;
+        }
+      }
+      break;
+    }
+  }
+
+  return false;
+}
+
+function hasUnsupportedMultipleKeyDoorTargets(
+  normalizedPrompt: string,
+): boolean {
   const target = String.raw`(?:doors?|gates?)`;
-  const targetDescriptor =
-    String.raw`(?:(?!(?:open|opens|opening|opened|unlock|unlocks|unlocking|unlocked|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking|find|finds|finding|decorate|decorates|decorating|with|using|use|and|or|then|plus)\b)[a-z]+[-\s]+){0,3}`;
+  const targetDescriptor = String.raw`(?:(?!(?:open|opens|opening|opened|unlock|unlocks|unlocking|unlocked|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|get|gets|getting|pick|picks|picking|find|finds|finding|decorate|decorates|decorating|with|using|use|and|or|then|plus)\b)[a-z]+[-\s]+){0,3}`;
   const targetPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}${target}|${targetDescriptor}${target})`;
-  const count =
-    String.raw`(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)`;
+  const count = String.raw`(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|[1-9]\d+)`;
   const vagueCount = String.raw`(?:all|both|each|every|many|multiple|several)`;
   const additionalOrdinal = String.raw`(?:second|third|fourth|fifth)`;
   const additionalTarget = String.raw`(?:(?:an)?other|next)`;
@@ -1971,12 +2629,10 @@ function hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt: string): boolean
   const targetAction = String.raw`(?:opens?|opening|opened|unlocks?|unlocking|unlocked)`;
   const targetStateAction = String.raw`(?:(?:opens?|opening|opened|unlocks?|unlocking|unlocked)|(?:is|are)\s+(?:opened|unlocked)|(?:can|could|must|should|will|would|may|might)\s+(?:(?:open|unlock)|be\s+(?:opened|unlocked)))`;
   const keyReference = NON_DOOR_KEY_REFERENCE;
-  const countedTarget =
-    String.raw`(?:(?:${count}|${vagueCount})[-\s]+${targetDescriptor}${target})`;
+  const countedTarget = String.raw`(?:(?:${count}|${vagueCount})[-\s]+${targetDescriptor}${target})`;
   const pluralTarget = String.raw`(?:${targetDescriptor}(?:doors|gates))`;
   const quantifiedTarget = String.raw`(?:${countedTarget}|${pluralTarget})`;
-  const laterTarget =
-    String.raw`(?:(?:(?:a|an|the)\s+)?${additionalOrdinal}[-\s]+${targetDescriptor}${target}|(?:(?:a|an|the)\s+)?(?:${additionalTarget})[-\s]+${targetDescriptor}${target})`;
+  const laterTarget = String.raw`(?:(?:(?:a|an|the)\s+)?${additionalOrdinal}[-\s]+${targetDescriptor}${target}|(?:(?:a|an|the)\s+)?(?:${additionalTarget})[-\s]+${targetDescriptor}${target})`;
   const doorPhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}doors?|${targetDescriptor}doors?)`;
   const gatePhrase = String.raw`(?:(?:either\s+)?(?:a|an|the|one)\s+${targetDescriptor}gates?|${targetDescriptor}gates?)`;
   const keyBridge = String.raw`(?:\s+${KEY_LOCK_CONNECTOR}\s+${keyReference})?`;
@@ -1986,42 +2642,42 @@ function hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt: string): boolean
     new RegExp(`\\b${targetAction}\\b\\s+${quantifiedTarget}\\b`).test(
       normalizedPrompt,
     ) ||
-    new RegExp(`\\b${countedTarget}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${quantifiedTarget}\\b\\s+${targetStateAction}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${quantifiedTarget}\\b\\s+${keyOwnershipAction}\\s+${keyReference}\\b`).test(
-      normalizedPrompt,
-    ) ||
+    new RegExp(
+      `\\b${countedTarget}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${quantifiedTarget}\\b\\s+${targetStateAction}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${quantifiedTarget}\\b\\s+${keyOwnershipAction}\\s+${keyReference}\\b`,
+    ).test(normalizedPrompt) ||
     new RegExp(`\\b${targetAction}\\b\\s+${laterTarget}\\b`).test(
       normalizedPrompt,
     ) ||
-    new RegExp(`\\b${laterTarget}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${targetAction}\\b\\s+${doorPhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${gatePhrase}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${targetAction}\\b\\s+${gatePhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${doorPhrase}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${doorPhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${gatePhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${targetPhrase}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}${targetSeparator}\\s+(?:${targetAction}\\s+)?${targetPhrase}\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${doorPhrase}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
-      normalizedPrompt,
-    ) ||
-    new RegExp(`\\b${gatePhrase}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`).test(
-      normalizedPrompt,
-    )
+    new RegExp(
+      `\\b${laterTarget}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${targetAction}\\b\\s+${doorPhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${gatePhrase}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${targetAction}\\b\\s+${gatePhrase}\\b${keyBridge}${targetSeparator}\\s+(?:${targetAction}\\s+)?${doorPhrase}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${doorPhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${gatePhrase}\\b\\s+${targetStateAction}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+${targetStateAction}\\b.*\\b${keyReference}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${targetPhrase}\\b\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference}${targetSeparator}\\s+(?:${targetAction}\\s+)?${targetPhrase}\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${doorPhrase}\\b${targetSeparator}\\s+${gatePhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`,
+    ).test(normalizedPrompt) ||
+    new RegExp(
+      `\\b${gatePhrase}\\b${targetSeparator}\\s+${doorPhrase}\\b\\s+(?:${KEY_LOCK_CONNECTOR}\\s+${keyReference}|(?:needs?|requires?)\\s+${keyReference}|${targetStateAction}\\s+${KEY_LOCK_CONNECTOR}\\s+${keyReference})\\b`,
+    ).test(normalizedPrompt)
   );
 }
 
@@ -2634,7 +3290,8 @@ function buildArcadeCatchAvoidSeedFromIntentFrame(
       candidateAssets,
       objectiveText,
       /\b(?:catch(?:es|ing)?|collect(?:s|ing)?|grab(?:s|bing)?|get(?:s|ting)?|pick(?:s|ing)?\s+up)\b/,
-    ) ?? candidateAssets[0];
+    ) ??
+    candidateAssets[0];
   const avoidCandidateAssets = candidateAssets.filter(
     (asset) => normalizePrompt(asset) !== normalizePrompt(catchLabel ?? ""),
   );
@@ -2711,9 +3368,7 @@ function findArcadeIntentAsset(
           return {
             asset,
             index:
-              candidateIndexes.length > 0
-                ? Math.min(...candidateIndexes)
-                : -1,
+              candidateIndexes.length > 0 ? Math.min(...candidateIndexes) : -1,
           };
         })
         .filter(({ index }) => index >= 0)
@@ -2868,10 +3523,7 @@ function hasUnsupportedPlannerOutputTimerScope(
   const textWithoutAllowedSurvivalTimer = allowBoundedSurvivalTimer
     ? normalizedText
         .replace(/\bbounded\s+survival\s+timers?\b/g, "")
-        .replace(
-          /\bsurvival\s+timers?\b(?:\s*,?\s*(?:and\s+)?)?\bretry\b/g,
-          "",
-        )
+        .replace(/\bsurvival\s+timers?\b(?:\s*,?\s*(?:and\s+)?)?\bretry\b/g, "")
     : normalizedText;
 
   return (
@@ -2888,21 +3540,58 @@ function hasUnsupportedPlannerOutputTimerScope(
   );
 }
 
-function hasPlannerIneligibleRetryPrompt(normalizedPrompt: string): boolean {
+function hasPlannerIneligibleRetryPrompt(
+  normalizedPrompt: string,
+  {
+    allowHarmlessProjectileDescription = false,
+    allowPuzzleVocabulary = false,
+    allowRepeatedSingleKeyReference = false,
+    allowRunnerPlayerDescription = false,
+  }: {
+    allowHarmlessProjectileDescription?: boolean;
+    allowPuzzleVocabulary?: boolean;
+    allowRepeatedSingleKeyReference?: boolean;
+    allowRunnerPlayerDescription?: boolean;
+  } = {},
+): boolean {
+  const projectileAllowedText = allowHarmlessProjectileDescription
+    ? normalizedPrompt.replace(
+        /\bharmless\s+projectiles?\b/g,
+        "harmless objects",
+      )
+    : normalizedPrompt;
+  const plannerInputOnlyText = allowPuzzleVocabulary
+    ? projectileAllowedText.replace(
+        /\b(?:puzzles?|riddles?|solv(?:e|es|ed|ing))\b/g,
+        "game",
+      )
+    : projectileAllowedText;
+
   return (
     STORY_SAFETY_SENSITIVE_TERMS.test(normalizedPrompt) ||
     STARTER_CLASSIFIER_INPUT_INELIGIBLE_TERMS.test(
       starterPlannerOutputDenylistText(normalizedPrompt),
     ) ||
-    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(normalizedPrompt) ||
+    STARTER_PLANNER_INPUT_ONLY_INELIGIBLE_TERMS.test(plannerInputOnlyText) ||
+    ((!allowRunnerPlayerDescription ||
+      !hasRunnerPlayerDescription(normalizedPrompt)) &&
+      STARTER_PLANNER_RUNNER_TERM.test(normalizedPrompt)) ||
     hasStarterPlannerPlannedOnlyInputTerms(normalizedPrompt) ||
     hasUnsupportedRunnerMovementScope(normalizedPrompt) ||
     hasPlannerInputLiteralBombCombatRequest(normalizedPrompt) ||
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
     hasUnsupportedPetCareScope(normalizedPrompt) ||
-    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt, {
+      allowRepeatedSingleKeyReference,
+    }) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
+  );
+}
+
+function hasRunnerPlayerDescription(normalizedText: string): boolean {
+  return /\brunners?\b(?:\s+(?:that|who))?\s+(?:avoid(?:s|ing)?|catch(?:es|ing)?|collect(?:s|ing)?|dodg(?:e|es|ing)|gather(?:s|ing)?|grab(?:s|bing)?|steer(?:s|ing)?\s+clear)\b/.test(
+    normalizedText,
   );
 }
 
@@ -2950,12 +3639,10 @@ function hasStarterPlannerPlannedOnlyInputTerms(
 
 function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
   const survivalScope = String.raw`(?:survival|survive|survives|surviving)`;
-  const craftingScope =
-    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?|wood|resources?|materials?)`;
+  const craftingScope = String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?|wood|resources?|materials?)`;
   const gatherAction = String.raw`(?:collects?|collecting|gathers?|gathering)`;
   const rawMaterials = String.raw`(?:wood|resources?|materials?)`;
-  const buildAction =
-    String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?)`;
+  const buildAction = String.raw`(?:crafts?|crafted|crafting|builds?|built|building|shelters?)`;
 
   return (
     new RegExp(`\\b${survivalScope}\\b.*\\b${craftingScope}\\b`).test(
@@ -2964,17 +3651,21 @@ function hasUnsupportedSurvivalCraftingScope(normalizedText: string): boolean {
     new RegExp(`\\b${craftingScope}\\b.*\\b${survivalScope}\\b`).test(
       normalizedText,
     ) ||
-    new RegExp(`\\b${gatherAction}\\b.*\\b${rawMaterials}\\b.*\\b${buildAction}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${buildAction}\\b.*\\b${gatherAction}\\b.*\\b${rawMaterials}\\b`).test(
-      normalizedText,
-    )
+    new RegExp(
+      `\\b${gatherAction}\\b.*\\b${rawMaterials}\\b.*\\b${buildAction}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${buildAction}\\b.*\\b${gatherAction}\\b.*\\b${rawMaterials}\\b`,
+    ).test(normalizedText)
   );
 }
 
 function hasUnsupportedRunnerMovementScope(normalizedText: string): boolean {
   return (
+    /\b(?:endless|auto)[-\s]+runners?\b/.test(normalizedText) ||
+    /\brunners?\s+(?:courses?|games?|genres?|levels?|mechanics?|modes?)\b/.test(
+      normalizedText,
+    ) ||
     /\brunning\s+games?\b/.test(normalizedText) ||
     /\b(?:runs?|running)\s+(?:through|over|around)\s+(?:hoops?|logs?|cones?|obstacles?)\b/.test(
       normalizedText,
@@ -2983,108 +3674,86 @@ function hasUnsupportedRunnerMovementScope(normalizedText: string): boolean {
 }
 
 function hasUnsupportedPetCareScope(normalizedText: string): boolean {
-  const animalPetSubject =
-    String.raw`(?:pupp(?:y|ies)|dogs?|cats?|kittens?|bunn(?:y|ies)|rabbits?|hamsters?)`;
+  const animalPetSubject = String.raw`(?:pupp(?:y|ies)|dogs?|cats?|kittens?|bunn(?:y|ies)|rabbits?|hamsters?)`;
   const carePetSubject = String.raw`(?:${animalPetSubject}|pets?)`;
   const petDeterminer = String.raw`(?:a|an|the|my|your|their|his|her)`;
-  const petSubjectDescriptor =
-    String.raw`(?!(?:and|or|but|to|for|with|when|while|after|if|whenever|by|then|who|that|which|is|are|get|gets|got|needs?|needed|requires?|required|receives?|received|given|fed|food|water|drinks?|cookies?|treats?|snacks?|points?|stars?|coins?|rocks?)\b)[a-z]+`;
-  const carePetSubjectPhrase =
-    String.raw`(?:(?:${petDeterminer})\s+)?(?:${petSubjectDescriptor}\s+){0,3}${carePetSubject}`;
-  const directCareAction =
-    String.raw`(?:brush|brushes|brushing|clean|cleans|cleaning|feed|feeds|feeding|groom|grooms|grooming|train|trains|training|walk|walks|walking|wash|washes|washing)`;
-  const takePetForWalkAction =
-    String.raw`(?:take|takes|taking|took)\s+${carePetSubjectPhrase}\s+(?:for|on)\s+(?:(?:a|the)\s+)?walk`;
-  const careRelationshipAction =
-    String.raw`(?:(?:take\s+)?(?:care|cares|caring)\s+(?:of|for)|(?:look|looks|looked|looking)\s+after)`;
+  const petSubjectDescriptor = String.raw`(?!(?:and|or|but|to|for|with|when|while|after|if|whenever|by|then|who|that|which|is|are|get|gets|got|needs?|needed|requires?|required|receives?|received|given|fed|food|water|drinks?|cookies?|treats?|snacks?|points?|stars?|coins?|rocks?)\b)[a-z]+`;
+  const carePetSubjectPhrase = String.raw`(?:(?:${petDeterminer})\s+)?(?:${petSubjectDescriptor}\s+){0,3}${carePetSubject}`;
+  const directCareAction = String.raw`(?:brush|brushes|brushing|clean|cleans|cleaning|feed|feeds|feeding|groom|grooms|grooming|train|trains|training|walk|walks|walking|wash|washes|washing)`;
+  const takePetForWalkAction = String.raw`(?:take|takes|taking|took)\s+${carePetSubjectPhrase}\s+(?:for|on)\s+(?:(?:a|the)\s+)?walk`;
+  const careRelationshipAction = String.raw`(?:(?:take\s+)?(?:care|cares|caring)\s+(?:of|for)|(?:look|looks|looked|looking)\s+after)`;
   const playCareAction = String.raw`(?:play|plays|played|playing)\s+with`;
   const petFood = String.raw`(?:cookies?|treats?|food|snacks?)`;
   const petWater = String.raw`(?:water|drinks?|milk)`;
-  const petFoodWithDeterminer =
-    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
-  const petCareConsumable =
-    String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?(?:${petFood}|${petWater})`;
-  const petConsumptionAction =
-    String.raw`(?:eat|eats|eating|ate|drink|drinks|drinking|drank)`;
-  const pettingModal =
-    String.raw`(?:can|could|will|would|should|must|may|might)`;
-  const pettingDesire =
-    String.raw`(?:like|likes|liked|love|loves|loved|want|wants|wanted|get|gets|got)`;
-  const pettingIntent =
-    String.raw`(?:(?:${pettingModal}\s+)?${pettingDesire}\s+to\s+|(?:am|are|is|was|were)\s+able\s+to\s+|(?:${pettingModal}\s+)?be\s+able\s+to\s+|${pettingModal}\s+)?`;
-  const arcadeContinuation =
-    String.raw`(?:catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing|give|gives|giving)\b`;
-  const pettingActor =
-    String.raw`(?:i|you|we|they|he|she|players?|heroes?|kids?|child|children|girls?|boys?|people|persons?|zookeepers?|characters?|avatars?)`;
-  const genericPettingActor =
-    String.raw`(?!(?:a|the|my|your|their|his|her|where|game|pet|catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing)\b)[a-z]+`;
-  const pettingActorSubject =
-    String.raw`(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor}|(?:(?:a|the)\s+)?${genericPettingActor})`;
-  const genericActorPettingSubject =
-    String.raw`(?:(?:(?:a|the)\s+)?${genericPettingActor})`;
-  const petVerbSubject =
-    String.raw`(?:\b${pettingActorSubject}\s+${pettingIntent}(?:pets)\s+${carePetSubjectPhrase}\b|\b(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor})\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b|\b${genericActorPettingSubject}\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b(?!\s+(?:(?:and|but)\s+)?${arcadeContinuation})|^(?:pet|pets)\s+${carePetSubjectPhrase}\b(?!\s+${arcadeContinuation})|\b(?:and|then|to)\s+${pettingIntent}(?:pet|pets)\s+${carePetSubjectPhrase}\b|\bpetting\s+${carePetSubjectPhrase}\b)`;
-  const careStateNeed =
-    String.raw`(?:care|feeding|grooming|washing)(?!\s+(?:packages?|machines?|kits?|tools?|items?))`;
-  const rewardCollectible =
-    String.raw`(?:stars?|coins?|gems?|points?|keys?|bones?|rings?|badges?|items?|objects?|rewards?|collectibles?|cupcakes?|paintbrushes?)`;
-  const petFoodRewardContext =
-    String.raw`(?:by\s+(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|for\s+each\s+${rewardCollectible}\b|(?:after|if|when|whenever)\s+(?:(?:i|you|we|they|he|she|it|players?|heroes?|kids?|children|cats?|dogs?)\s+)?(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|(?:and|but)\s+(?:(?:does\s+not|doesn't|not)\s+)?(?:avoids?|avoiding|dodges?|dodging)\b)`;
+  const petFoodWithDeterminer = String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?${petFood}`;
+  const petCareConsumable = String.raw`(?:(?:a|an|the|some|any|one|two|three|more)\s+)?(?:${petFood}|${petWater})`;
+  const petConsumptionAction = String.raw`(?:eat|eats|eating|ate|drink|drinks|drinking|drank)`;
+  const pettingModal = String.raw`(?:can|could|will|would|should|must|may|might)`;
+  const pettingDesire = String.raw`(?:like|likes|liked|love|loves|loved|want|wants|wanted|get|gets|got)`;
+  const pettingIntent = String.raw`(?:(?:${pettingModal}\s+)?${pettingDesire}\s+to\s+|(?:am|are|is|was|were)\s+able\s+to\s+|(?:${pettingModal}\s+)?be\s+able\s+to\s+|${pettingModal}\s+)?`;
+  const arcadeContinuation = String.raw`(?:catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing|give|gives|giving)\b`;
+  const pettingActor = String.raw`(?:i|you|we|they|he|she|players?|heroes?|kids?|child|children|girls?|boys?|people|persons?|zookeepers?|characters?|avatars?)`;
+  const genericPettingActor = String.raw`(?!(?:a|the|my|your|their|his|her|where|game|pet|catch|catches|catching|collect|collects|collecting|avoid|avoids|avoiding|dodge|dodges|dodging|gather|gathers|gathering|grab|grabs|grabbing)\b)[a-z]+`;
+  const pettingActorSubject = String.raw`(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor}|(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const genericActorPettingSubject = String.raw`(?:(?:(?:a|the)\s+)?${genericPettingActor})`;
+  const petVerbSubject = String.raw`(?:\b${pettingActorSubject}\s+${pettingIntent}(?:pets)\s+${carePetSubjectPhrase}\b|\b(?:(?:(?:a|the|my|your|their|his|her)\s+)?${pettingActor})\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b|\b${genericActorPettingSubject}\s+${pettingIntent}(?:pet)\s+${carePetSubjectPhrase}\b(?!\s+(?:(?:and|but)\s+)?${arcadeContinuation})|^(?:pet|pets)\s+${carePetSubjectPhrase}\b(?!\s+${arcadeContinuation})|\b(?:and|then|to)\s+${pettingIntent}(?:pet|pets)\s+${carePetSubjectPhrase}\b|\bpetting\s+${carePetSubjectPhrase}\b)`;
+  const careStateNeed = String.raw`(?:care|feeding|grooming|washing)(?!\s+(?:packages?|machines?|kits?|tools?|items?))`;
+  const rewardCollectible = String.raw`(?:stars?|coins?|gems?|points?|keys?|bones?|rings?|badges?|items?|objects?|rewards?|collectibles?|cupcakes?|paintbrushes?)`;
+  const petFoodRewardContext = String.raw`(?:by\s+(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|for\s+each\s+${rewardCollectible}\b|(?:after|if|when|whenever)\s+(?:(?:i|you|we|they|he|she|it|players?|heroes?|kids?|children|cats?|dogs?)\s+)?(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing)|(?:and|but)\s+(?:(?:does\s+not|doesn't|not)\s+)?(?:avoids?|avoiding|dodges?|dodging)\b)`;
 
   return (
     /\b(?:pet[-\s]+care|pet[-\s]+room)\b/.test(normalizedText) ||
     new RegExp(petVerbSubject).test(normalizedText) ||
-    new RegExp(`\\b(?:${directCareAction}|${careRelationshipAction}|${playCareAction})\\b\\s+${carePetSubjectPhrase}\\b`).test(
-      normalizedText,
-    ) ||
+    new RegExp(
+      `\\b(?:${directCareAction}|${careRelationshipAction}|${playCareAction})\\b\\s+${carePetSubjectPhrase}\\b`,
+    ).test(normalizedText) ||
     new RegExp(`\\b${takePetForWalkAction}\\b`).test(normalizedText) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+(?:washed|groomed)|(?:needs?|needed|requires?|required)\\s+${careStateNeed})\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b(?:give|gives|giving|feed|feeds|feeding)\\b.*\\b${petCareConsumable}\\b.*\\b${carePetSubjectPhrase}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b(?:give|gives|giving)\\b.*\\b${petWater}\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b(?:give|gives|giving)\\b\\s+${carePetSubjectPhrase}\\b.*\\b${petCareConsumable}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:give|gives|giving|feed|feeds|feeding)\\b\\s+(?:it|them)\\s+${petCareConsumable}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b${petConsumptionAction}\\b\\s+${petCareConsumable}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${petFoodWithDeterminer}\\b.*\\b(?:(?:are|get|gets|got)\\s+)?(?:given|fed)\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b(?!.*\\s${petFoodRewardContext})`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b.*\\b${petFoodWithDeterminer}\\b(?!.*\\s${petFoodRewardContext})`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b(?:\\s*(?:[.!?]|$)|\\s+(?:and|then|by|when|while)\\b)`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:needs?|needed|has|had|should|must|will|would)\\s+to\\s+be|(?:should|must|will|would)\\s+be)\\s+(?:fed|given)\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:needs?|needed|requires?|required)\\s+${petFoodWithDeterminer}\\b`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received)\\s+${petFoodWithDeterminer}\\b(?![\\s,.;:!?]+${petFoodRewardContext})`).test(
-      normalizedText,
-    ) ||
-    new RegExp(`\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received|needs?|needed|requires?|required)\\s+${petWater}\\b`).test(
-      normalizedText,
-    )
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+(?:washed|groomed)|(?:needs?|needed|requires?|required)\\s+${careStateNeed})\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b(?:give|gives|giving|feed|feeds|feeding)\\b.*\\b${petCareConsumable}\\b.*\\b${carePetSubjectPhrase}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b(?:give|gives|giving)\\b.*\\b${petWater}\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b(?:give|gives|giving)\\b\\s+${carePetSubjectPhrase}\\b.*\\b${petCareConsumable}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:give|gives|giving|feed|feeds|feeding)\\b\\s+(?:it|them)\\s+${petCareConsumable}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b${petConsumptionAction}\\b\\s+${petCareConsumable}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${petFoodWithDeterminer}\\b.*\\b(?:(?:are|get|gets|got)\\s+)?(?:given|fed)\\b.*\\b(?:to|for)\\s+${carePetSubjectPhrase}\\b(?!.*\\s${petFoodRewardContext})`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b.*\\b${petFoodWithDeterminer}\\b(?!.*\\s${petFoodRewardContext})`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:is|are|get|gets|got)\\s+)(?:given|fed)\\b(?:\\s*(?:[.!?]|$)|\\s+(?:and|then|by|when|while)\\b)`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:(?:needs?|needed|has|had|should|must|will|would)\\s+to\\s+be|(?:should|must|will|would)\\s+be)\\s+(?:fed|given)\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:needs?|needed|requires?|required)\\s+${petFoodWithDeterminer}\\b`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received)\\s+${petFoodWithDeterminer}\\b(?![\\s,.;:!?]+${petFoodRewardContext})`,
+    ).test(normalizedText) ||
+    new RegExp(
+      `\\b${carePetSubjectPhrase}\\b.*\\b(?:gets?|got|receives?|received|needs?|needed|requires?|required)\\s+${petWater}\\b`,
+    ).test(normalizedText)
   );
 }
 
 function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
   const collectionAction =
     /\b(?:catch|catches|catching|collect|collects|collecting|gather|gathers|gathering|grab|grabs|grabbing|gets?|getting|pick|picks|picking|picked)\s*(?:up)?\b/;
-  const avoidanceAction =
-    /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
+  const avoidanceAction = /\b(?:avoid|avoids|avoiding|dodge|dodges|dodging)\b/;
   const collectionNoun =
     /\b(?:(?:stars?|coins?|gems?|items?|rewards?|treasures?|bonuses?|collectibles?)\s+)?(?:pickups?|pick[-\s]+ups?|collectibles?)\b/;
   const projectilePolicyText = normalizedPrompt
@@ -3104,14 +3773,10 @@ function hasPlannerIneligibleCombatRequest(normalizedPrompt: string): boolean {
       /\b(?:(?:a|an|the|some)\s+(?:(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+){0,3}fire|(?:safe|cozy|little|small|big|old|warm|glowing|camp)\s+fire|campfire)\s+(?:at|near|by|in|inside|on)\s+(?:(?:a|an|the|some|safe|cozy|little|small|big|old|stone|wooden)\s+){0,3}[a-z]+(?:[-\s]+[a-z]+){0,3}\b/g,
       "",
     )
-    .replace(
-      /\bfire\s+at\s+night\b/g,
-      "",
-    );
+    .replace(/\bfire\s+at\s+night\b/g, "");
   const projectileObjectWord = String.raw`(?!(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|and|then|while|with|to|for|from|in|on|by|when|if|at|toward|towards|into|against)\b)[a-z]+`;
   const directProjectileObjectWord = projectileObjectWord;
-  const projectileObjectModifier =
-    String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
+  const projectileObjectModifier = String.raw`(?:a|an|the|some|safe|harmless|magic|tiny|big|small|blue|red|green|glowing|sparkly|one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)`;
   const projectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${projectileObjectWord}(?:[-\s]+${projectileObjectWord}){0,3}`;
   const directProjectileObject = String.raw`(?:${projectileObjectModifier}\s+){0,4}${directProjectileObjectWord}(?:[-\s]+${directProjectileObjectWord}){0,3}`;
   const projectileAction = new RegExp(
@@ -3149,32 +3814,23 @@ function hasPlannerIneligibleButtonMechanicRequest(
     .replace(decorativeButtonUsePattern, "")
     .trim();
 
-  if (
-    hasDecorativeButtonUse &&
-    promptWithoutDecorativeButtonUse.length === 0
-  ) {
+  if (hasDecorativeButtonUse && promptWithoutDecorativeButtonUse.length === 0) {
     return false;
   }
 
   const promptForButtonMechanic = hasDecorativeButtonUse
     ? promptWithoutDecorativeButtonUse
     : normalizedPrompt;
-  const buttonPhysicalAction =
-    String.raw`(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using)`;
-  const buttonPronounAction =
-    new RegExp(
-      String.raw`\b(?:${buttonPhysicalAction}|open|opens|opening|unlock|unlocks|unlocking|trigger|triggers|triggering|toggle|toggles|toggling)\s+(?:them|it|those|these)\b|\b${buttonPhysicalAction}\s+one\b`,
-    );
-  const mechanicEffectObject =
-    String.raw`(?:coins?|gems?|items?|objects?|rewards?|stars?|points?|keys?|bridges?)`;
-  const mechanicEffectObjectWithDeterminer =
-    String.raw`(?:(?:a|an|the|one|two|three|some|more)\s+)?${mechanicEffectObject}`;
-  const mechanicTargetObject =
-    String.raw`(?:doors?|gates?|chests?|crates?|safes?|box(?:es)?|gift[-\s]+box(?:es)?|bridges?)`;
-  const pronounSubjectEffect =
-    new RegExp(
-      String.raw`\b(?:they|it|one|those|these)\s+(?:(?:add|adds|adding|award|awards|awarding|create|creates|created|creating|drop|drops|dropping|grant|grants|granting|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing)\s+${mechanicEffectObjectWithDeterminer}\b|(?:give|gives|giving|make|makes|making)\s+${mechanicEffectObjectWithDeterminer}\b(?!\s+(?:(?:extra\s+)?sparkle|look\s+colorful|colorful|shiny|pretty|bright|glittery)\b)|(?:create|creates|created|creating|spawn|spawns|spawning|reveal|reveals|revealing)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:make|makes|making)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b.*\b(?:appear|appears|spawn|spawns|open|opens|unlock|unlocks|reveal|reveals)\b|(?:open|opens|opening|unlock|unlocks|unlocking)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:trigger|triggers|triggering|toggle|toggles|toggling)\b)`,
-    );
+  const buttonPhysicalAction = String.raw`(?:touch|touches|touched|touching|click|clicks|clicked|clicking|press|presses|pressed|pressing|push|pushes|pushed|pushing|activate|activates|activated|activating|(?:step|steps|stepped|stepping)[-\s]?on|tap|taps|tapped|tapping|use|uses|used|using)`;
+  const buttonPronounAction = new RegExp(
+    String.raw`\b(?:${buttonPhysicalAction}|open|opens|opening|unlock|unlocks|unlocking|trigger|triggers|triggering|toggle|toggles|toggling)\s+(?:them|it|those|these)\b|\b${buttonPhysicalAction}\s+one\b`,
+  );
+  const mechanicEffectObject = String.raw`(?:coins?|gems?|items?|objects?|rewards?|stars?|points?|keys?|bridges?)`;
+  const mechanicEffectObjectWithDeterminer = String.raw`(?:(?:a|an|the|one|two|three|some|more)\s+)?${mechanicEffectObject}`;
+  const mechanicTargetObject = String.raw`(?:doors?|gates?|chests?|crates?|safes?|box(?:es)?|gift[-\s]+box(?:es)?|bridges?)`;
+  const pronounSubjectEffect = new RegExp(
+    String.raw`\b(?:they|it|one|those|these)\s+(?:(?:add|adds|adding|award|awards|awarding|create|creates|created|creating|drop|drops|dropping|grant|grants|granting|release|releases|releasing|spawn|spawns|spawning|reveal|reveals|revealing)\s+${mechanicEffectObjectWithDeterminer}\b|(?:give|gives|giving|make|makes|making)\s+${mechanicEffectObjectWithDeterminer}\b(?!\s+(?:(?:extra\s+)?sparkle|look\s+colorful|colorful|shiny|pretty|bright|glittery)\b)|(?:create|creates|created|creating|spawn|spawns|spawning|reveal|reveals|revealing)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:make|makes|making)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b.*\b(?:appear|appears|spawn|spawns|open|opens|unlock|unlocks|reveal|reveals)\b|(?:open|opens|opening|unlock|unlocks|unlocking)\s+(?:(?:a|the)\s+)?${mechanicTargetObject}\b|(?:trigger|triggers|triggering|toggle|toggles|toggling)\b)`,
+  );
   const pronounPassiveAction =
     /\b(?:they|it|one|those|these)\s+(?:is|are)\s+(?:touched|clicked|pressed|pushed|activated|stepped[-\s]?on|tapped|used|opened|unlocked|triggered|toggled)\b/;
   const shorthandPassiveAction = new RegExp(
@@ -3480,6 +4136,7 @@ function applySharedAdventureStarterAssets({
   collectibleEntityId,
   propEntityId,
   inventoryItemId,
+  resolvedAssets,
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
@@ -3488,6 +4145,12 @@ function applySharedAdventureStarterAssets({
   collectibleEntityId: string;
   propEntityId: string;
   inventoryItemId: string;
+  resolvedAssets?: Partial<{
+    player: SharedAssetCatalogEntry;
+    npc: SharedAssetCatalogEntry;
+    collectible: SharedAssetCatalogEntry;
+    prop: SharedAssetCatalogEntry;
+  }>;
 }): GameDocument {
   const selection = selectSharedAssetSet({
     styleContract: "pixi-top-down-adventure-v1",
@@ -3534,34 +4197,33 @@ function applySharedAdventureStarterAssets({
     ],
   });
   const selectedPlayer = selection.selectedBySlot.player;
-  const effectivePackId =
-    selection.preferredPackId ?? selectedPlayer?.packId;
+  const effectivePackId = selection.preferredPackId ?? selectedPlayer?.packId;
   const selectedInEffectivePack = (slotId: string) => {
     const entry = selection.selectedBySlot[slotId];
     return entry?.packId === effectivePackId ? entry : undefined;
   };
-  const matchesRequestedAsset = (
-    entry: SharedAssetCatalogEntry | undefined,
-  ) =>
+  const matchesRequestedAsset = (entry: SharedAssetCatalogEntry | undefined) =>
     entry &&
-    catalogEntryMatchesAdventureIntent(
-      entry,
-      plan.intentFrame.requestedAssets,
-    )
+    catalogEntryMatchesAdventureIntent(entry, plan.intentFrame.requestedAssets)
       ? entry
       : undefined;
-  const npcEntry = matchesRequestedAsset(selectedInEffectivePack("npc"));
-  const collectibleEntry = matchesRequestedAsset(
-    selectedInEffectivePack("collectible"),
-  );
-  const propEntry = matchesRequestedAsset(selectedInEffectivePack("prop"));
-  const playerEntry =
-    selectedPlayer &&
-    selectedPlayer.packId === effectivePackId &&
-    catalogEntryMatchesAdventureIntent(selectedPlayer, [
-      plan.intentFrame.playerRole,
-    ]) &&
-    isCompatibleTopDownAdventurePlayer(selectedPlayer)
+  const npcEntry =
+    resolvedAssets?.npc ??
+    matchesRequestedAsset(selectedInEffectivePack("npc"));
+  const collectibleEntry =
+    resolvedAssets?.collectible ??
+    matchesRequestedAsset(selectedInEffectivePack("collectible"));
+  const propEntry =
+    resolvedAssets?.prop ??
+    matchesRequestedAsset(selectedInEffectivePack("prop"));
+  const playerEntry = resolvedAssets?.player
+    ? resolvedAssets.player
+    : selectedPlayer &&
+        selectedPlayer.packId === effectivePackId &&
+        catalogEntryMatchesAdventureIntent(selectedPlayer, [
+          plan.intentFrame.playerRole,
+        ]) &&
+        isCompatibleTopDownAdventurePlayer(selectedPlayer)
       ? selectedPlayer
       : undefined;
   const selectedEntries = [
@@ -3678,10 +4340,7 @@ function singularizeAdventureAssetToken(token: string): string {
   if (token.length > 4 && token.endsWith("ies")) {
     return `${token.slice(0, -3)}y`;
   }
-  if (
-    token.length > 4 &&
-    /(?:ches|shes|sses|xes|zes|oes)$/.test(token)
-  ) {
+  if (token.length > 4 && /(?:ches|shes|sses|xes|zes|oes)$/.test(token)) {
     return token.slice(0, -2);
   }
   if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) {
@@ -3714,9 +4373,7 @@ function applyCatalogMetadataToAdventureEntity(
       ? collider.shape === "rectangle"
         ? {
             ...collider,
-            size: collider.size
-              ? { ...collider.size }
-              : { ...transform.size },
+            size: collider.size ? { ...collider.size } : { ...transform.size },
           }
         : {
             ...collider,
@@ -3758,6 +4415,7 @@ function applyCatalogMetadataToAdventureEntity(
 function applySharedArcadeStarterAssets({
   document,
   plan,
+  resolvedAssets,
   playerLabel,
   playerRolePromptDerived,
   positiveLabel,
@@ -3765,6 +4423,7 @@ function applySharedArcadeStarterAssets({
 }: {
   document: GameDocument;
   plan: StarterPromptPlan;
+  resolvedAssets?: ResolvedDodgeCollectAssets | ResolvedCatchAvoidAssets;
   playerLabel: string;
   playerRolePromptDerived: boolean;
   positiveLabel: string;
@@ -3780,57 +4439,61 @@ function applySharedArcadeStarterAssets({
     ? requestedTerms.player
     : playerRolePromptDerived
       ? [playerLabel]
-      : requestedTerms.positive.length > 0 &&
-          requestedTerms.negative.length > 0
+      : requestedTerms.positive.length > 0 && requestedTerms.negative.length > 0
         ? []
         : [playerLabel];
-  const selection = selectSharedAssetSet({
-    styleContract: "pixi-overhead-arcade-v1",
-    templateId: plan.templateId,
-    ageBand: plan.ageBand,
-    stableSeed: [
-      plan.promptId,
-      plan.intentFrame.theme,
-      plan.intentFrame.environment,
-    ].join("|"),
-    usageScope: "internal-prototype",
-    intentTerms: [
-      plan.intentFrame.theme,
-      plan.intentFrame.environment,
-    ],
-    slots: [
-      {
-        id: "player",
-        role: "arcade-player-object",
-        required: true,
-        explicitIntentTerms: playerIntentTerms,
-      },
-      {
-        id: "positive",
-        role: "collectible",
-        required: true,
-        explicitIntentTerms: [
-          positiveLabel,
-          ...requestedTerms.positive,
+  const selection = resolvedAssets
+    ? {
+        selectedBySlot: {
+          player: resolvedAssets.player,
+          positive:
+            "collectible" in resolvedAssets
+              ? resolvedAssets.collectible
+              : resolvedAssets.catchObject,
+          negative: resolvedAssets.hazards[0]!.asset,
+          background: resolvedAssets.environment,
+        },
+        unmatchedRequiredSlots: [],
+        preferredPackId: resolvedAssets.environment.packId,
+      }
+    : selectSharedAssetSet({
+        styleContract: "pixi-overhead-arcade-v1",
+        templateId: plan.templateId,
+        ageBand: plan.ageBand,
+        stableSeed: [
+          plan.promptId,
+          plan.intentFrame.theme,
+          plan.intentFrame.environment,
+        ].join("|"),
+        usageScope: "internal-prototype",
+        intentTerms: [plan.intentFrame.theme, plan.intentFrame.environment],
+        slots: [
+          {
+            id: "player",
+            role: "arcade-player-object",
+            required: true,
+            explicitIntentTerms: playerIntentTerms,
+          },
+          {
+            id: "positive",
+            role: "collectible",
+            required: true,
+            explicitIntentTerms: [positiveLabel, ...requestedTerms.positive],
+          },
+          {
+            id: "negative",
+            role: "hazard",
+            required: true,
+            explicitIntentTerms: [negativeLabel, ...requestedTerms.negative],
+          },
+          {
+            id: "background",
+            role: "background",
+            required: false,
+            explicitIntentTerms: requestedTerms.background,
+          },
         ],
-      },
-      {
-        id: "negative",
-        role: "hazard",
-        required: true,
-        explicitIntentTerms: [
-          negativeLabel,
-          ...requestedTerms.negative,
-        ],
-      },
-      {
-        id: "background",
-        role: "background",
-        required: false,
-        explicitIntentTerms: requestedTerms.background,
-      },
-    ],
-  });
+      });
   if (selection.unmatchedRequiredSlots.length > 0) {
     return document;
   }
@@ -3912,8 +4575,7 @@ function applySharedArcadeStarterAssets({
       : undefined;
   };
   const catchEffectAssetId = preferredPresentationAssetId("catchEffect");
-  const hazardWarningAssetId =
-    preferredPresentationAssetId("hazardWarning");
+  const hazardWarningAssetId = preferredPresentationAssetId("hazardWarning");
   const scoreIconAssetId = preferredPresentationAssetId("scoreIcon");
   const livesIconAssetId = preferredPresentationAssetId("livesIcon");
   const timerIconAssetId = preferredPresentationAssetId("timerIcon");
@@ -3942,16 +4604,10 @@ function applySharedArcadeStarterAssets({
         if (entity.kind === "player" && playerEntry) {
           return applyCatalogMetadataToArcadeEntity(entity, playerEntry);
         }
-        if (
-          entity.components.arcadeObject?.role === "catch" &&
-          positiveEntry
-        ) {
+        if (entity.components.arcadeObject?.role === "catch" && positiveEntry) {
           return applyCatalogMetadataToArcadeEntity(entity, positiveEntry);
         }
-        if (
-          entity.components.arcadeObject?.role === "avoid" &&
-          negativeEntry
-        ) {
+        if (entity.components.arcadeObject?.role === "avoid" && negativeEntry) {
           return applyCatalogMetadataToArcadeEntity(entity, negativeEntry);
         }
         return entity;
@@ -4017,10 +4673,8 @@ function applyCatalogMetadataToArcadeEntity(
           ? { ...collider, size: { ...entry.defaultSize } }
           : {
               ...collider,
-              radius: Math.min(
-                entry.defaultSize.width,
-                entry.defaultSize.height,
-              ) / 2,
+              radius:
+                Math.min(entry.defaultSize.width, entry.defaultSize.height) / 2,
             }
         : undefined,
     },
@@ -4972,6 +5626,15 @@ function backgroundColorForEnvironment(environment: string): string {
   if (normalized.includes("jungle")) return "#70b36a";
   if (normalized.includes("village")) return "#b6d58a";
   return "#8fcf7a";
+}
+
+function semanticRoomBackgroundColor(catalogAssetId: string): string {
+  const palette = ["#dbeafe", "#fef3c7", "#fae8ff", "#dcfce7", "#ffe4e6"];
+  const hash = [...catalogAssetId].reduce(
+    (total, character) => total + character.codePointAt(0)!,
+    0,
+  );
+  return palette[hash % palette.length]!;
 }
 
 function sanitizeDerivedText(value: string): string {

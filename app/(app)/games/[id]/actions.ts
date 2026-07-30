@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  addHazardTypeToSavedGame,
+  resolveRuntimeHazardTypeAsset,
+} from "@/lib/chatty/hazardTypeAddition.server";
 import type { ImagePreviewAssetKind } from "@/lib/chatty/imageAssetKinds";
 import {
   acceptPixiChattyImagePreviewForUser,
@@ -18,6 +22,10 @@ import {
 import { filterChattyPrompt } from "@/lib/chatty/promptFilter";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import {
+  filterDomainOperationsForAgePolicy,
+  YOUNG_ARCADE_POLICY_GUIDANCE,
+} from "@/lib/game-engine/agePolicy";
+import {
   logV1BlockedPrompt,
   logV1ChattyOperations,
 } from "@/lib/game-engine/chattyLogging";
@@ -26,6 +34,7 @@ import {
   pixiChattyValidationFeedbackForIssues,
   type PixiChattyValidationFeedback,
 } from "@/lib/game-engine/chattyValidationFeedback";
+import { createDefaultGameDocument } from "@/lib/game-engine/defaultDocument";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import {
   convertDomainOperationsToDocumentOperations,
@@ -45,6 +54,8 @@ import {
   type RestoreGameDocumentVersionResult,
 } from "@/lib/game-engine/restoreDocument";
 import {
+  GAME_DOCUMENT_CHANGED_ERROR,
+  loadGameDocumentForUser,
   saveGameDocumentForUser,
   type SaveGameDocumentResult,
 } from "@/lib/game-engine/saveDocument";
@@ -68,6 +79,10 @@ import {
   type OpenSessionResult,
 } from "@/lib/sessions/openSession";
 import { validateActiveSessionForPseudonym } from "@/lib/sessions/validateActiveSession";
+import {
+  type StarterChildProfile,
+  validatedStarterAgeBandFromChild,
+} from "@/lib/starter-prompts/ageBand";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -87,6 +102,12 @@ export type SendPixiChattyMessageResult =
       reply: string;
       document: GameDocument;
       responseDisposition: "unsupported";
+    }
+  | {
+      ok: true;
+      reply: string;
+      document: GameDocument;
+      responseDisposition: "unchanged";
     }
   | {
       ok: false;
@@ -111,12 +132,17 @@ export async function generatePixiChattyImagePreview(
   prompt: string,
   sessionId: string | null = null,
   assetKind: ImagePreviewAssetKind = "pixi-prop",
+  expectedVersionId?: string | null,
 ): Promise<GenerateChattyImagePreviewResult> {
+  if (expectedVersionId === undefined) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const supabase = await createClient();
   const admin = createAdminClient();
   return generateChattyImagePreviewForUser(supabase, admin, {
     projectId,
     prompt,
+    expectedVersionId,
     assetKind,
     sessionId,
   });
@@ -161,6 +187,7 @@ const V1_PLAY_EVENT_TYPES = new Set(["v1_play_started", "v1_play_ended"]);
 export async function saveGameDocument(
   projectId: string,
   document: GameDocument,
+  expectedVersionId: string | null,
   sessionId: string | null = null,
 ): Promise<SaveGameDocumentResult> {
   const supabase = await createClient();
@@ -199,6 +226,7 @@ export async function saveGameDocument(
     activeChildId,
     projectId,
     document,
+    expectedVersionId,
   });
   if (!result.ok) {
     return result;
@@ -231,7 +259,11 @@ export async function restoreGameDocumentVersion(
   projectId: string,
   versionId: string,
   sessionId: string | null = null,
+  expectedVersionId?: string,
 ): Promise<RestoreGameDocumentVersionResult> {
+  if (!expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const supabase = await createClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -268,6 +300,7 @@ export async function restoreGameDocumentVersion(
     activeChildId,
     projectId,
     versionId,
+    expectedVersionId,
     sessionId: activeSession.sessionId,
   });
   if (result.ok) {
@@ -280,10 +313,14 @@ export async function restoreGameDocumentVersion(
 
 export async function sendPixiChattyMessage(
   projectId: string,
-  document: GameDocument,
+  _document: GameDocument,
   prompt: string,
   sessionId: string | null = null,
+  expectedVersionId?: string | null,
 ): Promise<SendPixiChattyMessageResult> {
+  if (expectedVersionId === undefined) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const trimmedPrompt = prompt.trim();
   if (!trimmedPrompt) {
     return { ok: false, error: "Ask Chatty for a change first." };
@@ -345,11 +382,39 @@ export async function sendPixiChattyMessage(
     return { ok: false, error: promptSafety.systemResponse };
   }
 
+  const loadedDocument = await loadGameDocumentForUser(admin, {
+    authUserId: userData.user.id,
+    activeChildId,
+    projectId,
+  });
+  if (!loadedDocument.ok) {
+    return loadedDocument;
+  }
+  if (loadedDocument.versionId !== expectedVersionId) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
+  const authoritativeDocument =
+    loadedDocument.document ?? createDefaultGameDocument();
+  const { data: childProfile, error: childProfileError } = await admin
+    .from("child_profiles")
+    .select("age_bracket, birth_year")
+    .eq("id", activeChildId)
+    .maybeSingle();
+  if (childProfileError || !childProfile) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+  const ageBand = validatedStarterAgeBandFromChild(
+    childProfile as StarterChildProfile,
+  );
+  if (!ageBand) {
+    return { ok: false, error: "Could not verify this game's age settings." };
+  }
+
   let modelResult;
   try {
     modelResult = await pixiAnthropicChattyModelClient({
       prompt: trimmedPrompt,
-      document,
+      document: authoritativeDocument,
     });
   } catch (error) {
     if (isPixiChattyInvalidEditError(error)) {
@@ -385,14 +450,91 @@ export async function sendPixiChattyMessage(
     return {
       ok: true,
       reply: modelResult.reply,
-      document,
+      document: authoritativeDocument,
       responseDisposition: "unsupported",
     };
   }
 
-  const conversion = convertDomainOperationsToDocumentOperations(
-    document,
+  const hazardTypeAddition = modelResult.envelope.operations.find(
+    (operation) => operation.type === "add-arcade-hazard-type",
+  );
+  if (hazardTypeAddition?.type === "add-arcade-hazard-type") {
+    const addition = await addHazardTypeToSavedGame({
+      admin,
+      userClient: supabase,
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId,
+      expectedVersionId,
+      authoritativeDocument,
+      descriptionTerms: hazardTypeAddition.descriptionTerms,
+      resolveAsset: resolveRuntimeHazardTypeAsset,
+    });
+    if (!addition.ok) return addition;
+    if (!addition.changed) {
+      return {
+        ok: true,
+        reply: addition.guidance,
+        document: addition.document,
+        responseDisposition: "unchanged",
+      };
+    }
+    const responseText = `I added ${addition.label} as another hazard.`;
+    try {
+      const logResult = await logV1ChattyOperations(admin, {
+        authUserId: userData.user.id,
+        activeChildId,
+        projectId,
+        sessionId: activeSession.sessionId,
+        promptText: trimmedPrompt,
+        responseText,
+        proposedOperations: [],
+        appliedOperations: [],
+        domainOperationSummary: {
+          operationType: "add-arcade-hazard-type",
+          resultingHazardTypeCount: addition.resultingHazardTypeCount,
+        },
+        responseDisposition: "accepted",
+      });
+      if (!logResult.ok) {
+        console.warn(
+          "Failed to log V1 Chatty hazard type addition:",
+          logResult.error,
+        );
+      }
+    } catch (error) {
+      console.warn("Failed to log V1 Chatty hazard type addition:", error);
+    }
+    revalidatePath("/my-games");
+    return {
+      ok: true,
+      reply: responseText,
+      document: addition.document,
+      responseDisposition: "accepted",
+      savedVersion: {
+        versionId: addition.versionId,
+        version: addition.version,
+      },
+    };
+  }
+
+  const agePolicy = filterDomainOperationsForAgePolicy(
     modelResult.envelope,
+    ageBand,
+    authoritativeDocument,
+  );
+  if (!agePolicy.envelope) {
+    return {
+      ok: true,
+      reply: agePolicy.guidance ?? YOUNG_ARCADE_POLICY_GUIDANCE,
+      document: authoritativeDocument,
+      responseDisposition: "unchanged",
+    };
+  }
+
+  const conversion = convertDomainOperationsToDocumentOperations(
+    authoritativeDocument,
+    agePolicy.envelope,
   );
   if (!conversion.ok) {
     const validationFeedback = pixiChattyValidationFeedbackWithRepairProposal(
@@ -406,7 +548,7 @@ export async function sendPixiChattyMessage(
     };
   }
 
-  const applied = applyGameDocumentOperations(document, {
+  const applied = applyGameDocumentOperations(authoritativeDocument, {
     schemaVersion: 1,
     operations: conversion.operations,
   });
@@ -422,11 +564,33 @@ export async function sendPixiChattyMessage(
     };
   }
 
+  const operationChanges =
+    applied.operationChanges ?? conversion.operations.map(() => true);
+  const hasBoundaryNoOp = operationChanges.some((changed) => !changed);
+  const responseText = agePolicy.blocked
+    ? [applied.summary?.join(" "), agePolicy.guidance].filter(Boolean).join(" ")
+    : hasBoundaryNoOp || applied.authoritativeSummary
+      ? applied.summary?.join(" ") || modelResult.reply
+      : modelResult.reply;
+  const appliedOperations = conversion.operations.filter(
+    (_, index) => operationChanges[index] !== false,
+  );
+
+  if (applied.changed === false) {
+    return {
+      ok: true,
+      reply: responseText,
+      document: applied.document,
+      responseDisposition: "unchanged",
+    };
+  }
+
   const saveResult = await saveGameDocumentForUser(admin, {
     authUserId: userData.user.id,
     activeChildId,
     projectId,
     document: applied.document,
+    expectedVersionId,
   });
   if (!saveResult.ok) {
     return saveResult;
@@ -439,9 +603,9 @@ export async function sendPixiChattyMessage(
       projectId,
       sessionId: activeSession.sessionId,
       promptText: trimmedPrompt,
-      responseText: modelResult.reply,
+      responseText,
       proposedOperations: conversion.operations,
-      appliedOperations: conversion.operations,
+      appliedOperations,
       responseDisposition: "accepted",
     });
     if (!logResult.ok) {
@@ -454,7 +618,7 @@ export async function sendPixiChattyMessage(
   revalidatePath("/my-games");
   return {
     ok: true,
-    reply: modelResult.reply,
+    reply: responseText,
     document: saveResult.document,
     responseDisposition: "accepted",
     savedVersion: {
@@ -469,7 +633,11 @@ export async function repairPixiKeyDoorQuest(
   document: GameDocument,
   repairProposal: GameDocumentOperationEnvelope | null = null,
   sessionId: string | null = null,
+  expectedVersionId?: string | null,
 ): Promise<RepairPixiKeyDoorQuestResult> {
+  if (expectedVersionId === undefined) {
+    return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+  }
   const context = await resolveActiveEditorEventContext(projectId, sessionId);
   if (!context.ok) {
     return context;
@@ -516,6 +684,7 @@ export async function repairPixiKeyDoorQuest(
     activeChildId: context.activeChildId,
     projectId,
     document: applied.document,
+    expectedVersionId,
   });
   if (!saveResult.ok) {
     return saveResult;

@@ -226,12 +226,63 @@ export type FallingMotionComponent = {
   laneX: number;
 };
 
+export type HazardEntryEdge = "top" | "left" | "right";
+
+export type HazardExitEdge = "bottom" | "left" | "right";
+
+export type HazardMotionProfile =
+  | "straight"
+  | "diagonal"
+  | "weave"
+  | "horizontal-sweep";
+
+export type ArcadeHazardType = {
+  id: string;
+  label: string;
+  baseSpeed: number;
+  speedVariation: number;
+  spawnWeight: number;
+  allowedEntries: HazardEntryEdge[];
+  motionProfiles: HazardMotionProfile[];
+};
+
+export type ArcadeHazardPoolMember = {
+  entityId: string;
+  hazardTypeId: string;
+};
+
+export type ArcadeHazardTypeTuning = {
+  speedMultiplier?: number;
+  spawnWeight?: number;
+  motionProfiles?: HazardMotionProfile[];
+};
+
+export type ArcadeHazardMovementVariety = "straight-only" | "mixed" | "varied";
+
+export type ArcadeHazardConfiguration = {
+  seed: string;
+  poolCapacity: number;
+  types: ArcadeHazardType[];
+  pool: ArcadeHazardPoolMember[];
+  tuning?: {
+    maxConcurrent?: number;
+    frequencyMultiplier?: number;
+    globalSpeedMultiplier?: number;
+    movementVariety?: ArcadeHazardMovementVariety;
+    types?: Record<string, ArcadeHazardTypeTuning>;
+  };
+};
+
 export type SpawnerComponent = {
   seed: string;
   intervalMs: number;
   maxActive: number;
   lanes: number[];
   objectRole: "catch" | "avoid";
+  allowedEntries?: HazardEntryEdge[];
+  motionProfiles?: HazardMotionProfile[];
+  weaveAmplitude?: number;
+  weaveFrequency?: number;
 };
 
 export type ProjectileMotionComponent = {
@@ -350,13 +401,14 @@ export type GameSystem =
         warningMs?: number;
       };
       difficulty?: {
-        preset: "easy" | "normal" | "hard";
+        preset: ArcadeDifficultyPreset;
         speedMultiplier: number;
         spawnRateMultiplier: number;
       };
       checkpoints?: {
         enabled: boolean;
       };
+      hazards?: ArcadeHazardConfiguration;
       presentation?: ArcadePresentation;
     };
 
@@ -367,6 +419,13 @@ export type ArcadePresentation = {
   livesIconAssetId?: string;
   timerIconAssetId?: string;
 };
+
+export type ArcadeDifficultyPreset =
+  | "very-easy"
+  | "easy"
+  | "normal"
+  | "hard"
+  | "very-hard";
 
 export type GameDocumentIssue = {
   path: string;
@@ -379,6 +438,9 @@ export type GameDocumentResult =
       ok: true;
       document: GameDocument;
       summary?: string[];
+      changed?: false;
+      operationChanges?: boolean[];
+      authoritativeSummary?: true;
     }
   | {
       ok: false;
@@ -416,7 +478,58 @@ export type GameDocumentOperation =
     }
   | {
       type: "set-arcade-difficulty";
-      preset: "easy" | "normal" | "hard";
+      preset: ArcadeDifficultyPreset;
+    }
+  | {
+      type: "change-arcade-difficulty";
+      direction: "harder" | "easier";
+    }
+  | {
+      type: "set-arcade-hazard-concurrency";
+      maxConcurrent: number;
+    }
+  | {
+      type: "change-arcade-hazard-concurrency";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-frequency";
+      frequencyMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-frequency";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-global-speed";
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-global-speed";
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-type-speed";
+      hazardTypeId: string;
+      speedMultiplier: number;
+    }
+  | {
+      type: "change-arcade-hazard-type-speed";
+      hazardTypeId: string;
+      direction: "increase" | "decrease";
+    }
+  | {
+      type: "set-arcade-hazard-movement-variety";
+      movementVariety: ArcadeHazardMovementVariety;
+    }
+  | {
+      type: "set-arcade-hazard-type-motion";
+      hazardTypeId: string;
+      motionProfiles: HazardMotionProfile[];
+    }
+  | {
+      type: "increase-arcade-hazard-type-abundance";
+      hazardTypeId: string;
     }
   | {
       type: "set-arcade-spawn-rate";
@@ -602,13 +715,17 @@ export type GameRuntimeState = {
     score: number;
     lives: number;
     retryCount: number;
+    hazardScheduleSequence?: number;
+    hazardSpawnRateMultiplier?: number;
     timerMsRemaining?: number;
+    hitProtectionMsRemaining?: number;
     spawners?: Record<
       string,
       {
         elapsedMs: number;
         sequence: number;
-        warning?: RuntimeArcadePresentationEffect;
+        warning?: RuntimeArcadeSpawnWarning;
+        activeMotion?: RuntimeArcadeHazardMotion;
       }
     >;
     projectiles?: Record<
@@ -638,6 +755,34 @@ export type RuntimeArcadePresentationEffect = {
   size: Size2;
   elapsedMs: number;
   durationMs: number;
+};
+
+export type RuntimeArcadeSpawnWarning = Omit<
+  RuntimeArcadePresentationEffect,
+  "assetId"
+> & {
+  assetId?: string;
+  entryEdge: HazardEntryEdge;
+  profile: HazardMotionProfile;
+  startPosition: Vector2;
+  velocity: Vector2;
+  exitEdge: HazardExitEdge;
+  weavePhase: number;
+  weaveAmplitude: number;
+  weaveFrequency: number;
+};
+
+export type RuntimeArcadeHazardMotion = {
+  entryEdge: HazardEntryEdge;
+  profile: HazardMotionProfile;
+  startPosition: Vector2;
+  velocity: Vector2;
+  exitEdge: HazardExitEdge;
+  elapsedMs: number;
+  hasEnteredWorld: boolean;
+  weavePhase: number;
+  weaveAmplitude: number;
+  weaveFrequency: number;
 };
 
 export type RuntimeInputState = {

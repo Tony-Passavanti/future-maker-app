@@ -24,6 +24,7 @@ function adminClient() {
 async function signUpAndOnboard(
   page: import("@playwright/test").Page,
   email: string,
+  birthYear = "2014",
 ) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(email);
@@ -31,7 +32,7 @@ async function signUpAndOnboard(
   await page.getByRole("button", { name: /sign up/i }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByLabel(/child.s display name/i).fill("Ada");
-  await page.getByLabel(/birth year/i).selectOption("2014");
+  await page.getByLabel(/birth year/i).selectOption(birthYear);
   await page.getByRole("button", { name: /continue/i }).click();
   await expect(page).toHaveURL(/\/my-account$/);
 }
@@ -74,6 +75,25 @@ async function loadCurrentGameDocument(projectId: string) {
         speedMultiplier?: number;
         spawnRateMultiplier?: number;
       };
+      hazards?: {
+        poolCapacity?: number;
+        types?: Array<{ id?: string; label?: string; spawnWeight?: number }>;
+        pool?: Array<{ entityId?: string; hazardTypeId?: string }>;
+        tuning?: {
+          maxConcurrent?: number;
+          frequencyMultiplier?: number;
+          globalSpeedMultiplier?: number;
+          movementVariety?: string;
+          types?: Record<
+            string,
+            {
+              speedMultiplier?: number;
+              spawnWeight?: number;
+              motionProfiles?: string[];
+            }
+          >;
+        };
+      };
       checkpoints?: { enabled?: boolean };
     }>;
     scenes?: Array<{
@@ -89,6 +109,13 @@ async function loadCurrentGameDocument(projectId: string) {
           transform?: {
             position?: { x?: number; y?: number };
             size?: { width?: number; height?: number };
+          };
+          playerControl?: { speed?: number };
+          arcadeObject?: { role?: string };
+          collider?: {
+            shape?: string;
+            size?: { width?: number; height?: number };
+            radius?: number;
           };
           checkpoint?: {
             checkpointId?: string;
@@ -217,6 +244,224 @@ test("Chatty changes arcade lives for a Pixi catch/avoid game", async ({
   await expect(previewHost).toHaveAttribute("data-arcade-lives", "5");
 });
 
+test("Chatty adds one distinct server-owned hazard type atomically", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-add-hazard-type-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Branch Dodge");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(beforeArcade?.hazards?.types?.length).toBe(1);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  const prompt = "Add falling branches as another hazard.";
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I added Falling Branches as another hazard.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const after = await loadCurrentGameDocument(projectId);
+  const afterArcade = after.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(afterArcade?.hazards?.types).toHaveLength(2);
+  const addedType = afterArcade?.hazards?.types?.find(
+    (hazardType) => hazardType.label === "Falling Branches",
+  );
+  expect(addedType?.id).toEqual(expect.any(String));
+  const addedMember = afterArcade?.hazards?.pool?.find(
+    (member) => member.hazardTypeId === addedType?.id,
+  );
+  expect(addedMember?.entityId).toEqual(expect.any(String));
+  const addedEntity = after.scenes
+    ?.flatMap((scene) => scene.entities ?? [])
+    .find((entity) => entity.id === addedMember?.entityId);
+  const copiedAsset = after.assets?.find(
+    (asset) => asset.source?.catalogAssetId === "jungle-vine-loop",
+  );
+  expect(addedEntity?.components?.visual?.assetId).toBe(copiedAsset?.id);
+
+  await page.reload();
+  const reloaded = await loadCurrentGameDocument(projectId);
+  const reloadedArcade = reloaded.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(reloadedArcade?.hazards?.types).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ label: "Falling Branches" }),
+    ]),
+  );
+});
+
+test("Chatty leaves a three-type game unchanged with bounded guidance", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-max-hazard-types-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a very hard bakery game where a mixing bowl catches berry tarts and avoids slow burnt toast, flour puffs, and fast weaving icy gusts, with three hazards at once, frequent spawns, and varied fast movement.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(beforeArcade?.hazards?.types).toHaveLength(3);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add falling branches as another hazard.");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText(
+      "This game already has the maximum of three hazard types.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+
+  expect(await loadCurrentGameDocument(projectId)).toEqual(before);
+});
+
+test("Chatty keeps the complete young arcade profile for protected tuning requests", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const email = `pixi-chatty-young-policy-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email, String(new Date().getUTCFullYear() - 6));
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Young Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Make the arcade harder");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I kept this game comfortable and easy to follow.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const guidance = chatty.getByText(
+    "I kept this game comfortable and easy to follow.",
+    { exact: true },
+  );
+  for (const [index, prompt] of [
+    "Add more hazards",
+    "Spawn hazards more often",
+    "Spawn hazards less often",
+    "Make hazards faster",
+    "Make the rocks slower",
+    "Make movement less predictable",
+    "Make the rocks zigzag",
+    "Add more rocks",
+  ].entries()) {
+    await chatty.getByLabel("Message Chatty").fill(prompt);
+    await chatty.getByRole("button", { name: "Send" }).click();
+    await expect(guidance).toHaveCount(index + 2);
+  }
+
+  await chatty
+    .getByLabel("Message Chatty")
+    .fill("Add falling branches as another hazard.");
+  await chatty.getByRole("button", { name: "Send" }).click();
+  await expect(
+    chatty.getByText("I added Falling Branches as another hazard.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade).toMatchObject({
+    difficulty: {
+      preset: "easy",
+      speedMultiplier: 0.75,
+      spawnRateMultiplier: 0.8,
+    },
+    hazards: {
+      tuning: { maxConcurrent: 1, movementVariety: "straight-only" },
+    },
+  });
+  expect(arcade?.hazards?.tuning?.frequencyMultiplier).toBeUndefined();
+  expect(arcade?.hazards?.tuning?.globalSpeedMultiplier).toBeUndefined();
+  expect(arcade?.hazards?.tuning?.types).toBeUndefined();
+  expect(arcade?.hazards?.types).toHaveLength(2);
+  const protectedEntities =
+    document.scenes
+      ?.flatMap((scene) => scene.entities ?? [])
+      .filter(
+        (entity) =>
+          entity.components?.playerControl ||
+          entity.components?.arcadeObject?.role === "catch" ||
+          entity.components?.arcadeObject?.role === "avoid",
+      ) ?? [];
+  expect(
+    protectedEntities.find((entity) => entity.components?.playerControl)
+      ?.components?.playerControl?.speed,
+  ).toBe(220);
+  for (const entity of protectedEntities.filter(
+    (candidate) => candidate.components?.arcadeObject,
+  )) {
+    const transform = entity.components?.transform?.size;
+    const collider = entity.components?.collider;
+    expect(transform).toBeDefined();
+    if (collider?.shape === "rectangle") {
+      expect(collider.size).toEqual(transform);
+    } else {
+      expect(collider?.radius).toBe(
+        Math.min(transform!.width!, transform!.height!) / 2,
+      );
+    }
+  }
+
+  await page.reload();
+  await expect(page.getByTestId("game-engine-canvas-host")).toHaveAttribute(
+    "data-player-speed",
+    "220",
+  );
+});
+
 test("Chatty changes arcade timer for a Pixi catch/avoid game", async ({
   page,
 }) => {
@@ -318,7 +563,7 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
   await chatty.getByRole("button", { name: "Send" }).click();
 
   await expect(
-    chatty.getByText("I changed the arcade difficulty to hard.", {
+    chatty.getByText("I made the arcade difficulty harder.", {
       exact: true,
     }),
   ).toBeVisible();
@@ -351,6 +596,369 @@ test("Chatty changes arcade difficulty for a Pixi catch/avoid game", async ({
 
   await page.reload();
   await expect(previewHost).toHaveAttribute("data-arcade-score", "0");
+});
+
+test("Chatty adds one simultaneous hazard for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-density-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Busy Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(beforeArcade?.hazards?.poolCapacity).toBe(5);
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Add more hazards");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I made one more hazard appear at the same time.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Add more hazards")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    maxConcurrent: 3,
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.maxConcurrent,
+  ).toBe(3);
+});
+
+test("Chatty changes only hazard spawn frequency for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-frequency-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Frequent Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill("Spawn hazards more often");
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I made hazards spawn more often.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", "Spawn hazards more often")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    frequencyMultiplier: 1.1,
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.frequencyMultiplier,
+  ).toBe(1.1);
+});
+
+test("Chatty changes only one named hazard speed for a Pixi catch/avoid game", async ({
+  page,
+}) => {
+  const email = `pixi-chatty-arcade-named-speed-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill("catch falling stars and avoid rocks");
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Slow Rock Star Catcher");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, gameRouteTimeout);
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const hazardType = beforeArcade?.hazards?.types?.[0];
+  if (!hazardType?.id || !hazardType.label) {
+    throw new Error("Expected a configured named hazard type.");
+  }
+  const prompt = `Make the ${hazardType.label.toLowerCase()} slower`;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText(`I made ${hazardType.label} move slower.`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", prompt)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    types: { [hazardType.id]: { speedMultiplier: 0.9 } },
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.types,
+  ).toEqual({ [hazardType.id]: { speedMultiplier: 0.9 } });
+});
+
+test("Chatty changes only one named hazard motion for a semantic dodge/collect game", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-arcade-named-motion-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a snowy mountain game where a sled courier collects lantern tokens and dodges snow clumps",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByLabel(/game name/i).fill("Weaving Snow Run");
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const hazardType = beforeArcade?.hazards?.types?.[0];
+  if (!hazardType?.id || !hazardType.label) {
+    throw new Error("Expected a configured named hazard type.");
+  }
+  const prompt = `Make the ${hazardType.label.toLowerCase()} zigzag`;
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText(`I made ${hazardType.label} move in a gentle weave.`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", prompt)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    types: {
+      ...beforeArcade?.hazards?.tuning?.types,
+      [hazardType.id]: {
+        ...beforeArcade?.hazards?.tuning?.types?.[hazardType.id],
+        motionProfiles: ["straight", "weave"],
+      },
+    },
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.types?.[hazardType.id]?.motionProfiles,
+  ).toEqual(["straight", "weave"]);
+});
+
+test("Chatty increases only one existing hazard type's abundance", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const email = `pixi-chatty-arcade-abundance-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  await page.goto("/my-games");
+  await page.getByRole("button", { name: /new game/i }).click();
+  const dialog = page.getByRole("dialog", { name: /start a new game/i });
+  await dialog
+    .getByLabel(/starter idea/i)
+    .fill(
+      "Make a bakery game where a mixing bowl catches berry tarts and avoids burnt toast and flour puffs.",
+    );
+  await dialog.getByRole("button", { name: /see plan/i }).click();
+  await dialog.getByRole("button", { name: /make it/i }).click();
+  await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, { timeout: 45_000 });
+  const projectId = page.url().split("/").at(-1)!;
+
+  const sessionMarker = page.getByTestId("editor-session-id");
+  await expect(sessionMarker).toHaveAttribute("data-session-id", /\S+/);
+  const sessionId = (await sessionMarker.getAttribute("data-session-id"))!;
+  const before = await loadCurrentGameDocument(projectId);
+  const beforeArcade = before.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  const targetType = beforeArcade?.hazards?.types?.find(
+    (type) => type.label === "Burnt Toast",
+  );
+  if (!targetType?.id) {
+    throw new Error("Expected the semantic starter's Burnt Toast hazard type.");
+  }
+  const prompt = "Add more burnt toast";
+
+  const chatty = page.getByTestId("editor-chatty-pane");
+  await chatty.getByLabel("Message Chatty").fill(prompt);
+  await chatty.getByRole("button", { name: "Send" }).click();
+
+  await expect(
+    chatty.getByText("I added more Burnt Toast.", { exact: true }),
+  ).toBeVisible();
+
+  const { data: interaction } = await adminClient()
+    .from("ai_interactions")
+    .select("session_id, response_disposition")
+    .eq("prompt_text", prompt)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  expect(interaction).toMatchObject({
+    session_id: sessionId,
+    response_disposition: "accepted",
+  });
+
+  const document = await loadCurrentGameDocument(projectId);
+  const arcade = document.systems?.find(
+    (system) => system.id === "arcade-loop",
+  );
+  expect(arcade?.difficulty).toEqual(beforeArcade?.difficulty);
+  expect(arcade?.hazards?.types).toEqual(beforeArcade?.hazards?.types);
+  expect(arcade?.hazards?.tuning).toEqual({
+    ...beforeArcade?.hazards?.tuning,
+    types: {
+      ...beforeArcade?.hazards?.tuning?.types,
+      [targetType.id]: { spawnWeight: 2 },
+    },
+  });
+
+  await page.reload();
+  const persisted = await loadCurrentGameDocument(projectId);
+  expect(
+    persisted.systems?.find((system) => system.id === "arcade-loop")?.hazards
+      ?.tuning?.types?.[targetType.id]?.spawnWeight,
+  ).toBe(2);
 });
 
 test("Chatty adds an arcade checkpoint for a Pixi catch/avoid game", async ({

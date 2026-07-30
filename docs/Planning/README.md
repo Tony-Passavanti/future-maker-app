@@ -1,0 +1,70 @@
+# Planning Status Index
+
+Read this file before selecting an ExecPlan from `docs/Planning/`. A plan is
+executable only when this index identifies it as active and the plan itself
+satisfies the readiness rules in `AGENTS.md` and `docs/development/PLANS.md`.
+Unchecked boxes in an archived or deferred plan are not authorization to resume
+that work.
+
+## Active
+
+- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md` — Tony accepted
+  the completed Phase 1.5 result on 2026-07-29 and authorized autonomous S6-S9
+  implementation on `feat/ai-first-semantic-starters`. Keep the AI-disabled
+  fallback regex unchanged; record any desired fallback improvements as GitHub
+  follow-up issues. Complete the final review cycle on draft PR #255 and leave
+  it open and unmerged for Tony.
+
+## Gated
+
+No plan is currently waiting on a product gate.
+
+## Deferred and not currently authorized
+
+- `ASYNC_GENERATION_JOBS_EXEC_PLAN.md`
+- `AUDIO_FOUNDATION_EXEC_PLAN.md`
+- `LAYERED_AI_SAFETY_EXEC_PLAN.md`
+
+These plans describe possible future initiatives. Refresh their assumptions
+against current code and obtain explicit prioritization before implementation.
+
+## Completed or status-reconciliation plans still at the planning root
+
+- `AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_1_EXEC_PLAN.md` — S1-S5 and the
+  manual product gate are complete; retained as the direct predecessor to the
+  completed Phase 1.5 plan.
+- `ARCADE_HAZARD_VARIETY_PHASE_1_5_EXEC_PLAN.md` — H0-H14 and terminal review
+  are complete; Tony accepted the manual product gate on 2026-07-29.
+- `CHAT_ONLY_EDITOR_POLISH_EXEC_PLAN.md` — completed historical initiative.
+- `PIXI_FULL_ASSET_RENDERING_EXEC_PLAN.md` — completed historical initiative.
+- `CLEANUP_V1_EXEC_PLAN.md` — stale final-PR status; reconcile it with current
+  GitHub and `main` before deciding whether any work remains. Do not resume it
+  from unchecked boxes alone.
+
+These files remain at the root because this archive change is limited to the
+starter-creation lineage. A later housekeeping change may archive other
+completed initiatives after verifying their final repository state.
+
+## Archived starter-creation history
+
+The following files live under `archive/starter-creation/` and must not be
+executed. They preserve decisions, failures, measurements, and PR history that
+may help an active plan:
+
+- `LLM_INTERPRETED_CREATION_EXEC_PLAN.md` — completed historical architecture;
+  its deterministic-first direction is superseded.
+- `STARTER_PROMPT_ROUTING_EXEC_PLAN.md` — completed routing follow-up;
+  superseded for future free-form interpretation.
+- `STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md` — completed reliability work;
+  superseded for future free-form interpretation.
+- `STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md` — completed diagnostic
+  follow-up; superseded for future free-form interpretation.
+- `SEMANTIC_ASSET_CACHE_EXEC_PLAN.md` — superseded before implementation; its
+  Chatty offer and pgvector-first scope is not the active design.
+- `SHARED_ASSET_AI_INTEGRATION_EXEC_PLAN.md` — completed baseline merged through
+  PR #254; its shipped outputs are inputs to the active Phase 1 plan.
+
+When moving a plan into an archive, add a prominent status banner inside the
+file, update this index, and update all repository references to its archived
+path. Never delete historical plans merely to make the active directory look
+clean.

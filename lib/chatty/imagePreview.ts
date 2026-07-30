@@ -10,7 +10,11 @@ import {
 } from "@/lib/chatty/imageAssetKinds";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
-import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import {
+  GAME_DOCUMENT_CHANGED_ERROR,
+  loadGameDocumentForUser,
+  saveGameDocumentForUser,
+} from "@/lib/game-engine/saveDocument";
 import type {
   GameAssetSource,
   GameDocument,
@@ -80,7 +84,7 @@ function imageGenerationUserMessage(error: unknown) {
   return "I couldn't draw that image right now. Try again in a minute.";
 }
 
-const PREVIEW_TOKEN_VERSION = 2;
+const PREVIEW_TOKEN_VERSION = 3;
 const PREVIEW_TOKEN_TTL_MS = 10 * 60 * 1000;
 const IMAGE_GENERATION_RATE_LIMIT = 5;
 const IMAGE_GENERATION_RATE_LIMIT_WINDOW = "15 minutes";
@@ -106,6 +110,7 @@ type PreviewTokenPayload = {
   contentType: string;
   prompt: string;
   assetKind?: ImagePreviewAssetKind;
+  expectedVersionId?: string | null;
   expiresAt: number;
 };
 
@@ -200,6 +205,9 @@ function verifyPreviewToken({
       typeof payload.prompt === "string" &&
       (payload.assetKind === undefined ||
         isImagePreviewAssetKind(payload.assetKind)) &&
+      (payload.expectedVersionId === undefined ||
+        payload.expectedVersionId === null ||
+        typeof payload.expectedVersionId === "string") &&
       typeof payload.expiresAt === "number" &&
       payload.expiresAt > Date.now();
     return isValid ? (payload as PreviewTokenPayload) : null;
@@ -259,6 +267,7 @@ export async function generateChattyImagePreviewForUser(
     projectId: string;
     prompt: string;
     assetKind?: ImagePreviewAssetKind;
+    expectedVersionId?: string | null;
     sessionId?: string | null;
   },
 ): Promise<GenerateChattyImagePreviewResult> {
@@ -333,6 +342,19 @@ export async function generateChattyImagePreviewForUser(
   if (!activeSession.ok) {
     return activeSession;
   }
+  if (input.expectedVersionId !== undefined) {
+    const loadedDocument = await loadGameDocumentForUser(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId: project.id,
+    });
+    if (!loadedDocument.ok) {
+      return loadedDocument;
+    }
+    if (loadedDocument.versionId !== input.expectedVersionId) {
+      return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+    }
+  }
   const rateLimit = await reserveImageGenerationRequest(admin, {
     pseudonymId,
     projectId: project.id,
@@ -388,6 +410,9 @@ export async function generateChattyImagePreviewForUser(
         contentType: storedPreview.contentType,
         prompt: trimmedPrompt,
         ...(input.assetKind === undefined ? {} : { assetKind }),
+        ...(input.expectedVersionId === undefined
+          ? {}
+          : { expectedVersionId: input.expectedVersionId }),
         expiresAt: Date.now() + PREVIEW_TOKEN_TTL_MS,
       }),
       revisedPrompt: preview.revisedPrompt,
@@ -572,6 +597,12 @@ export async function acceptPixiChattyImagePreviewForUser(
       error: "Generated image preview could not be verified.",
     };
   }
+  if (verifiedPreview.expectedVersionId === undefined) {
+    return {
+      ok: false,
+      error: "This image preview is out of date. Try again.",
+    };
+  }
 
   const pseudonymId = await resolveActivePseudonym(admin, {
     authUserId: userData.user.id,
@@ -632,6 +663,7 @@ export async function acceptPixiChattyImagePreviewForUser(
     activeChildId,
     projectId: input.projectId,
     document: savedAsset.document,
+    expectedVersionId: verifiedPreview.expectedVersionId,
   });
   if (!saveResult.ok) {
     const cleanup = await removeGeneratedGameAsset({

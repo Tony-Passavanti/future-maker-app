@@ -135,6 +135,7 @@ export default async function EditorPage({
       <GameEditor
         projectId={project.id}
         initialDocument={savedDocument.document ?? createDefaultGameDocument()}
+        initialVersionId={savedDocument.versionId}
         initialVersionHistory={versionHistory.versions}
       />
     );

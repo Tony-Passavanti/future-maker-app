@@ -1,5 +1,10 @@
 # Starter Prompt Routing Follow-Up
 
+> **Archived historical plan. Do not execute.** This routing follow-up was
+> completed in July 2026. Its deterministic-first free-form routing direction
+> is superseded by the active AI-first semantic starter creation plans in
+> `docs/Planning/`.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds. It must be maintained in accordance with
@@ -9,7 +14,8 @@ test level, first failing test, why it fails now, out of scope, and likely
 files.
 
 This plan follows and extends
-`docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`. That earlier plan added
+`docs/Planning/archive/starter-creation/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`.
+That earlier plan added
 the New Game plan card, signed starter plan tokens, deterministic starter
 creation, consent-gated AI starter planning, bounded planner output, and planner
 logging. This follow-up fixes a routing gap found on the local
@@ -358,7 +364,8 @@ declined, unavailable, invalid, or rejected.
   before bounded negated-feature validation and exact catalog constraints made
   the focused suites green again.
 - [x] (2026-07-13) Execute the focused planner reliability follow-up in
-  `docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. Repeated local
+  `docs/Planning/archive/starter-creation/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`.
+  Repeated local
   testing returned three plans and two `invalid_planner_output` failures for
   the same correctly classified rocket/stars/asteroids prompt. The follow-up
   added bounded diagnostics, moved deterministic plan structure and environment
@@ -400,7 +407,8 @@ declined, unavailable, invalid, or rejected.
   classifier. An eligible control then exposed capability-context drift when
   `patrol-hazards` was rejected for the selected dodge/collect family.
 - [x] (2026-07-23) Executed the serial C1-C4 follow-up in
-  `docs/Planning/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`: narrow
+  `docs/Planning/archive/starter-creation/STARTER_SAFE_MISS_CLASSIFIER_FOLLOWUP_EXEC_PLAN.md`:
+  narrow
   pre-classifier decisions to literal boundaries, derive classifier context from
   trusted capability rules, add bounded classifier repair guidance, and close
   with observable multi-prompt live acceptance. The exact submarine prompt
@@ -503,8 +511,10 @@ before coding.
   Branch: `docs/starter-routing-docs`
   Target base / PR base: `feat/llm-interpreted-creation`
   Owns: `docs/product/working-features.md`,
-    `docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`,
-    optionally `docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md` if it needs
+    `docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md`,
+    optionally
+    `docs/Planning/archive/starter-creation/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`
+    if it needs
     a cross-reference
   Avoids: production code and tests
   Shared-risk locks: `docs/product/working-features.md`
@@ -1600,7 +1610,8 @@ as one supported starter family and that safe deterministic misses can use the
 consent-gated AI planner. Update this ExecPlan's `Progress`,
 `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` with
 actual implementation results. If the older
-`docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md` needs a short pointer to
+`docs/Planning/archive/starter-creation/LLM_INTERPRETED_CREATION_EXEC_PLAN.md`
+needs a short pointer to
 this follow-up, add it there.
 
 PR D adds diagnostic structure before changing routing behavior. Start from the
@@ -1655,8 +1666,8 @@ Before every slice, read the required repo documents:
     Get-Content docs/development/tdd-rules.md
     Get-Content docs/development/workflow.md
     Get-Content docs/development/PLANS.md
-    Get-Content docs/Planning/LLM_INTERPRETED_CREATION_EXEC_PLAN.md
-    Get-Content docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md
+    Get-Content docs/Planning/archive/starter-creation/LLM_INTERPRETED_CREATION_EXEC_PLAN.md
+    Get-Content docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md
 
 Prepare PR A:
 

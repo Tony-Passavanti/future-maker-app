@@ -1,4 +1,9 @@
+import {
+  effectiveArcadeHazardMotionProfiles,
+  effectiveArcadeHazardMotionProfilesForSpawner,
+} from "./hazardMotion";
 import type {
+  ArcadeHazardConfiguration,
   AssetVisualComponent,
   ColliderComponent,
   EntityComponents,
@@ -11,6 +16,8 @@ import type {
   GameAssetSource,
   GameScene,
   GameSceneTerrain,
+  HazardEntryEdge,
+  HazardMotionProfile,
   TerrainKind,
   Direction,
   PrimitiveVisualComponent,
@@ -32,6 +39,8 @@ const ARCADE_PROJECTILE_MIN_COOLDOWN_MS = 100;
 const ARCADE_PROJECTILE_MAX_COOLDOWN_MS = 2000;
 const ARCADE_PATROL_MIN_SPEED = 10;
 const ARCADE_PATROL_MAX_SPEED = 300;
+const ARCADE_HAZARD_MIN_SPEED = 30;
+const ARCADE_HAZARD_MAX_SPEED = 500;
 const PRIVATE_IMAGE_PREVIEW_SRC_PATTERNS = [
   "/storage/v1/object/sign/image-previews/",
   "/image-previews/",
@@ -119,6 +128,7 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
     inventory: normalizeInventory(document.inventory, "inventory", issues),
   };
 
+  adaptLegacyArcadeHazards(normalized, issues);
   validateDocumentReferences(normalized, issues);
 
   if (issues.length > 0) {
@@ -132,6 +142,70 @@ export const normalizeGameDocument = (input: unknown): GameDocumentResult => {
     ok: true,
     document: normalized,
   };
+};
+
+const adaptLegacyArcadeHazards = (
+  document: GameDocument,
+  issues: GameDocumentIssue[],
+) => {
+  document.systems.forEach((system, systemIndex) => {
+    if (
+      system.id !== "arcade-loop" ||
+      system.hazards ||
+      (system.mode !== "catch-avoid" && system.mode !== "dodge-collect")
+    ) {
+      return;
+    }
+    const avoidSpawners = document.scenes.flatMap((scene) =>
+      scene.entities.filter(
+        (entity) =>
+          entity.components.arcadeObject?.role === "avoid" &&
+          entity.components.spawner?.objectRole === "avoid" &&
+          entity.components.fallingMotion !== undefined,
+      ),
+    );
+    if (avoidSpawners.length === 0) {
+      return;
+    }
+    if (avoidSpawners.length !== 1) {
+      addIssue(
+        issues,
+        `systems[${systemIndex}].hazards`,
+        "invalid_value",
+        "Legacy arcade documents must contain exactly one avoid spawner.",
+      );
+      return;
+    }
+    const entity = avoidSpawners[0];
+    const spawner = entity.components.spawner!;
+    const motion = entity.components.fallingMotion!;
+    if (spawner.maxActive !== 1) {
+      addIssue(
+        issues,
+        `systems[${systemIndex}].hazards`,
+        "invalid_value",
+        "Legacy hazard active limit must match its one-member static pool.",
+      );
+      return;
+    }
+    const hazardTypeId = `${entity.id}-type`;
+    system.hazards = {
+      seed: `${spawner.seed}-hazard-schedule`,
+      poolCapacity: 1,
+      types: [
+        {
+          id: hazardTypeId,
+          label: entity.name,
+          baseSpeed: motion.speedY,
+          speedVariation: 0,
+          spawnWeight: 1,
+          allowedEntries: ["top"],
+          motionProfiles: ["straight"],
+        },
+      ],
+      pool: [{ entityId: entity.id, hazardTypeId }],
+    };
+  });
 };
 
 const normalizeMetadata = (
@@ -1445,7 +1519,52 @@ const normalizeSpawner = (
       maxActive: 1,
       lanes: [0],
       objectRole: "catch",
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+      weaveAmplitude: 32,
+      weaveFrequency: 0.5,
     };
+  }
+
+  const allowedEntries = normalizeHazardEntryEdges(
+    input.allowedEntries,
+    `${path}.allowedEntries`,
+    issues,
+  );
+  const motionProfiles = normalizeHazardMotionProfiles(
+    input.motionProfiles,
+    `${path}.motionProfiles`,
+    issues,
+  );
+  if (
+    allowedEntries.some(
+      (entry) =>
+        !motionProfiles.some((profile) =>
+          isHazardMotionProfileCompatible(entry, profile),
+        ),
+    )
+  ) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_value",
+      "Every entry edge must have at least one motion profile that enters and leaves the world.",
+    );
+  }
+  if (
+    motionProfiles.some(
+      (profile) =>
+        !allowedEntries.some((entry) =>
+          isHazardMotionProfileCompatible(entry, profile),
+        ),
+    )
+  ) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_value",
+      "Every motion profile must support at least one configured entry edge.",
+    );
   }
 
   return {
@@ -1470,8 +1589,122 @@ const normalizeSpawner = (
       `${path}.objectRole`,
       issues,
     ),
+    allowedEntries,
+    motionProfiles,
+    weaveAmplitude:
+      input.weaveAmplitude === undefined
+        ? 32
+        : readNumberInRange(
+            input.weaveAmplitude,
+            `${path}.weaveAmplitude`,
+            16,
+            96,
+            issues,
+          ),
+    weaveFrequency:
+      input.weaveFrequency === undefined
+        ? 0.5
+        : readNumberInRange(
+            input.weaveFrequency,
+            `${path}.weaveFrequency`,
+            0.2,
+            1.5,
+            issues,
+          ),
   };
 };
+
+const normalizeHazardEntryEdges = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): HazardEntryEdge[] => {
+  if (input === undefined) {
+    return ["top"];
+  }
+  if (!Array.isArray(input) || input.length === 0 || input.length > 3) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Allowed entries must contain one through three supported edges.",
+    );
+    return ["top"];
+  }
+
+  const entries = input.map((value, index): HazardEntryEdge => {
+    if (value === "top" || value === "left" || value === "right") {
+      return value;
+    }
+    addIssue(
+      issues,
+      `${path}[${index}]`,
+      "invalid_value",
+      "Hazard entry edge must be top, left, or right.",
+    );
+    return "top";
+  });
+  if (new Set(entries).size !== entries.length) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Hazard entry edges must be unique.",
+    );
+  }
+  return entries;
+};
+
+const normalizeHazardMotionProfiles = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): HazardMotionProfile[] => {
+  if (input === undefined) {
+    return ["straight"];
+  }
+  if (!Array.isArray(input) || input.length === 0 || input.length > 4) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Motion profiles must contain one through four supported values.",
+    );
+    return ["straight"];
+  }
+
+  const profiles = input.map((value, index): HazardMotionProfile => {
+    if (
+      value === "straight" ||
+      value === "diagonal" ||
+      value === "weave" ||
+      value === "horizontal-sweep"
+    ) {
+      return value;
+    }
+    addIssue(
+      issues,
+      `${path}[${index}]`,
+      "invalid_value",
+      "Hazard motion profile is not supported.",
+    );
+    return "straight";
+  });
+  if (new Set(profiles).size !== profiles.length) {
+    addIssue(issues, path, "invalid_value", "Motion profiles must be unique.");
+  }
+  return profiles;
+};
+
+const isHazardMotionProfileCompatible = (
+  entry: HazardEntryEdge,
+  profile: HazardMotionProfile,
+): boolean =>
+  entry === "top"
+    ? profile === "straight" || profile === "diagonal" || profile === "weave"
+    : profile === "straight" ||
+      profile === "diagonal" ||
+      profile === "horizontal-sweep";
 
 const normalizeSpawnerLanes = (
   input: unknown,
@@ -1902,6 +2135,15 @@ const normalizeArcadeLoopSystem = (
             issues,
           ),
         }),
+    ...(input.hazards === undefined
+      ? {}
+      : {
+          hazards: normalizeArcadeHazardConfiguration(
+            input.hazards,
+            `${path}.hazards`,
+            issues,
+          ),
+        }),
     ...(input.presentation === undefined
       ? {}
       : {
@@ -1911,6 +2153,428 @@ const normalizeArcadeLoopSystem = (
             issues,
           ),
         }),
+  };
+};
+
+const normalizeArcadeHazardConfiguration = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard configuration must be an object.",
+    );
+    return {
+      seed: "",
+      poolCapacity: 1,
+      types: [],
+      pool: [],
+    };
+  }
+
+  const types = Array.isArray(input.types)
+    ? input.types.map((typeInput, index) =>
+        normalizeArcadeHazardType(typeInput, `${path}.types[${index}]`, issues),
+      )
+    : (addIssue(
+        issues,
+        `${path}.types`,
+        "invalid_type",
+        "Arcade hazard types must be an array.",
+      ),
+      []);
+  const pool = Array.isArray(input.pool)
+    ? input.pool.map((memberInput, index) =>
+        normalizeArcadeHazardPoolMember(
+          memberInput,
+          `${path}.pool[${index}]`,
+          issues,
+        ),
+      )
+    : (addIssue(
+        issues,
+        `${path}.pool`,
+        "invalid_type",
+        "Arcade hazard pool must be an array.",
+      ),
+      []);
+  if (types.length < 1 || types.length > 3) {
+    addIssue(
+      issues,
+      `${path}.types`,
+      "invalid_value",
+      "Arcade hazard configuration must contain one through three types.",
+    );
+  }
+  if (pool.length < 1 || pool.length > 5) {
+    addIssue(
+      issues,
+      `${path}.pool`,
+      "invalid_value",
+      "Arcade hazard pool must contain one through five members.",
+    );
+  }
+
+  return {
+    seed: readNonEmptyString(input.seed, `${path}.seed`, issues),
+    poolCapacity: readIntegerInRange(
+      input.poolCapacity,
+      `${path}.poolCapacity`,
+      1,
+      5,
+      issues,
+    ),
+    types,
+    pool,
+    ...(input.tuning === undefined
+      ? {}
+      : {
+          tuning: normalizeArcadeHazardTuning(
+            input.tuning,
+            `${path}.tuning`,
+            new Map(types.map((type) => [type.id, type.motionProfiles])),
+            issues,
+          ),
+        }),
+  };
+};
+
+const normalizeArcadeHazardTuning = (
+  input: unknown,
+  path: string,
+  hazardTypeProfiles: Map<string, HazardMotionProfile[]>,
+  issues: GameDocumentIssue[],
+): NonNullable<ArcadeHazardConfiguration["tuning"]> => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard tuning must be an object.",
+    );
+    return {};
+  }
+
+  const frequencyMultiplier =
+    input.frequencyMultiplier === undefined
+      ? undefined
+      : readNumberInRange(
+          input.frequencyMultiplier,
+          `${path}.frequencyMultiplier`,
+          0.5,
+          2,
+          issues,
+        );
+  if (
+    frequencyMultiplier !== undefined &&
+    Math.abs(frequencyMultiplier * 10 - Math.round(frequencyMultiplier * 10)) >=
+      Number.EPSILON * 16
+  ) {
+    addIssue(
+      issues,
+      `${path}.frequencyMultiplier`,
+      "invalid_precision",
+      "Arcade hazard frequency multiplier must use one-decimal increments.",
+    );
+  }
+
+  const globalSpeedMultiplier =
+    input.globalSpeedMultiplier === undefined
+      ? undefined
+      : readOneDecimalHazardMultiplier(
+          input.globalSpeedMultiplier,
+          `${path}.globalSpeedMultiplier`,
+          "Arcade hazard global speed multiplier",
+          issues,
+        );
+  const typeTuning =
+    input.types === undefined
+      ? undefined
+      : normalizeArcadeHazardTypeTuning(
+          input.types,
+          `${path}.types`,
+          hazardTypeProfiles,
+          issues,
+        );
+
+  const movementVariety =
+    input.movementVariety === undefined
+      ? undefined
+      : readArcadeHazardMovementVariety(
+          input.movementVariety,
+          `${path}.movementVariety`,
+          issues,
+        );
+
+  return {
+    ...(input.maxConcurrent === undefined
+      ? {}
+      : {
+          maxConcurrent: readIntegerInRange(
+            input.maxConcurrent,
+            `${path}.maxConcurrent`,
+            1,
+            5,
+            issues,
+          ),
+        }),
+    ...(frequencyMultiplier === undefined ? {} : { frequencyMultiplier }),
+    ...(globalSpeedMultiplier === undefined ? {} : { globalSpeedMultiplier }),
+    ...(movementVariety === undefined ? {} : { movementVariety }),
+    ...(typeTuning === undefined ? {} : { types: typeTuning }),
+  };
+};
+
+const normalizeArcadeHazardTypeTuning = (
+  input: unknown,
+  path: string,
+  hazardTypeProfiles: Map<string, HazardMotionProfile[]>,
+  issues: GameDocumentIssue[],
+): NonNullable<NonNullable<ArcadeHazardConfiguration["tuning"]>["types"]> => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard type tuning must be an object.",
+    );
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(input).map(([hazardTypeId, value]) => {
+      const entryPath = `${path}.${hazardTypeId}`;
+      const configuredProfiles = hazardTypeProfiles.get(hazardTypeId);
+      if (!configuredProfiles) {
+        addIssue(
+          issues,
+          entryPath,
+          "invalid_value",
+          "Arcade hazard tuning must reference an existing hazard type.",
+        );
+      }
+      if (!isRecord(value)) {
+        addIssue(
+          issues,
+          entryPath,
+          "invalid_type",
+          "Arcade hazard type tuning entry must be an object.",
+        );
+        return [hazardTypeId, {}];
+      }
+      const motionProfiles =
+        value.motionProfiles === undefined
+          ? undefined
+          : readArcadeHazardMotionProfileSubset(
+              value.motionProfiles,
+              `${entryPath}.motionProfiles`,
+              configuredProfiles ?? [],
+              issues,
+            );
+      return [
+        hazardTypeId,
+        {
+          ...(value.spawnWeight === undefined
+            ? {}
+            : {
+                spawnWeight: readIntegerInRange(
+                  value.spawnWeight,
+                  `${entryPath}.spawnWeight`,
+                  1,
+                  5,
+                  issues,
+                ),
+              }),
+          ...(value.speedMultiplier === undefined
+            ? {}
+            : {
+                speedMultiplier: readOneDecimalHazardMultiplier(
+                  value.speedMultiplier,
+                  `${entryPath}.speedMultiplier`,
+                  "Arcade hazard type speed multiplier",
+                  issues,
+                ),
+              }),
+          ...(motionProfiles === undefined ? {} : { motionProfiles }),
+        },
+      ];
+    }),
+  );
+};
+
+const readArcadeHazardMovementVariety = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): "straight-only" | "mixed" | "varied" => {
+  if (input === "straight-only" || input === "mixed" || input === "varied") {
+    return input;
+  }
+  addIssue(
+    issues,
+    path,
+    "invalid_value",
+    "Arcade hazard movement variety must be straight-only, mixed, or varied.",
+  );
+  return "straight-only";
+};
+
+const readArcadeHazardMotionProfileSubset = (
+  input: unknown,
+  path: string,
+  configuredProfiles: HazardMotionProfile[],
+  issues: GameDocumentIssue[],
+): HazardMotionProfile[] => {
+  if (!Array.isArray(input) || input.length === 0) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade hazard motion profiles must be a non-empty array.",
+    );
+    return [];
+  }
+  const profiles = input.map((profile, index) => {
+    if (
+      typeof profile !== "string" ||
+      !configuredProfiles.includes(profile as HazardMotionProfile)
+    ) {
+      addIssue(
+        issues,
+        `${path}[${index}]`,
+        "invalid_value",
+        "Arcade hazard motion profile must be configured for its hazard type.",
+      );
+      return "straight";
+    }
+    return profile as HazardMotionProfile;
+  });
+  if (new Set(profiles).size !== profiles.length) {
+    addIssue(
+      issues,
+      path,
+      "invalid_value",
+      "Arcade hazard motion profiles must be unique.",
+    );
+  }
+  return profiles;
+};
+
+const readOneDecimalHazardMultiplier = (
+  input: unknown,
+  path: string,
+  label: string,
+  issues: GameDocumentIssue[],
+): number => {
+  const value = readNumberInRange(input, path, 0.5, 2, issues);
+  if (Math.abs(value * 10 - Math.round(value * 10)) >= Number.EPSILON * 16) {
+    addIssue(
+      issues,
+      path,
+      "invalid_precision",
+      `${label} must use one-decimal increments.`,
+    );
+  }
+  return value;
+};
+
+const normalizeArcadeHazardType = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration["types"][number] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard type must be an object.",
+    );
+    return {
+      id: "",
+      label: "",
+      baseSpeed: ARCADE_HAZARD_MIN_SPEED,
+      speedVariation: 0,
+      spawnWeight: 1,
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+    };
+  }
+  if (input.allowedEntries === undefined) {
+    addIssue(
+      issues,
+      `${path}.allowedEntries`,
+      "invalid_type",
+      "Arcade hazard type allowedEntries is required.",
+    );
+  }
+  if (input.motionProfiles === undefined) {
+    addIssue(
+      issues,
+      `${path}.motionProfiles`,
+      "invalid_type",
+      "Arcade hazard type motionProfiles is required.",
+    );
+  }
+
+  return {
+    id: readId(input.id, `${path}.id`, issues),
+    label: readNonEmptyString(input.label, `${path}.label`, issues),
+    baseSpeed: readNumberInRange(
+      input.baseSpeed,
+      `${path}.baseSpeed`,
+      ARCADE_HAZARD_MIN_SPEED,
+      ARCADE_HAZARD_MAX_SPEED,
+      issues,
+    ),
+    speedVariation: readNumberInRange(
+      input.speedVariation,
+      `${path}.speedVariation`,
+      0,
+      0.25,
+      issues,
+    ),
+    spawnWeight: readIntegerInRange(
+      input.spawnWeight,
+      `${path}.spawnWeight`,
+      1,
+      5,
+      issues,
+    ),
+    allowedEntries: normalizeHazardEntryEdges(
+      input.allowedEntries,
+      `${path}.allowedEntries`,
+      issues,
+    ),
+    motionProfiles: normalizeHazardMotionProfiles(
+      input.motionProfiles,
+      `${path}.motionProfiles`,
+      issues,
+    ),
+  };
+};
+
+const normalizeArcadeHazardPoolMember = (
+  input: unknown,
+  path: string,
+  issues: GameDocumentIssue[],
+): ArcadeHazardConfiguration["pool"][number] => {
+  if (!isRecord(input)) {
+    addIssue(
+      issues,
+      path,
+      "invalid_type",
+      "Arcade hazard pool member must be an object.",
+    );
+    return { entityId: "", hazardTypeId: "" };
+  }
+  return {
+    entityId: readId(input.entityId, `${path}.entityId`, issues),
+    hazardTypeId: readId(input.hazardTypeId, `${path}.hazardTypeId`, issues),
   };
 };
 
@@ -2198,13 +2862,19 @@ const readArcadeDifficultyPreset = (
   input: unknown,
   path: string,
   issues: GameDocumentIssue[],
-): "easy" | "normal" | "hard" => {
-  if (input !== "easy" && input !== "normal" && input !== "hard") {
+): "very-easy" | "easy" | "normal" | "hard" | "very-hard" => {
+  if (
+    input !== "very-easy" &&
+    input !== "easy" &&
+    input !== "normal" &&
+    input !== "hard" &&
+    input !== "very-hard"
+  ) {
     addIssue(
       issues,
       path,
       "invalid_value",
-      "Arcade difficulty preset must be easy, normal, or hard.",
+      "Arcade difficulty preset must be very-easy, easy, normal, hard, or very-hard.",
     );
     return "normal";
   }
@@ -2385,6 +3055,8 @@ const validateDocumentReferences = (
     });
   });
 
+  validateArcadeHazardReferences(document, issues);
+
   document.inventory.items.forEach((item, itemIndex) => {
     if (!assetIds.has(item.assetId)) {
       addIssue(
@@ -2394,6 +3066,195 @@ const validateDocumentReferences = (
         "Inventory item assetId must reference an asset in the manifest.",
       );
     }
+  });
+};
+
+const validateArcadeHazardReferences = (
+  document: GameDocument,
+  issues: GameDocumentIssue[],
+) => {
+  const entitiesById = new Map(
+    document.scenes.flatMap((scene, sceneIndex) =>
+      scene.entities.map(
+        (entity, entityIndex) =>
+          [entity.id, { entity, sceneIndex, entityIndex }] as const,
+      ),
+    ),
+  );
+
+  document.systems.forEach((system, systemIndex) => {
+    if (system.id !== "arcade-loop" || !system.hazards) {
+      return;
+    }
+    const path = `systems[${systemIndex}].hazards`;
+    const { hazards } = system;
+    if (hazards.pool.length !== hazards.poolCapacity) {
+      addIssue(
+        issues,
+        `${path}.pool`,
+        "invalid_value",
+        "Arcade hazard pool length must match pool capacity.",
+      );
+    }
+
+    const seenTypeIds = new Set<string>();
+    hazards.types.forEach((type, typeIndex) => {
+      checkDuplicate(
+        type.id,
+        seenTypeIds,
+        `${path}.types[${typeIndex}].id`,
+        issues,
+      );
+      if (!type.motionProfiles.includes("straight")) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].motionProfiles`,
+          "invalid_value",
+          "Every arcade hazard type must allow straight motion.",
+        );
+      }
+      if (
+        type.motionProfiles.some(
+          (profile) =>
+            !type.allowedEntries.some((entry) =>
+              isHazardMotionProfileCompatible(entry, profile),
+            ),
+        )
+      ) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].motionProfiles`,
+          "invalid_value",
+          "Every hazard motion profile must support a configured entry edge.",
+        );
+      }
+    });
+
+    const typeIds = new Set(hazards.types.map((type) => type.id));
+    const allocatedTypeIds = new Set<string>();
+    const seenEntityIds = new Set<string>();
+    const seenSpawnerSeeds = new Set<string>();
+    hazards.pool.forEach((member, memberIndex) => {
+      const memberPath = `${path}.pool[${memberIndex}]`;
+      checkDuplicate(
+        member.entityId,
+        seenEntityIds,
+        `${memberPath}.entityId`,
+        issues,
+      );
+      if (!typeIds.has(member.hazardTypeId)) {
+        addIssue(
+          issues,
+          `${memberPath}.hazardTypeId`,
+          "missing_reference",
+          "Pool member hazardTypeId must reference a configured hazard type.",
+        );
+      } else {
+        allocatedTypeIds.add(member.hazardTypeId);
+      }
+
+      const referenced = entitiesById.get(member.entityId);
+      if (!referenced) {
+        addIssue(
+          issues,
+          `${memberPath}.entityId`,
+          "missing_reference",
+          "Pool member entityId must reference an existing entity.",
+        );
+        return;
+      }
+      const { entity } = referenced;
+      if (
+        entity.components.arcadeObject?.role !== "avoid" ||
+        !entity.components.spawner ||
+        !entity.components.fallingMotion ||
+        !entity.components.visual
+      ) {
+        addIssue(
+          issues,
+          `${memberPath}.entityId`,
+          "invalid_value",
+          "Pool members must reference spawned visual avoid entities.",
+        );
+        return;
+      }
+      checkDuplicate(
+        entity.components.spawner.seed,
+        seenSpawnerSeeds,
+        `${memberPath}.entityId`,
+        issues,
+      );
+    });
+
+    hazards.types.forEach((type) => {
+      const namedProfiles = hazards.tuning?.types?.[type.id]?.motionProfiles;
+      const movementVariety = hazards.tuning?.movementVariety;
+      if (namedProfiles === undefined && movementVariety === undefined) {
+        return;
+      }
+      const effectiveProfiles = effectiveArcadeHazardMotionProfiles(
+        type.motionProfiles,
+        movementVariety,
+        namedProfiles,
+      );
+      const supportedProfiles = new Set(
+        hazards.pool.flatMap((member) => {
+          if (member.hazardTypeId !== type.id) {
+            return [];
+          }
+          const spawner = entitiesById.get(member.entityId)?.entity.components
+            .spawner;
+          return spawner
+            ? effectiveArcadeHazardMotionProfilesForSpawner(
+                type.motionProfiles,
+                movementVariety,
+                namedProfiles,
+                spawner.motionProfiles ?? ["straight"],
+                spawner.allowedEntries ?? ["top"],
+              )
+            : [];
+        }),
+      );
+      if (
+        effectiveProfiles.some((profile) => !supportedProfiles.has(profile))
+      ) {
+        addIssue(
+          issues,
+          namedProfiles === undefined
+            ? `${path}.tuning.movementVariety`
+            : `${path}.tuning.types.${type.id}.motionProfiles`,
+          "invalid_value",
+          "Arcade hazard motion tuning must leave every effective profile supported by a compatible pool member.",
+        );
+      }
+    });
+
+    const hasUnpooledAvoidSpawner = [...entitiesById.values()].some(
+      ({ entity }) =>
+        entity.components.arcadeObject?.role === "avoid" &&
+        entity.components.spawner?.objectRole === "avoid" &&
+        entity.components.fallingMotion !== undefined &&
+        !seenEntityIds.has(entity.id),
+    );
+    if (hasUnpooledAvoidSpawner) {
+      addIssue(
+        issues,
+        path,
+        "invalid_value",
+        "Every spawned avoid entity must belong to the arcade hazard pool.",
+      );
+    }
+
+    hazards.types.forEach((type, typeIndex) => {
+      if (!allocatedTypeIds.has(type.id)) {
+        addIssue(
+          issues,
+          `${path}.types[${typeIndex}].id`,
+          "missing_reference",
+          "Every arcade hazard type must have at least one pool member.",
+        );
+      }
+    });
   });
 };
 
@@ -2856,14 +3717,44 @@ const validateEntityReferences = (
     }
   }
   if (spawner && entity.components.transform) {
-    const { width } = entity.components.transform.size;
+    const { width, height } = entity.components.transform.size;
+    const allowedEntries = spawner.allowedEntries ?? ["top"];
+    const motionProfiles = spawner.motionProfiles ?? ["straight"];
+    if (
+      motionProfiles.some(
+        (profile) => profile === "weave" || profile === "horizontal-sweep",
+      )
+    ) {
+      const peakOscillationSpeed =
+        (spawner.weaveAmplitude ?? 32) *
+        (spawner.weaveFrequency ?? 0.5) *
+        Math.PI *
+        2;
+      const maximumOscillationSpeed = Math.sqrt(
+        ARCADE_HAZARD_MAX_SPEED ** 2 - ARCADE_HAZARD_MIN_SPEED ** 2,
+      );
+      if (peakOscillationSpeed > maximumOscillationSpeed) {
+        addIssue(
+          issues,
+          `${path}.components.spawner.weaveAmplitude`,
+          "invalid_range",
+          "Oscillation amplitude and frequency must leave room for bounded inward progress.",
+        );
+      }
+    }
     spawner.lanes.forEach((lane, laneIndex) => {
-      if (lane + width <= 0 || lane >= scene.world.size.width) {
+      const missesTopPath =
+        allowedEntries.includes("top") &&
+        (lane + width <= 0 || lane >= scene.world.size.width);
+      const missesSidePath =
+        (allowedEntries.includes("left") || allowedEntries.includes("right")) &&
+        (lane + height <= 0 || lane >= scene.world.size.height);
+      if (missesTopPath || missesSidePath) {
         addIssue(
           issues,
           `${path}.components.spawner.lanes[${laneIndex}]`,
           "invalid_range",
-          "Spawner lanes must cross the scene width.",
+          "Spawner lanes must cross every configured entry edge.",
         );
       }
     });

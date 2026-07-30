@@ -38,6 +38,7 @@ import { PixiChattyPanel } from "./PixiChattyPanel";
 
 type GameEditorProps = {
   initialDocument: GameDocument;
+  initialVersionId?: string | null;
   projectId?: string;
   initialVersionHistory?: GameDocumentVersionSummary[];
 };
@@ -54,6 +55,7 @@ const RESTORE_UNAVAILABLE_MESSAGE =
 
 export function GameEditor({
   initialDocument,
+  initialVersionId = null,
   projectId,
   initialVersionHistory,
 }: GameEditorProps) {
@@ -61,6 +63,7 @@ export function GameEditor({
     <GameEditorStateful
       key={projectId ?? getInitialDocumentIdentityKey(initialDocument)}
       initialDocument={initialDocument}
+      initialVersionId={initialVersionId}
       projectId={projectId}
       initialVersionHistory={initialVersionHistory}
     />
@@ -69,11 +72,17 @@ export function GameEditor({
 
 function GameEditorStateful({
   initialDocument,
+  initialVersionId = null,
   projectId,
   initialVersionHistory,
 }: GameEditorProps) {
   const activeSessionId = useEditorSessionId();
   const [document, setDocument] = useState(initialDocument);
+  const [currentVersionId, setCurrentVersionId] = useState(
+    initialVersionId ??
+      initialVersionHistory?.find((version) => version.isCurrent)?.versionId ??
+      null,
+  );
   const [versionHistory, setVersionHistory] = useState(
     initialVersionHistory ?? [],
   );
@@ -201,6 +210,7 @@ function GameEditorStateful({
     if (!savedVersion) {
       return;
     }
+    setCurrentVersionId(savedVersion.versionId);
 
     setVersionHistory((current) => [
       {
@@ -308,6 +318,7 @@ function GameEditorStateful({
             <PixiChattyPanel
               projectId={projectId}
               document={document}
+              expectedVersionId={currentVersionId}
               sessionId={activeSessionId}
               disabledReason={
                 activeSessionId === null
@@ -324,6 +335,7 @@ function GameEditorStateful({
             sessionId={activeSessionId}
             isChattyPending={isChattyPending}
             versions={versionHistory}
+            expectedVersionId={currentVersionId}
             onRestored={({
               document,
               restoredFromVersion,
@@ -331,6 +343,7 @@ function GameEditorStateful({
               versionId,
             }) => {
               setDocument(document);
+              setCurrentVersionId(versionId);
               setVersionHistory((current) => [
                 {
                   versionId,
@@ -452,7 +465,9 @@ function playerSpeed(document: GameDocument): number | null {
   const startScene = document.scenes.find(
     (scene) => scene.id === document.startSceneId,
   );
-  const player = startScene?.entities.find((entity) => entity.kind === "player");
+  const player = startScene?.entities.find(
+    (entity) => entity.kind === "player",
+  );
 
   return player?.components.playerControl?.speed ?? null;
 }
@@ -492,7 +507,9 @@ function buildArcadePlayOutcomeMetadata({
     finalScore: runtimeView?.arcadeScore ?? null,
     livesRemaining: runtimeView?.arcadeLives ?? null,
     elapsedMs:
-      startedAtMs === null ? 0 : Math.max(0, Math.round(Date.now() - startedAtMs)),
+      startedAtMs === null
+        ? 0
+        : Math.max(0, Math.round(Date.now() - startedAtMs)),
   };
 }
 
@@ -508,12 +525,14 @@ const VersionHistoryPanel = ({
   sessionId,
   isChattyPending,
   versions,
+  expectedVersionId,
   onRestored,
 }: {
   projectId?: string;
   sessionId: string | null;
   isChattyPending: boolean;
   versions: GameDocumentVersionSummary[];
+  expectedVersionId: string | null;
   onRestored: (outcome: RestoreOutcome) => void;
 }) => {
   const [isExpanded, setIsExpanded] = useState(true);
@@ -656,8 +675,7 @@ const VersionHistoryPanel = ({
         'button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])',
       ) ?? [],
     ).filter(
-      (element) =>
-        !element.hasAttribute("disabled") && element.tabIndex !== -1,
+      (element) => !element.hasAttribute("disabled") && element.tabIndex !== -1,
     );
 
     if (focusableElements.length === 0) {
@@ -682,7 +700,7 @@ const VersionHistoryPanel = ({
   }
 
   function handleRestore() {
-    if (!projectId || !sessionId || !selectedVersion) {
+    if (!projectId || !sessionId || !selectedVersion || !expectedVersionId) {
       return;
     }
 
@@ -694,6 +712,7 @@ const VersionHistoryPanel = ({
           projectId,
           selectedVersion.versionId,
           sessionId,
+          expectedVersionId,
         );
         if (!result.ok) {
           setError(result.error);
@@ -777,7 +796,10 @@ const VersionHistoryPanel = ({
         onClick={() => setIsExpanded((current) => !current)}
       >
         <span className="inline-flex min-w-0 items-center gap-2">
-          <History className="text-primary size-4 shrink-0" aria-hidden="true" />
+          <History
+            className="text-primary size-4 shrink-0"
+            aria-hidden="true"
+          />
           <span className="font-heading text-sm font-semibold">History</span>
         </span>
         <ChevronDown

@@ -1,5 +1,9 @@
 # Make safe starter misses reach a self-consistent classifier
 
+> **Archived historical plan. Do not execute.** This diagnostic follow-up was
+> completed in July 2026. Its classifier path is superseded by the active
+> AI-first semantic starter creation plans in `docs/Planning/`.
+
 This ExecPlan is a living document. The sections `Progress`, `Surprises &
 Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to
 date as work proceeds. This document must be maintained in accordance with
@@ -8,8 +12,9 @@ concise TDD slice plan required by `AGENTS.md`: behavior, zone, test level,
 first failing test, why it fails now, out of scope, and likely files.
 
 This follow-up extends
-`docs/Planning/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
-`docs/Planning/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`. Those plans established
+`docs/Planning/archive/starter-creation/STARTER_PROMPT_ROUTING_EXEC_PLAN.md` and
+`docs/Planning/archive/starter-creation/STARTER_PLANNER_RELIABILITY_EXEC_PLAN.md`.
+Those plans established
 the deterministic fast path, consent-gated structured classification, trusted
 template selection, server-owned plan assembly, bounded retries, and post-plan
 safety validation. The work here closes a newly reproduced gap without changing

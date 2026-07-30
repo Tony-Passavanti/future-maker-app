@@ -78,14 +78,20 @@ async function saveDocumentVersion(
   projectId: string,
   pseudonymId: string,
   document: GameDocument,
+  expectedVersionId: string | null,
 ) {
-  const { error } = await admin.rpc("save_game_document_version", {
-    p_project_id: projectId,
-    p_pseudonym_id: pseudonymId,
-    p_schema_version: document.schemaVersion,
-    p_document: JSON.parse(JSON.stringify(document)),
-  });
+  const { data, error } = await admin
+    .rpc("save_game_document_version", {
+      p_project_id: projectId,
+      p_pseudonym_id: pseudonymId,
+      p_schema_version: document.schemaVersion,
+      p_document: JSON.parse(JSON.stringify(document)),
+      p_expected_version_id: expectedVersionId,
+    })
+    .single();
   expect(error).toBeNull();
+  expect(data).not.toBeNull();
+  return (data as { version_id: string }).version_id;
 }
 
 async function createProjectWithHistory(
@@ -106,12 +112,19 @@ async function createProjectWithHistory(
   expect(project).not.toBeNull();
 
   const firstDocument = createDefaultGameDocument();
-  await saveDocumentVersion(admin, project!.id, pseudonymId, firstDocument);
+  const firstVersionId = await saveDocumentVersion(
+    admin,
+    project!.id,
+    pseudonymId,
+    firstDocument,
+    null,
+  );
   await saveDocumentVersion(
     admin,
     project!.id,
     pseudonymId,
     withPlayerSpeed(firstDocument, 275),
+    firstVersionId,
   );
 
   return project!.id as string;

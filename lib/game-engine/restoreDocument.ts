@@ -4,7 +4,10 @@ import type { Json } from "@/types/database.types";
 
 import { normalizeGameDocument } from "./document";
 import { logV1GameVersionRestore } from "./logging";
-import { saveGameDocumentForUser } from "./saveDocument";
+import {
+  createTrustedYoungArcadeHistoricalBaseline,
+  saveGameDocumentForUser,
+} from "./saveDocument";
 import type { GameDocument, GameDocumentIssue } from "./types";
 import {
   ChildOwnershipError,
@@ -47,12 +50,14 @@ export async function restoreGameDocumentVersionForUser(
     activeChildId,
     projectId,
     versionId,
+    expectedVersionId,
     sessionId,
   }: {
     authUserId: string;
     activeChildId: string;
     projectId: string;
     versionId: string;
+    expectedVersionId: string;
     sessionId: string | null;
   },
 ): Promise<RestoreGameDocumentVersionResult> {
@@ -151,6 +156,9 @@ export async function restoreGameDocumentVersionForUser(
     activeChildId,
     projectId,
     document: normalized.document,
+    expectedVersionId,
+    trustedYoungArcadeHistoricalBaseline:
+      createTrustedYoungArcadeHistoricalBaseline(normalized.document),
   });
   if (!saveResult.ok) {
     return saveResult;

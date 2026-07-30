@@ -3,17 +3,124 @@ import { describe, expect, it, vi } from "vitest";
 import { getEntityBounds } from "@/lib/game-engine/collision";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
 import { createRuntimeState, stepRuntime } from "@/lib/game-engine/runtime";
-import type { GameDocument } from "@/lib/game-engine/types";
+import type { ArcadeHazardType, GameDocument } from "@/lib/game-engine/types";
 
 import {
+  allocateArcadeHazardPoolTypeIds,
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isSemanticStarterInterpreterInputPolicySafeText,
   isStarterPlannerOutputPolicySafeText,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
+  it("allows repeated generic references to one key into semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps repeated generic key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then find a key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps repeated long described key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a bright shiny red key, then find a bright shiny red key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps an explicit additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a key and another key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a described additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a red key and another red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a later ordinal key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright red key and fourth bright red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps long distinct key descriptions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright shiny red key and a dark shiny red key to open one gate.",
+      ),
+    ).toBe(false);
+  });
+
+  it("allows a definite generic reference to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a pearl key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allows repeated article-less references to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find red key, then carry red key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allows article-less acquisition and use of one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Pick up red key, then use red key on one door.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allocates every hazard type before filling remaining pool slots by weight", () => {
+    const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
+      id,
+      spawnWeight,
+      label: "hazard",
+      baseSpeed: 150,
+      speedVariation: 0.15,
+      allowedEntries: ["top"],
+      motionProfiles: ["straight"],
+    });
+
+    expect(
+      allocateArcadeHazardPoolTypeIds(
+        [makeType("snow", 1), makeType("wind", 1), makeType("ice", 1)],
+        5,
+      ),
+    ).toEqual(["snow", "wind", "ice", "snow", "wind"]);
+    expect(
+      allocateArcadeHazardPoolTypeIds(
+        [makeType("snow", 5), makeType("wind", 1)],
+        5,
+      ),
+    ).toEqual(["snow", "wind", "snow", "snow", "snow"]);
+  });
+
   it("creates a Pixi starter document for a supported story-adventure prompt", () => {
     const prompt = "a fairy adventure where i save a lost teddy";
 
@@ -46,7 +153,9 @@ describe("starter prompt deterministic generation", () => {
     expect(teddyEntityById.get("quest-item")?.components.visual).toEqual(
       expect.objectContaining({ mode: "asset", assetId: "gem-01" }),
     );
-    expect(teddyEntityById.get("story-goal")?.components.visual).toBeUndefined();
+    expect(
+      teddyEntityById.get("story-goal")?.components.visual,
+    ).toBeUndefined();
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
@@ -614,9 +723,7 @@ describe("starter prompt deterministic generation", () => {
       outcome.document.assets
         .filter((asset) => asset.source?.type === "shared-warehouse")
         .map((asset) => asset.source?.packId),
-    ).toEqual([
-      "moon-garden-adventure-pack",
-    ]);
+    ).toEqual(["moon-garden-adventure-pack"]);
 
     const normalized = normalizeGameDocument(outcome.document);
     expect(normalized.ok).toBe(true);
@@ -838,6 +945,8 @@ describe("starter prompt deterministic generation", () => {
               maxActive: 1,
               lanes: [192, 384, 448],
               objectRole: "avoid",
+              allowedEntries: ["top"],
+              motionProfiles: ["straight", "diagonal", "weave"],
             },
           }),
         }),
@@ -1040,19 +1149,17 @@ describe("starter prompt deterministic generation", () => {
       .sort();
     const sharedManifestAssetIdSet = new Set(sharedManifestAssetIds);
     const referencedSharedAssetIds = [
-      ...new Set(
-        [
-          ...(document?.scenes.flatMap((scene) =>
-            scene.entities.flatMap((entity) =>
-              entity.components.visual?.mode === "asset" &&
-              sharedManifestAssetIdSet.has(entity.components.visual.assetId)
-                ? [entity.components.visual.assetId]
-                : [],
-            ),
-          ) ?? []),
-          ...Object.values(presentation ?? {}),
-        ],
-      ),
+      ...new Set([
+        ...(document?.scenes.flatMap((scene) =>
+          scene.entities.flatMap((entity) =>
+            entity.components.visual?.mode === "asset" &&
+            sharedManifestAssetIdSet.has(entity.components.visual.assetId)
+              ? [entity.components.visual.assetId]
+              : [],
+          ),
+        ) ?? []),
+        ...Object.values(presentation ?? {}),
+      ]),
     ].sort();
     expect(sharedManifestAssetIds).toEqual(referencedSharedAssetIds);
     expect(normalizeGameDocument(document!).ok).toBe(true);
@@ -1083,7 +1190,8 @@ describe("starter prompt deterministic generation", () => {
   it("keeps unsupported catch/avoid combinations entirely on fallback visuals", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Garden Catch",
-      prompt: "make a garden game where a basket catches blooms and avoids weeds",
+      prompt:
+        "make a garden game where a basket catches blooms and avoids weeds",
       ageBand: "8-10",
     });
 
@@ -1247,9 +1355,8 @@ describe("starter prompt deterministic generation", () => {
       blockedReasons: [],
     });
     const backgroundPack = (document: GameDocument | null) =>
-      document?.assets.find(
-        (asset) => asset.source?.role === "background",
-      )?.source?.packId;
+      document?.assets.find((asset) => asset.source?.role === "background")
+        ?.source?.packId;
     const baseline = buildStarterDocumentFromPlan({
       gameName: "Lane Catch",
       plan: buildPlan("sun sail catcher"),
@@ -1441,7 +1548,7 @@ describe("starter prompt deterministic generation", () => {
         entity.components.arcadeObject?.role === "catch" ||
         entity.components.arcadeObject?.role === "avoid",
     );
-    expect(entities).toHaveLength(3);
+    expect(entities).toHaveLength(7);
 
     for (const entity of entities ?? []) {
       expect(entity.components.visual).toEqual(
@@ -1659,6 +1766,136 @@ describe("starter prompt deterministic generation", () => {
     ]);
   });
 
+  it.each([
+    {
+      name: "catch/avoid",
+      prompt: "catch falling stars and avoid rocks",
+      expectedTemplate: "pixi-catch-avoid-arcade",
+      expectedBaseEntityId: "falling-rock",
+    },
+    {
+      name: "dodge/collect",
+      prompt: "make a game where i dodge rolling rocks and collect crystals",
+      expectedTemplate: "pixi-dodge-collect-arcade",
+      expectedBaseEntityId: "falling-hazard",
+    },
+  ])(
+    "creates a five-member one-type hazard pool for $name starters",
+    ({ prompt, expectedTemplate, expectedBaseEntityId }) => {
+      const outcome = buildStarterPromptCreationOutcome({
+        gameName: "Hazard Pool Starter",
+        prompt,
+        ageBand: "8-10",
+      });
+      expect(outcome.kind).toBe("create");
+      if (outcome.kind !== "create") {
+        throw new Error("Expected supported arcade starter.");
+      }
+      expect(outcome.document.metadata.template).toBe(expectedTemplate);
+
+      const arcadeSystem = outcome.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      const hazards =
+        arcadeSystem?.id === "arcade-loop" ? arcadeSystem.hazards : undefined;
+      expect(hazards).toEqual(
+        expect.objectContaining({
+          poolCapacity: 5,
+          types: [
+            expect.objectContaining({
+              id: `${expectedBaseEntityId}-type`,
+              speedVariation: 0.15,
+              spawnWeight: 1,
+              allowedEntries: ["top"],
+              motionProfiles: ["straight", "diagonal", "weave"],
+            }),
+          ],
+        }),
+      );
+      expect(hazards?.pool).toHaveLength(5);
+      expect(new Set(hazards?.pool.map((member) => member.entityId)).size).toBe(
+        5,
+      );
+
+      const pooledEntities = hazards?.pool.map((member) =>
+        outcome.document.scenes[0].entities.find(
+          (entity) => entity.id === member.entityId,
+        ),
+      );
+      expect(pooledEntities).toHaveLength(5);
+      expect(
+        pooledEntities?.every(
+          (entity) =>
+            entity?.components.arcadeObject?.role === "avoid" &&
+            entity.components.spawner !== undefined &&
+            entity.components.fallingMotion !== undefined,
+        ),
+      ).toBe(true);
+      for (const entity of pooledEntities ?? []) {
+        expect(entity?.components.spawner?.allowedEntries).toEqual(["top"]);
+        expect(entity?.components.spawner?.motionProfiles).toEqual([
+          "straight",
+          "diagonal",
+          "weave",
+        ]);
+      }
+      expect(
+        new Set(
+          pooledEntities?.map((entity) => entity!.components.spawner!.seed),
+        ).size,
+      ).toBe(5);
+      expect(
+        new Set(
+          pooledEntities?.map((entity) => {
+            const visual = entity?.components.visual;
+            return visual?.mode === "asset" ? visual.assetId : undefined;
+          }),
+        ),
+      ).toEqual(
+        new Set([
+          pooledEntities?.[0]?.components.visual?.mode === "asset"
+            ? pooledEntities[0].components.visual.assetId
+            : undefined,
+        ]),
+      );
+
+      const normalized = normalizeGameDocument(outcome.document);
+      if (!normalized.ok) {
+        throw new Error(
+          normalized.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      expect(normalized.ok).toBe(true);
+      let runtime = createRuntimeState(normalized.document);
+      let maximumReservedCount = 0;
+      const initialEntryEdges = new Set<string>();
+      const initialMotionProfiles = new Set<string>();
+      for (let frame = 0; frame < 60; frame += 1) {
+        runtime = stepRuntime(normalized.document, runtime, {
+          input: { moveX: 0, moveY: 0, interact: false },
+          deltaMs: 100,
+        });
+        const reservedCount = hazards!.pool.filter(
+          (member) =>
+            runtime.entitiesById[member.entityId]?.active ||
+            runtime.arcade?.spawners?.[member.entityId]?.warning,
+        ).length;
+        for (const member of hazards!.pool) {
+          const warning = runtime.arcade?.spawners?.[member.entityId]?.warning;
+          if (warning) {
+            initialEntryEdges.add(warning.entryEdge);
+            initialMotionProfiles.add(warning.profile);
+          }
+        }
+        maximumReservedCount = Math.max(maximumReservedCount, reservedCount);
+        expect(reservedCount).toBeLessThanOrEqual(2);
+      }
+      expect(maximumReservedCount).toBe(2);
+      expect(initialEntryEdges).toEqual(new Set(["top"]));
+      expect(initialMotionProfiles).toEqual(new Set(["straight"]));
+    },
+  );
+
   it("gives catch/avoid and dodge/collect starters distinct default visuals", () => {
     const catchAvoid = buildStarterPromptCreationOutcome({
       gameName: "Star Basket",
@@ -1832,7 +2069,8 @@ describe("starter prompt deterministic generation", () => {
   it("creates safe first-person soft-shooter arcade variants", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Comet Bubbles",
-      prompt: "make a space ship game where I shoot bubbles at comets and save moons",
+      prompt:
+        "make a space ship game where I shoot bubbles at comets and save moons",
       ageBand: "8-10",
     });
 
@@ -1843,9 +2081,7 @@ describe("starter prompt deterministic generation", () => {
       );
     }
 
-    expect(outcome.document.metadata.template).toBe(
-      "pixi-soft-shooter-arcade",
-    );
+    expect(outcome.document.metadata.template).toBe("pixi-soft-shooter-arcade");
     expect(outcome.plan.intentFrame.playerRole).toBe("space ship");
     expect(outcome.plan.intentFrame.requestedAssets).toEqual([
       "space ship",
@@ -2320,9 +2556,10 @@ describe("starter prompt deterministic generation", () => {
           "Transformed protected maze wording into an original dot-collector maze.",
         ]),
       );
-      expect(JSON.stringify(outcome.document).toLowerCase(), prompt).not.toMatch(
-        /pac[-\s]?man|ghost/,
-      );
+      expect(
+        JSON.stringify(outcome.document).toLowerCase(),
+        prompt,
+      ).not.toMatch(/pac[-\s]?man|ghost/);
     }
   });
 
@@ -2764,9 +3001,7 @@ describe("starter prompt deterministic generation", () => {
         requestedAssets: [],
         socialOrPersistenceRequests: [],
         safetyNotes: [],
-        constraints: [
-          "Create one small single-player top-down starter scene.",
-        ],
+        constraints: ["Create one small single-player top-down starter scene."],
         contradictions: [],
       },
       templateId: "pixi-top-down-adventure",
@@ -2905,10 +3140,9 @@ describe("starter prompt deterministic generation", () => {
         continue;
       }
 
-      expect(
-        isAiStarterPlannerFallbackEligible(outcome.plan),
-        prompt,
-      ).toBe(true);
+      expect(isAiStarterPlannerFallbackEligible(outcome.plan), prompt).toBe(
+        true,
+      );
     }
   });
 
@@ -2929,12 +3163,13 @@ describe("starter prompt deterministic generation", () => {
 
       expect(outcome.kind, prompt).toBe("needs_new_prompt");
       if (outcome.kind !== "needs_new_prompt") {
-        throw new Error(`Expected ambiguous prompt to need planning: ${prompt}`);
+        throw new Error(
+          `Expected ambiguous prompt to need planning: ${prompt}`,
+        );
       }
-      expect(
-        isAiStarterPlannerFallbackEligible(outcome.plan),
-        prompt,
-      ).toBe(true);
+      expect(isAiStarterPlannerFallbackEligible(outcome.plan), prompt).toBe(
+        true,
+      );
     }
   });
 
@@ -3300,10 +3535,9 @@ describe("starter prompt deterministic generation", () => {
       if (outcome.kind !== "needs_new_prompt") {
         throw new Error(`Expected policy prompt to avoid creation: ${prompt}`);
       }
-      expect(
-        isAiStarterPlannerFallbackEligible(outcome.plan),
-        prompt,
-      ).toBe(false);
+      expect(isAiStarterPlannerFallbackEligible(outcome.plan), prompt).toBe(
+        false,
+      );
     }
   });
 
@@ -3355,7 +3589,9 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("Collect coins and shoot stars."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText("Collect coins and shoot asteroids."),
+      isStarterPlannerOutputPolicySafeText(
+        "Collect coins and shoot asteroids.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Collect stars and shoot targets."),
@@ -3402,7 +3638,9 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("Collect coins and throw stars."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText("Collect stars and throw party hats."),
+      isStarterPlannerOutputPolicySafeText(
+        "Collect stars and throw party hats.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3429,9 +3667,9 @@ describe("starter prompt deterministic generation", () => {
         "Shoot bubbles at comets and save moons.",
       ),
     ).toBe(true);
-    expect(isStarterPlannerOutputPolicySafeText("Collect shooting stars.")).toBe(
-      true,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Collect shooting stars."),
+    ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Collect shooting stars at night."),
     ).toBe(true);
@@ -3509,12 +3747,12 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText("Find a magic key to unlock a door."),
+      isStarterPlannerOutputPolicySafeText(
+        "Find a magic key to unlock a door.",
+      ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Find a key to open a safe door.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Find a key to open a safe door."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Open a safe door with one key."),
@@ -3530,9 +3768,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "The door opens with a magic key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("The door opens with a magic key."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3618,22 +3854,16 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Find key patterns near a gate.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Find key patterns near a gate."),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Find a key and decorate a door.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Find a key and decorate a door."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText("Collect keys in a garden."),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Open gift boxes and collect keys.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Open gift boxes and collect keys."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3641,9 +3871,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Collect keys and open gift boxes.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Collect keys and open gift boxes."),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3683,9 +3911,7 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("A gate is opened by a button."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "The gate is unlocked by a switch.",
-      ),
+      isStarterPlannerOutputPolicySafeText("The gate is unlocked by a switch."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("A gate is opened by magic."),
@@ -3699,9 +3925,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Enter a code and the door opens.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Enter a code and the door opens."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Use a password to unlock a gate."),
@@ -3727,9 +3951,9 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("Open a crate using one key."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A key opens a chest."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A key opens a chest.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("A key can open a crate."),
     ).toBe(false);
@@ -3767,9 +3991,7 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("A crate opens using one key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "A chest is opened with one key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("A chest is opened with one key."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3779,25 +4001,23 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("A chest can open with one key."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A chest needs a key."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A chest needs a key.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("A chest requires a key."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A chest uses a key."),
-    ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A crate needs one key."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A chest uses a key.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A crate needs one key.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("A chest needs the silver key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "A key is needed to open a chest.",
-      ),
+      isStarterPlannerOutputPolicySafeText("A key is needed to open a chest."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3805,9 +4025,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "A key is used to open a chest.",
-      ),
+      isStarterPlannerOutputPolicySafeText("A key is used to open a chest."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3830,9 +4048,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Find a key used to open a crate.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Find a key used to open a crate."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3864,26 +4080,20 @@ describe("starter prompt deterministic generation", () => {
         "The safe could unlock with one key.",
       ),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A safe uses one key."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("A safe uses one key.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("The safe requires a key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "A chest is unlocked by a key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("A chest is unlocked by a key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "A chest is opened by one key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("A chest is opened by one key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Open a chest by using one key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Open a chest by using one key."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -3941,9 +4151,9 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("Keys are used for the gates."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("Find keys for gates."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Find keys for gates.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("Open two doors with one key."),
     ).toBe(false);
@@ -3964,20 +4174,18 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("Two doors open with one key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText("Two shiny doors open with one key."),
+      isStarterPlannerOutputPolicySafeText(
+        "Two shiny doors open with one key.",
+      ),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Two doors open with the same key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Two doors open with the same key."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Two doors unlock by one key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Two doors are opened by one key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Two doors are opened by one key."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Both gates open with one key."),
@@ -4018,9 +4226,7 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "Both gates can open with one key.",
-      ),
+      isStarterPlannerOutputPolicySafeText("Both gates can open with one key."),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -4046,9 +4252,9 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("Two doors require a key."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("All gates need a key."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("All gates need a key.")).toBe(
+      false,
+    );
     expect(
       isStarterPlannerOutputPolicySafeText("Each gate requires a key."),
     ).toBe(false);
@@ -4087,7 +4293,9 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("All doors open with one key."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText("Open the second door with one key."),
+      isStarterPlannerOutputPolicySafeText(
+        "Open the second door with one key.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Open a second door with one key."),
@@ -4323,7 +4531,9 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(
-      isStarterPlannerOutputPolicySafeText("Use glitter buttons for decoration."),
+      isStarterPlannerOutputPolicySafeText(
+        "Use glitter buttons for decoration.",
+      ),
     ).toBe(true);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -4592,9 +4802,9 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("Feed a puppy cookies.")).toBe(
       false,
     );
-    expect(isStarterPlannerOutputPolicySafeText("Give treats to a puppy.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Give treats to a puppy."),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Give a puppy treats.")).toBe(
       false,
     );
@@ -4602,7 +4812,9 @@ describe("starter prompt deterministic generation", () => {
       false,
     );
     expect(
-      isStarterPlannerOutputPolicySafeText("A dog follows me and I give it treats."),
+      isStarterPlannerOutputPolicySafeText(
+        "A dog follows me and I give it treats.",
+      ),
     ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
@@ -4616,9 +4828,9 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Pet my cat.")).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Pet cats.")).toBe(false);
-    expect(isStarterPlannerOutputPolicySafeText("The player can pet cats.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("The player can pet cats."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("The player can pet the dog."),
     ).toBe(false);
@@ -4670,9 +4882,9 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("My character pets a dog."),
     ).toBe(false);
-    expect(isStarterPlannerOutputPolicySafeText("The child can pet cats.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("The child can pet cats."),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("A child pets cats.")).toBe(
       false,
     );
@@ -4691,15 +4903,15 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("A puppy needs food.")).toBe(
       false,
     );
-    expect(isStarterPlannerOutputPolicySafeText("A puppy needs some food.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A puppy needs some food."),
+    ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("A cat receives treats.")).toBe(
       false,
     );
-    expect(isStarterPlannerOutputPolicySafeText("A cat receives a treat.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A cat receives a treat."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("A puppy needs food when hungry."),
     ).toBe(false);
@@ -4766,9 +4978,7 @@ describe("starter prompt deterministic generation", () => {
       isStarterPlannerOutputPolicySafeText("I take my dog for a walk."),
     ).toBe(false);
     expect(
-      isStarterPlannerOutputPolicySafeText(
-        "I take the sleepy cat on a walk.",
-      ),
+      isStarterPlannerOutputPolicySafeText("I take the sleepy cat on a walk."),
     ).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("I play with my pet.")).toBe(
       false,
@@ -5000,12 +5210,12 @@ describe("starter prompt deterministic generation", () => {
         "Use glitter buttons as decorations and when tapped, music plays.",
       ),
     ).toBe(false);
-    expect(isStarterPlannerOutputPolicySafeText("Click buttons to get coins.")).toBe(
-      false,
-    );
-    expect(isStarterPlannerOutputPolicySafeText("Touch buttons to get coins.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("Click buttons to get coins."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("Touch buttons to get coins."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText(
         "Use glitter buttons as decorations and touch them for coins.",
@@ -5019,9 +5229,9 @@ describe("starter prompt deterministic generation", () => {
     expect(isStarterPlannerOutputPolicySafeText("A button adds coins.")).toBe(
       false,
     );
-    expect(isStarterPlannerOutputPolicySafeText("A button awards points.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button awards points."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("Coins are added by a button."),
     ).toBe(false);
@@ -5034,12 +5244,12 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("A button releases stars."),
     ).toBe(false);
-    expect(isStarterPlannerOutputPolicySafeText("A button grants points.")).toBe(
-      false,
-    );
-    expect(isStarterPlannerOutputPolicySafeText("A button adds one coin.")).toBe(
-      false,
-    );
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button grants points."),
+    ).toBe(false);
+    expect(
+      isStarterPlannerOutputPolicySafeText("A button adds one coin."),
+    ).toBe(false);
     expect(
       isStarterPlannerOutputPolicySafeText("A button awards one point."),
     ).toBe(false);
@@ -5146,19 +5356,17 @@ describe("starter prompt deterministic generation", () => {
       ),
     ).toBe(true);
     expect(isStarterPlannerOutputPolicySafeText("Add a timer.")).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("Finish in 30 seconds."),
-    ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("Add a countdown clock."),
-    ).toBe(false);
-    expect(isStarterPlannerOutputPolicySafeText("Beat the clock.")).toBe(
+    expect(isStarterPlannerOutputPolicySafeText("Finish in 30 seconds.")).toBe(
       false,
     );
+    expect(isStarterPlannerOutputPolicySafeText("Add a countdown clock.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("Beat the clock.")).toBe(false);
     expect(isStarterPlannerOutputPolicySafeText("Add a clock.")).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("Explore a clock tower."),
-    ).toBe(true);
+    expect(isStarterPlannerOutputPolicySafeText("Explore a clock tower.")).toBe(
+      true,
+    );
     expect(isStarterPlannerOutputPolicySafeText("Add a clock tower.")).toBe(
       true,
     );
@@ -5216,12 +5424,12 @@ describe("starter prompt deterministic generation", () => {
     expect(
       isStarterPlannerOutputPolicySafeText("The blocks are balanced."),
     ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("Keep objects balanced."),
-    ).toBe(false);
-    expect(
-      isStarterPlannerOutputPolicySafeText("A ball bounces around."),
-    ).toBe(false);
+    expect(isStarterPlannerOutputPolicySafeText("Keep objects balanced.")).toBe(
+      false,
+    );
+    expect(isStarterPlannerOutputPolicySafeText("A ball bounces around.")).toBe(
+      false,
+    );
     expect(isStarterPlannerOutputPolicySafeText("Use bouncing rules.")).toBe(
       false,
     );

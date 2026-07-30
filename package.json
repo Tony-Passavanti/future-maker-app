@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
+    "generate:semantic-assets": "tsx --conditions=react-server --env-file=.env.local scripts/generateSemanticAssetIndex.ts",
     "verify": "npm test && npm run lint && npx tsc --noEmit",
     "verify:e2e": "playwright test",
     "format": "prettier --write .",
@@ -49,6 +50,7 @@
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.1",
     "typescript": "^5",
     "vitest": "^4.1.5"
   }

@@ -167,9 +167,7 @@ export const summarizeGameDocumentOperation = (
       };
     case "set-arcade-presentation":
       return {
-        presentation_asset_count: Object.values(
-          operation.presentation,
-        ).length,
+        presentation_asset_count: Object.values(operation.presentation).length,
       };
     case "set-arcade-timer":
       return {
@@ -179,6 +177,51 @@ export const summarizeGameDocumentOperation = (
     case "set-arcade-difficulty":
       return {
         preset: operation.preset,
+      };
+    case "change-arcade-difficulty":
+      return {
+        direction: operation.direction,
+      };
+    case "increase-arcade-hazard-type-abundance":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+      };
+    case "set-arcade-hazard-concurrency":
+      return {
+        max_concurrent: operation.maxConcurrent,
+      };
+    case "change-arcade-hazard-concurrency":
+      return {
+        direction: operation.direction,
+      };
+    case "set-arcade-hazard-frequency":
+      return {
+        frequency_multiplier: operation.frequencyMultiplier,
+      };
+    case "change-arcade-hazard-frequency":
+      return {
+        direction: operation.direction,
+      };
+    case "set-arcade-hazard-global-speed":
+      return { speed_multiplier: operation.speedMultiplier };
+    case "change-arcade-hazard-global-speed":
+      return { direction: operation.direction };
+    case "set-arcade-hazard-type-speed":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        speed_multiplier: operation.speedMultiplier,
+      };
+    case "change-arcade-hazard-type-speed":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        direction: operation.direction,
+      };
+    case "set-arcade-hazard-movement-variety":
+      return { movement_variety: operation.movementVariety };
+    case "set-arcade-hazard-type-motion":
+      return {
+        hazard_type_id: operation.hazardTypeId,
+        motion_profiles: operation.motionProfiles,
       };
     case "set-arcade-spawn-rate":
       return {
