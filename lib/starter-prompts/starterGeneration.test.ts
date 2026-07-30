@@ -10,11 +10,92 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isSemanticStarterInterpreterInputPolicySafeText,
   isStarterPlannerOutputPolicySafeText,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
+  it("allows repeated generic references to one key into semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps repeated generic key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then find a key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps repeated long described key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a bright shiny red key, then find a bright shiny red key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps an explicit additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a key and another key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a described additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a red key and another red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a later ordinal key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright red key and fourth bright red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps long distinct key descriptions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright shiny red key and a dark shiny red key to open one gate.",
+      ),
+    ).toBe(false);
+  });
+
+  it("allows a definite generic reference to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a pearl key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allows repeated article-less references to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find red key, then carry red key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allows article-less acquisition and use of one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Pick up red key, then use red key on one door.",
+      ),
+    ).toBe(true);
+  });
+
   it("allocates every hazard type before filling remaining pool slots by weight", () => {
     const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
       id,

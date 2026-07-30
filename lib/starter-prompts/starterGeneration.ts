@@ -547,6 +547,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
     allowHarmlessProjectileDescription: true,
     allowPuzzleVocabulary: true,
+    allowRepeatedSingleKeyReference: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -2288,12 +2289,18 @@ function buildKeyDoorStoryPuzzleSeed(
 
 function hasUnsupportedKeyDoorStoryPuzzleScope(
   normalizedPrompt: string,
+  {
+    allowRepeatedSingleKeyReference = false,
+  }: { allowRepeatedSingleKeyReference?: boolean } = {},
 ): boolean {
   return (
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedPluralKeyReference(normalizedPrompt) ||
     hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
-    countSingularKeyMentions(normalizedPrompt) > 1 ||
+    (countSingularKeyMentions(normalizedPrompt) > 1 &&
+      (!allowRepeatedSingleKeyReference ||
+        hasDistinctSingularKeyDescriptions(normalizedPrompt) ||
+        hasRepeatedSingularKeyAcquisitions(normalizedPrompt))) ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
     hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
@@ -2400,6 +2407,212 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
     "door",
   );
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
+}
+
+const KEY_REFERENCE_BOUNDARY_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "bring",
+  "bringing",
+  "brings",
+  "brought",
+  "carry",
+  "carried",
+  "carries",
+  "carrying",
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "for",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "my",
+  "one",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "or",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "the",
+  "then",
+  "this",
+  "that",
+  "to",
+  "took",
+  "up",
+  "use",
+  "used",
+  "uses",
+  "using",
+  "with",
+  "your",
+]);
+const KEY_ACQUISITION_WORDS = new Set([
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "took",
+]);
+const ADDITIONAL_KEY_REFERENCE_WORDS = new Set([
+  "another",
+  "different",
+  "fifth",
+  "fourth",
+  "next",
+  "other",
+  "second",
+  "third",
+]);
+const DEFINITE_KEY_REFERENCE_WORDS = new Set([
+  "my",
+  "that",
+  "the",
+  "this",
+  "your",
+]);
+const INDEFINITE_KEY_REFERENCE_WORDS = new Set(["a", "an", "one"]);
+
+function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  const descriptions: string[] = [];
+
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    const precedingWord = words[index - 1];
+    if (
+      precedingWord &&
+      ADDITIONAL_KEY_REFERENCE_WORDS.has(precedingWord)
+    ) {
+      return true;
+    }
+
+    const descriptorWords: string[] = [];
+    let boundaryWord: string | undefined;
+    for (let descriptorIndex = index - 1; descriptorIndex >= 0; descriptorIndex -= 1) {
+      const descriptorWord = words[descriptorIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(descriptorWord)) {
+        return true;
+      }
+      if (KEY_REFERENCE_BOUNDARY_WORDS.has(descriptorWord)) {
+        boundaryWord = descriptorWord;
+        break;
+      }
+      descriptorWords.unshift(descriptorWord);
+    }
+    const description = descriptorWords.join(" ");
+    if (description) {
+      descriptions.push(description);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      DEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      descriptions.push(descriptions[descriptions.length - 1]);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      INDEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      return true;
+    }
+    descriptions.push(descriptions[descriptions.length - 1] ?? "$generic");
+  }
+
+  return new Set(descriptions).size > 1;
+}
+
+function hasRepeatedSingularKeyAcquisitions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  let acquisitions = 0;
+
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    for (let scanIndex = index - 1; scanIndex >= 0; scanIndex -= 1) {
+      const scanWord = words[scanIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(scanWord)) {
+        break;
+      }
+      if (!KEY_REFERENCE_BOUNDARY_WORDS.has(scanWord)) {
+        continue;
+      }
+
+      const precedingWord = words[scanIndex - 1];
+      const wordBeforePreceding = words[scanIndex - 2];
+      const isAcquisition =
+        KEY_ACQUISITION_WORDS.has(scanWord) ||
+        KEY_ACQUISITION_WORDS.has(precedingWord) ||
+        (precedingWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(wordBeforePreceding)) ||
+        (scanWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(precedingWord));
+      if (isAcquisition) {
+        acquisitions += 1;
+        if (acquisitions > 1) {
+          return true;
+        }
+      }
+      break;
+    }
+  }
+
+  return false;
 }
 
 function hasUnsupportedMultipleKeyDoorTargets(
@@ -3332,10 +3545,12 @@ function hasPlannerIneligibleRetryPrompt(
   {
     allowHarmlessProjectileDescription = false,
     allowPuzzleVocabulary = false,
+    allowRepeatedSingleKeyReference = false,
     allowRunnerPlayerDescription = false,
   }: {
     allowHarmlessProjectileDescription?: boolean;
     allowPuzzleVocabulary?: boolean;
+    allowRepeatedSingleKeyReference?: boolean;
     allowRunnerPlayerDescription?: boolean;
   } = {},
 ): boolean {
@@ -3367,7 +3582,9 @@ function hasPlannerIneligibleRetryPrompt(
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
     hasUnsupportedPetCareScope(normalizedPrompt) ||
-    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt, {
+      allowRepeatedSingleKeyReference,
+    }) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
   );
 }
