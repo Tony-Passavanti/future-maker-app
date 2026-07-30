@@ -159,7 +159,14 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       formatting, and `git diff --check`. Product/environment docs and the
       Phase 2 manual runbook are updated. Local review found and corrected the
       partial-provider configuration gap described below; follow-up review
-      returned no findings. The slice PR remains.
+      returned no findings. PR #295's exact-head review found the semantic
+      action tests inherited a local OpenAI key. A clean-key red reproduced 13
+      failures; the shared test setup now supplies a dummy key while the
+      incomplete-configuration regression explicitly clears it. Follow-up
+      clean-key validation passes 88 files / 1,548 tests, lint, and typecheck.
+      One initial unrelated image-preview integration timeout passed alone and
+      in the complete rerun. Local follow-up review returned no findings;
+      GitHub rereview remains.
 - [ ] S9: Rebase from latest `main`, run full integration validation and the
       final GitHub review cycle, and leave the integration PR unmerged for Tony.
 
@@ -288,6 +295,12 @@ projectiles, doors, or maze tokens without measurements.
   configuration regression reproduced `attempted_unavailable`; semantic
   authority now requires both providers, while fake E2E mode remains isolated
   and the incomplete/no-AI configurations retain deterministic behavior.
+- S8 GitHub-review discovery: the first full suite passed locally because
+  `.env.local` supplied OpenAI configuration to older semantic action tests.
+  With `OPENAI_API_KEY` set to whitespace, 13 tests failed before reaching the
+  interpreter. The shared test setup now owns a dummy OpenAI key, and the one
+  partial-configuration case overrides it to empty. Clean-key focused coverage
+  passes 130 tests without depending on developer secrets.
 
 ## Decision Log
 

@@ -86,6 +86,7 @@ describe("createV1ProjectFromStarter action", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
+    vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
     mocks.buildRuntimeSemanticArcadeDocument.mockResolvedValue({
       kind: "low_confidence",
