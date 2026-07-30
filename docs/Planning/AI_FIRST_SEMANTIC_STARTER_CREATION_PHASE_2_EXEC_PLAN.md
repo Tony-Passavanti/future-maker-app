@@ -144,7 +144,7 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       GitHub review and squash-merged as integration commit `903a993`. Its
       final head passed 200 focused tests, all 1,538 unit/integration tests,
       lint, typecheck, and formatting.
-- [ ] (2026-07-29) S8 active on `feat/semantic-authority-evaluation`:
+- [x] (2026-07-29) S8: On `feat/semantic-authority-evaluation`,
       configured semantic AI is authoritative while the no-key deterministic
       result stays unchanged. Genuine red action and browser failures were
       captured; seven AI-family paraphrases plus the no-AI fallback now pass,
@@ -165,10 +165,17 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       incomplete-configuration regression explicitly clears it. Follow-up
       clean-key validation passes 88 files / 1,548 tests, lint, and typecheck.
       One initial unrelated image-preview integration timeout passed alone and
-      in the complete rerun. Local follow-up review returned no findings;
-      GitHub rereview remains.
-- [ ] S9: Rebase from latest `main`, run full integration validation and the
-      final GitHub review cycle, and leave the integration PR unmerged for Tony.
+      in the complete rerun. Local follow-up review returned no findings. PR
+      #295's exact-head rereview found no major issues, and the slice
+      squash-merged as integration commit `ecfbc80`.
+- [ ] (2026-07-29) S9 active on `chore/semantic-phase2-integration`: fetched
+      latest `origin/main` at `bc9a5a8`; the ancestry check passes and the
+      comparison is 0 main-only / 49 integration-only commits. No reconciliation
+      commit or history rewrite is required. From a fresh worktree, clean-key
+      validation passes 88 files /
+      1,548 tests, lint, typecheck, all 23 starter/My Games browser journeys,
+      and the optimized Next.js production build. The S9 documentation PR and
+      PR #255 latest-head review remain.
 
 ## Parallelization Plan
 
@@ -347,9 +354,34 @@ projectiles, doors, or maze tokens without measurements.
 
 ## Outcomes & Retrospective
 
-Not started. At S9, summarize the family coverage, evaluation pass rates,
-manual-gate feedback, remaining unsupported mechanics, final integration PR,
-and any production-readiness work intentionally deferred.
+Phase 2 extends the accepted typed semantic route to all seven currently
+available starter families: dodge/collect, catch/avoid, harmless soft shooter,
+top-down adventure, maze/dot collector, key/door puzzle, and customization
+room. S6 PR #291 merged as `5c9abf7`, S7 PR #293 merged as `903a993`, and S8 PR
+#295 merged as `ecfbc80`. The AI-disabled deterministic fallback regex and
+vocabulary were not changed.
+
+Automated evaluation passes nine semantic-authority configuration cases, 142
+focused contract/action/generation tests, the complete 88-file / 1,548-test
+suite, and 23 integrated starter/My Games browser journeys. The final S9 run
+also passes lint, typecheck, and an optimized production build. The 49-case
+seven-family wording/refusal/safety corpus is curated for live/manual provider
+evaluation; static completeness checks do not substitute for model-quality,
+latency, drift, or real-embedding evaluation.
+
+The remaining product boundary deliberately excludes arbitrary mechanics,
+online multiplayer/chat, public sharing or marketplaces, protected-layout
+clones, combat/injury, arbitrary keypad logic, photo uploads, and other roles
+outside the seven typed builders. Follow-up issue #292 records broader benign
+soft-shooter wording for the no-AI fallback, and issue #294 records the
+cross-family no-AI paraphrase gap.
+
+PR #255 remains the final integration PR to `main` and must remain open and
+unmerged. Phase 2 manual feedback is pending Tony's execution of
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_MANUAL_TEST_RUNBOOK.md`.
+Production-readiness work intentionally deferred to that evidence includes
+live semantic-quality pass rates, provider latency/reliability measurements,
+and any catalog-confidence tuning revealed by real prompts.
 
 ## Context and Orientation
 
