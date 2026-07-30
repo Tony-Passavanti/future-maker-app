@@ -1411,6 +1411,40 @@ describe("V1 game document operations", () => {
     expect(invalidDirection.ok).toBe(false);
   });
 
+  it("treats repeated exact hazard concurrency as unchanged", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+
+    const first = applyGameDocumentOperation(outcome.document, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 3,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) {
+      throw new Error(first.issues.map((issue) => issue.message).join("\n"));
+    }
+
+    const repeated = applyGameDocumentOperation(first.document, {
+      type: "set-arcade-hazard-concurrency",
+      maxConcurrent: 3,
+    });
+
+    expect(repeated).toEqual(
+      expect.objectContaining({
+        ok: true,
+        changed: false,
+        document: first.document,
+      }),
+    );
+  });
+
   it("changes hazard frequency without changing other tuning axes", () => {
     const outcome = buildStarterPromptCreationOutcome({
       gameName: "Star Catcher",
