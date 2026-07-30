@@ -2466,6 +2466,36 @@ const KEY_REFERENCE_BOUNDARY_WORDS = new Set([
   "with",
   "your",
 ]);
+const KEY_ACQUISITION_WORDS = new Set([
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "took",
+]);
 const ADDITIONAL_KEY_REFERENCE_WORDS = new Set([
   "another",
   "different",
@@ -2547,12 +2577,42 @@ function hasRepeatedSingularKeyAcquisitions(normalizedPrompt: string): boolean {
     /\bkey[-\s]+doors?\b/g,
     "door",
   );
-  const acquisitionPattern = new RegExp(
-    String.raw`\b(?:collects?|collecting|finds?|finding|found|gets?|getting|got|grabs?|grabbing|grabbed|obtains?|obtaining|obtained|picks?\s+up|picking\s+up|picked\s+up|takes?|taking|took)\s+(?:(?:a|an|one|the)\s+)?(?:(?!(?:and|or|then|to|for)\b)[a-z][a-z-]*\s+){0,2}key\b`,
-    "g",
-  );
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  let acquisitions = 0;
 
-  return (promptWithoutMechanicLabel.match(acquisitionPattern)?.length ?? 0) > 1;
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    for (let scanIndex = index - 1; scanIndex >= 0; scanIndex -= 1) {
+      const scanWord = words[scanIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(scanWord)) {
+        break;
+      }
+      if (!KEY_REFERENCE_BOUNDARY_WORDS.has(scanWord)) {
+        continue;
+      }
+
+      const precedingWord = words[scanIndex - 1];
+      const wordBeforePreceding = words[scanIndex - 2];
+      const isAcquisition =
+        KEY_ACQUISITION_WORDS.has(scanWord) ||
+        KEY_ACQUISITION_WORDS.has(precedingWord) ||
+        (precedingWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(wordBeforePreceding)) ||
+        (scanWord === "up" &&
+          KEY_ACQUISITION_WORDS.has(precedingWord));
+      if (isAcquisition) {
+        acquisitions += 1;
+        if (acquisitions > 1) {
+          return true;
+        }
+      }
+      break;
+    }
+  }
+
+  return false;
 }
 
 function hasUnsupportedMultipleKeyDoorTargets(

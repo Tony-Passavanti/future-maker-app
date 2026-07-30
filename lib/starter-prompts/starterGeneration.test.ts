@@ -32,6 +32,14 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
   });
 
+  it("keeps repeated long described key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a bright shiny red key, then find a bright shiny red key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
   it("keeps an explicit additional key out of semantic interpretation", () => {
     expect(
       isSemanticStarterInterpreterInputPolicySafeText(
