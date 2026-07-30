@@ -1344,6 +1344,10 @@ describe("V1 game document operations", () => {
     );
     smallPoolArcade.hazards.pool = smallPoolArcade.hazards.pool.slice(0, 2);
     smallPoolArcade.hazards.poolCapacity = 2;
+    smallPoolArcade.hazards.tuning = {
+      ...smallPoolArcade.hazards.tuning,
+      maxConcurrent: 3,
+    };
     for (const scene of smallPool.scenes) {
       scene.entities = scene.entities.filter(
         (entity) => !removedIds.has(entity.id),
