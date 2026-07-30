@@ -2687,6 +2687,9 @@ const summarizeOperation = (
     }
     case "set-arcade-hazard-concurrency": {
       const hazards = source ? findArcadeLoopSystem(source).hazards : undefined;
+      if (hazards?.tuning?.maxConcurrent === operation.maxConcurrent) {
+        return `Arcade hazard concurrency is already ${operation.maxConcurrent}.`;
+      }
       if (hazards && operation.maxConcurrent > hazards.poolCapacity) {
         return "Arcade hazard concurrency is already at maximum for this game.";
       }

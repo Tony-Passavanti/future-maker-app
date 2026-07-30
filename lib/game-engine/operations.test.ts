@@ -1441,6 +1441,7 @@ describe("V1 game document operations", () => {
         ok: true,
         changed: false,
         document: first.document,
+        summary: ["Arcade hazard concurrency is already 3."],
       }),
     );
   });
