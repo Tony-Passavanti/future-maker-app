@@ -2299,7 +2299,8 @@ function hasUnsupportedKeyDoorStoryPuzzleScope(
     hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
     (countSingularKeyMentions(normalizedPrompt) > 1 &&
       (!allowRepeatedSingleKeyReference ||
-        hasDistinctSingularKeyDescriptions(normalizedPrompt))) ||
+        hasDistinctSingularKeyDescriptions(normalizedPrompt) ||
+        hasRepeatedSingularKeyAcquisitions(normalizedPrompt))) ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
     hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
@@ -2424,6 +2425,19 @@ function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
     .filter(Boolean);
 
   return new Set(descriptions).size > 1;
+}
+
+function hasRepeatedSingularKeyAcquisitions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const acquisitionPattern = new RegExp(
+    String.raw`\b(?:collects?|collecting|finds?|finding|found|gets?|getting|got|grabs?|grabbing|grabbed|obtains?|obtaining|obtained|picks?\s+up|picking\s+up|picked\s+up|takes?|taking|took)\s+(?:(?:a|an|one|the)\s+)?(?:(?!(?:and|or|then|to|for)\b)[a-z][a-z-]*\s+){0,2}key\b`,
+    "g",
+  );
+
+  return (promptWithoutMechanicLabel.match(acquisitionPattern)?.length ?? 0) > 1;
 }
 
 function hasUnsupportedMultipleKeyDoorTargets(

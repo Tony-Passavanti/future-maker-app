@@ -24,6 +24,14 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(true);
   });
 
+  it("keeps repeated generic key acquisitions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then find a key to unlock one door.",
+      ),
+    ).toBe(false);
+  });
+
   it("allocates every hazard type before filling remaining pool slots by weight", () => {
     const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
       id,
