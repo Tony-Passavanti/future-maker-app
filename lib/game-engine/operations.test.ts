@@ -2028,9 +2028,145 @@ describe("V1 game document operations", () => {
     expect(oscillatingClamped).toEqual(
       expect.objectContaining({
         ok: true,
-        summary: [expect.stringContaining("limited to the safe maximum")],
+        changed: false,
+        summary: [
+          expect.stringMatching(/already.*limited to the safe maximum/i),
+        ],
       }),
     );
+    if (!oscillatingClamped.ok) {
+      throw new Error(
+        oscillatingClamped.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    const namedConfigured = applyGameDocumentOperation(
+      oscillatingClamped.document,
+      {
+        type: "set-arcade-hazard-type-speed",
+        hazardTypeId: oscillatingTypeId,
+        speedMultiplier: 1,
+      },
+    );
+    expect(namedConfigured.ok).toBe(true);
+    if (!namedConfigured.ok) {
+      throw new Error(
+        namedConfigured.issues.map((issue) => issue.message).join("\n"),
+      );
+    }
+    expect(
+      applyGameDocumentOperation(namedConfigured.document, {
+        type: "set-arcade-hazard-type-speed",
+        hazardTypeId: oscillatingTypeId,
+        speedMultiplier: 1,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        ok: true,
+        changed: false,
+        summary: [
+          expect.stringMatching(/already.*limited to the safe maximum/i),
+        ],
+      }),
+    );
+  });
+
+  it("treats repeated exact hazard tuning setters as no-ops", () => {
+    const outcome = buildStarterPromptCreationOutcome({
+      gameName: "Star Catcher",
+      prompt: "catch falling stars and avoid rocks",
+      ageBand: "8-10",
+    });
+    expect(outcome.kind).toBe("create");
+    if (outcome.kind !== "create") {
+      throw new Error("Expected arcade starter prompt creation.");
+    }
+    const arcadeSystem = outcome.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    if (arcadeSystem?.id !== "arcade-loop" || !arcadeSystem.hazards) {
+      throw new Error("Expected configured arcade hazards.");
+    }
+    const hazardTypeId = arcadeSystem.hazards.types[0].id;
+    const setters: GameDocumentOperation[] = [
+      {
+        type: "set-arcade-hazard-frequency",
+        frequencyMultiplier: 1.4,
+      },
+      {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: 1.2,
+      },
+      {
+        type: "set-arcade-hazard-type-speed",
+        hazardTypeId,
+        speedMultiplier: 0.8,
+      },
+      {
+        type: "set-arcade-hazard-movement-variety",
+        movementVariety: "straight-only",
+      },
+      {
+        type: "set-arcade-hazard-type-motion",
+        hazardTypeId,
+        motionProfiles: ["straight"],
+      },
+    ];
+
+    for (const setter of setters) {
+      const configured = applyGameDocumentOperation(outcome.document, setter);
+      expect(configured.ok).toBe(true);
+      if (!configured.ok) {
+        throw new Error(
+          configured.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+
+      const repeated = applyGameDocumentOperation(configured.document, setter);
+      expect(repeated).toEqual(
+        expect.objectContaining({
+          ok: true,
+          changed: false,
+          document: configured.document,
+          summary: [expect.stringContaining("already")],
+        }),
+      );
+    }
+
+    for (const defaultSetter of [
+      {
+        type: "set-arcade-hazard-frequency",
+        frequencyMultiplier: 1,
+      },
+      {
+        type: "set-arcade-hazard-global-speed",
+        speedMultiplier: 1,
+      },
+    ] as const satisfies readonly GameDocumentOperation[]) {
+      const unchangedDefault = applyGameDocumentOperation(
+        outcome.document,
+        defaultSetter,
+      );
+      expect(unchangedDefault).toEqual(
+        expect.objectContaining({
+          ok: true,
+          changed: false,
+          summary: [expect.stringContaining("already")],
+        }),
+      );
+      if (!unchangedDefault.ok) {
+        throw new Error(
+          unchangedDefault.issues.map((issue) => issue.message).join("\n"),
+        );
+      }
+      const unchangedArcade = unchangedDefault.document.systems.find(
+        (system) => system.id === "arcade-loop",
+      );
+      expect(
+        defaultSetter.type === "set-arcade-hazard-frequency"
+          ? unchangedArcade?.hazards?.tuning?.frequencyMultiplier
+          : unchangedArcade?.hazards?.tuning?.globalSpeedMultiplier,
+      ).toBeUndefined();
+    }
   });
 
   it("changes one named hazard motion profile without changing global variety or other types", () => {

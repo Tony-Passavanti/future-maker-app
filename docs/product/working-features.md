@@ -445,6 +445,9 @@ The current Pixi JSON editor surface shows:
   existing named type; named subsets take precedence, preserve the type's speed
   and every other tuning axis, and affect only future deterministic activations
   while existing warnings and active paths remain unchanged
+- repeating an exact hazard frequency, global speed, named speed, movement
+  variety, or named motion setting is reported as already set and does not save
+  or log a redundant document version
 - closed document and domain operations can set any valid difficulty exactly or
   move one level harder/easier; boundary moves preserve the document and return
   server-owned minimum/maximum guidance, while invalid exact values fail

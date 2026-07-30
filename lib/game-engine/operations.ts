@@ -261,6 +261,12 @@ const operationChangesDocument = (
       ? current < arcadeSystem.hazards!.poolCapacity
       : current > 1;
   }
+  if (operation.type === "set-arcade-hazard-frequency") {
+    return (
+      effectiveArcadeHazardFrequency(findArcadeLoopSystem(document)) !==
+      operation.frequencyMultiplier
+    );
+  }
   if (operation.type === "change-arcade-hazard-frequency") {
     const current = effectiveArcadeHazardFrequency(
       findArcadeLoopSystem(document),
@@ -268,6 +274,12 @@ const operationChangesDocument = (
     return operation.direction === "increase"
       ? current < ARCADE_HAZARD_FREQUENCY_MAX
       : current > ARCADE_HAZARD_FREQUENCY_MIN;
+  }
+  if (operation.type === "set-arcade-hazard-global-speed") {
+    return (
+      effectiveArcadeHazardGlobalSpeed(findArcadeLoopSystem(document)) !==
+      operation.speedMultiplier
+    );
   }
   if (operation.type === "change-arcade-hazard-global-speed") {
     const current = effectiveArcadeHazardGlobalSpeed(
@@ -277,6 +289,13 @@ const operationChangesDocument = (
       ? current < ARCADE_HAZARD_SPEED_MAX
       : current > ARCADE_HAZARD_SPEED_MIN;
   }
+  if (operation.type === "set-arcade-hazard-type-speed") {
+    return (
+      findArcadeLoopSystem(document).hazards!.tuning?.types?.[
+        operation.hazardTypeId
+      ]?.speedMultiplier !== operation.speedMultiplier
+    );
+  }
   if (operation.type === "change-arcade-hazard-type-speed") {
     const current = effectiveArcadeHazardTypeSpeed(
       findArcadeLoopSystem(document),
@@ -285,6 +304,23 @@ const operationChangesDocument = (
     return operation.direction === "increase"
       ? current < ARCADE_HAZARD_SPEED_MAX
       : current > ARCADE_HAZARD_SPEED_MIN;
+  }
+  if (operation.type === "set-arcade-hazard-movement-variety") {
+    return (
+      findArcadeLoopSystem(document).hazards!.tuning?.movementVariety !==
+      operation.movementVariety
+    );
+  }
+  if (operation.type === "set-arcade-hazard-type-motion") {
+    const current =
+      findArcadeLoopSystem(document).hazards!.tuning?.types?.[
+        operation.hazardTypeId
+      ]?.motionProfiles;
+    return (
+      !current ||
+      current.length !== operation.motionProfiles.length ||
+      current.some((profile, index) => profile !== operation.motionProfiles[index])
+    );
   }
   if (operation.type === "increase-arcade-hazard-type-abundance") {
     const arcadeSystem = findArcadeLoopSystem(document);
@@ -407,7 +443,14 @@ const applyValidatedOperation = (
       return;
     }
     case "set-arcade-hazard-frequency": {
-      const hazards = findArcadeLoopSystem(document).hazards!;
+      const arcadeSystem = findArcadeLoopSystem(document);
+      if (
+        effectiveArcadeHazardFrequency(arcadeSystem) ===
+        operation.frequencyMultiplier
+      ) {
+        return;
+      }
+      const hazards = arcadeSystem.hazards!;
       hazards.tuning = {
         ...hazards.tuning,
         frequencyMultiplier: operation.frequencyMultiplier,
@@ -434,7 +477,14 @@ const applyValidatedOperation = (
       return;
     }
     case "set-arcade-hazard-global-speed": {
-      const hazards = findArcadeLoopSystem(document).hazards!;
+      const arcadeSystem = findArcadeLoopSystem(document);
+      if (
+        effectiveArcadeHazardGlobalSpeed(arcadeSystem) ===
+        operation.speedMultiplier
+      ) {
+        return;
+      }
+      const hazards = arcadeSystem.hazards!;
       hazards.tuning = {
         ...hazards.tuning,
         globalSpeedMultiplier: operation.speedMultiplier,
@@ -2715,6 +2765,9 @@ const summarizeOperation = (
         : "Decreased arcade hazard concurrency.";
     }
     case "set-arcade-hazard-frequency":
+      if (source && !operationChangesDocument(source, operation)) {
+        return `Arcade hazard frequency is already set to ${operation.frequencyMultiplier}.`;
+      }
       return `Set arcade hazard frequency to ${operation.frequencyMultiplier}.`;
     case "change-arcade-hazard-frequency": {
       const current = source
@@ -2737,6 +2790,13 @@ const summarizeOperation = (
         : "Decreased arcade hazard frequency.";
     }
     case "set-arcade-hazard-global-speed":
+      if (source && !operationChangesDocument(source, operation)) {
+        return `Global arcade hazard speed is already set to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
+          source,
+          undefined,
+          operation.speedMultiplier,
+        )}`;
+      }
       return `Set global arcade hazard speed to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
         source,
         undefined,
@@ -2749,6 +2809,13 @@ const summarizeOperation = (
         undefined,
       );
     case "set-arcade-hazard-type-speed":
+      if (source && !operationChangesDocument(source, operation)) {
+        return `${operation.hazardTypeId} hazard speed is already set to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
+          source,
+          operation.hazardTypeId,
+          operation.speedMultiplier,
+        )}`;
+      }
       return `Set ${operation.hazardTypeId} hazard speed to ${operation.speedMultiplier}.${arcadeHazardSpeedClampGuidance(
         source,
         operation.hazardTypeId,
@@ -2761,8 +2828,14 @@ const summarizeOperation = (
         operation.hazardTypeId,
       );
     case "set-arcade-hazard-movement-variety":
+      if (source && !operationChangesDocument(source, operation)) {
+        return `Arcade hazard movement variety is already set to ${operation.movementVariety}.`;
+      }
       return `Set arcade hazard movement variety to ${operation.movementVariety}.`;
     case "set-arcade-hazard-type-motion":
+      if (source && !operationChangesDocument(source, operation)) {
+        return `${operation.hazardTypeId} hazard motion profiles are already set.`;
+      }
       return `Set ${operation.hazardTypeId} hazard motion profiles.`;
     case "increase-arcade-hazard-type-abundance": {
       const arcadeSystem = source ? findArcadeLoopSystem(source) : undefined;
