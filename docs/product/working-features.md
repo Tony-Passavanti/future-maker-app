@@ -313,6 +313,11 @@ The current Pixi JSON editor surface shows:
   copies the matching shared asset into the Pixi document manifest with
   `shared-warehouse` provenance, places a bounded non-overlapping decoration
   entity, saves a new document version, and does not generate a new image
+- the shared arcade catalog includes the 96-asset **Wonder Workshop Arcade**
+  pack: 12 opaque scenes plus 84 alpha PNG sprites spanning machines, props,
+  mascots, UI decorations, rewards, gameplay objects, hazards, projectiles,
+  and effects; each is selectable through the `pixi-overhead-arcade-v1`
+  shared-asset catalog for internal-prototype use
 - Chatty can swap the player avatar to one compatible shared-catalog
   player-character asset by safe tag or alias with prompts such as "Change the
   player avatar to a girl"; the edit copies `girl-avatar-sprite` into the Pixi

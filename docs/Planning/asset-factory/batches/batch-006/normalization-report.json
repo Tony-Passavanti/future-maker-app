@@ -1,0 +1,7 @@
+{
+  "batchId": "batch-006",
+  "rawSourceCount": 26,
+  "normalizedOutputCount": 96,
+  "backgroundNormalization": "resize to opaque 640x480",
+  "foregroundNormalization": "3x2 deterministic crop, chroma-key alpha extraction, contain resize"
+}
