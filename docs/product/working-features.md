@@ -5,7 +5,7 @@ prove it. User-visible slices update this file before opening their PR unless
 an accepted parallel ExecPlan assigns the update to a later serialized slice;
 see `docs/development/workflow.md` -> "Last step of every slice."
 
-Reflects: AI-first semantic starter creation Phase 1 through S5, Arcade Hazard
+Reflects: AI-first semantic starter creation Phase 2 through S8, Arcade Hazard
 Variety Phase 1.5 through H14, and asset-factory batch-005.
 
 ---
@@ -732,10 +732,14 @@ text while preserving raw model interpretation solely for the unchanged
 fail-closed safety checks. Raw text is not shown, tokenized, or success-logged;
 validated proposal labels still provide prompt-specific theming.
 
-Phase 1 now routes consented free-form arcade starter ideas through a validated
-semantic interpreter before game-family construction. The supported families
-are `dodge_collect` and `catch_avoid`. Both trusted intents require theme,
-environment, player, and one to three distinct hazard descriptions;
+Configured semantic AI now routes consented free-form starter ideas through a
+validated semantic interpreter before game-family construction. The seven
+supported families are `dodge_collect`, `catch_avoid`, `soft_shooter`,
+`top_down_adventure`, `maze_dot_collector`, `key_door_puzzle`, and
+`customization_room`. Every trusted intent requires theme, environment, and
+player roles plus exactly the family-specific roles owned by its server-side
+builder. Dodge/collect and catch/avoid also require one to three distinct
+hazard descriptions;
 dodge/collect requires exactly one collectible description, while catch/avoid
 requires exactly one catch-object description. Exact repeated hazards collapse
 to one semantic type, while similar-but-distinct concepts remain separate.
@@ -763,9 +767,19 @@ hazards are copied through the existing manifest-safe path and the document is
 validated before any project is inserted. Provider failure, stale index, or a
 low-confidence required role returns bounded retry guidance without partial
 persistence. Catalog IDs, rankings, and resolver diagnostics remain
-server-only. Other game families remain outside the AI-first path until later
-phases; their deterministic builders remain available for explicit fixtures
-and existing fallback routes.
+server-only. Soft shooter resolves a harmless projectile and target; adventure
+resolves a guide, quest item, and goal; maze resolves pickups and a patrol;
+key/door resolves a key and gate; customization resolves a decoration. Their
+validated semantic labels shape entity names, prompts, and scene text while
+deterministic builders continue to own mechanics and document structure.
+
+When both `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are configured, semantic
+interpretation and runtime asset resolution are authoritative for eligible safe
+starter prompts, including natural paraphrases that do not match deterministic
+vocabulary. When either required provider is not configured, the pre-existing
+deterministic fallback remains unchanged. Known natural-language coverage gaps
+in that no-AI fallback are tracked in GitHub issue #294 instead of being patched
+during Phase 2.
 
 The anchor prompt “Make a snowy mountain game where a sled courier collects
 lantern tokens and dodges snow clumps” now resolves to a snowy mountain
@@ -918,6 +932,7 @@ Route-level loading skeletons render with G7 app-card chrome while `/my-games` a
 - Focused arcade E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "soft-shooter"` and `npx playwright test tests/e2e/new-game.spec.ts -g "maze-dot"` - cover the newer arcade starter creation paths.
 - Focused semantic dodge/collect E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "semantic snowy dodge/collect set"` - covers consented semantic preview, signed confirmation, coherent snowy asset persistence, and Pixi rendering with deterministic test providers.
 - Focused semantic catch/avoid E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default single-hazard catch avoid starter"` - covers consented semantic preview, signed confirmation, family-specific positive-role mapping, and coherent bakery asset persistence with deterministic test providers.
+- Focused cross-family semantic E2E: `PLAYWRIGHT_PORT=3012 npx playwright test tests/e2e/new-game.spec.ts -g "representative semantic adventure"` - covers semantic preview, signed confirmation, exact catalog-role persistence, and rendering for adventure, maze, key/door, and customization families.
 - Focused semantic multi-hazard E2E: `npx playwright test tests/e2e/new-game.spec.ts -g "default multi-hazard catch avoid starter|truncated four-hazard"` - covers distinct bakery hazard types and catalog assets, plus fail-closed completeness rejection with no project persistence when a four-type request is truncated.
 - Focused tuned semantic E2E: `PLAYWRIGHT_PORT=3013 npx playwright test tests/e2e/new-game.spec.ts -g "tuned multi-hazard starter|young-age profile authoritative"` - covers prompt-grounded global and named hazard tuning through preview, signed confirmation, atomic persistence, and both the older and protected-young saved catch/avoid documents.
 - Focused customization: `npm test -- lib/starter-prompts/starterGeneration.test.ts -t "creates a bounded customization starter game from a decorate prompt"` and `npx playwright test tests/e2e/new-game.spec.ts -g "bounded Pixi customization starter"` - cover the new customization starter prompt shape.

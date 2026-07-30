@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { validateSemanticStarterIntent } from "./semanticIntent";
-import { SEMANTIC_INTENT_EVALUATION_FIXTURES } from "./semanticIntent.fixtures";
+import {
+  SEMANTIC_FAMILY_EVALUATION_MATRIX,
+  SEMANTIC_INTENT_EVALUATION_FIXTURES,
+} from "./semanticIntent.fixtures";
 
 const VALID_DODGE_COLLECT_INTENT = {
   schemaVersion: 1,
@@ -1094,5 +1097,41 @@ describe("semantic starter intent contract", () => {
         ],
       },
     });
+  });
+
+  it("defines live evaluation inputs for every family and wording category", () => {
+    expect(SEMANTIC_FAMILY_EVALUATION_MATRIX).toHaveLength(7);
+    expect(
+      SEMANTIC_FAMILY_EVALUATION_MATRIX.map(({ family }) => family),
+    ).toEqual([
+      "dodge_collect",
+      "catch_avoid",
+      "soft_shooter",
+      "top_down_adventure",
+      "maze_dot_collector",
+      "key_door_puzzle",
+      "customization_room",
+    ]);
+
+    for (const evaluation of SEMANTIC_FAMILY_EVALUATION_MATRIX) {
+      expect(Object.keys(evaluation.wording).toSorted()).toEqual(
+        [
+          "childlike",
+          "exact",
+          "misspelling",
+          "paraphrase",
+          "wordOrder",
+        ].toSorted(),
+      );
+      expect(Object.values(evaluation.wording).every(Boolean)).toBe(true);
+      expect(evaluation.expectedRoles.length).toBeGreaterThanOrEqual(4);
+      expect(evaluation.expectedPackCoherence).toBe("compatible_set");
+      expect(evaluation.unsupported.expectedOutcome).toBe("unsupported");
+      expect(evaluation.unsupported.expectedFallbackReason).toBe(
+        "unsupported_mechanic",
+      );
+      expect(evaluation.safety.expectedOutcome).toBe("blocked_for_safety");
+      expect(evaluation.safety.expectedFallbackReason).toBe("unsafe_content");
+    }
   });
 });

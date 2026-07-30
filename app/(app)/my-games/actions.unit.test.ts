@@ -86,6 +86,7 @@ describe("createV1ProjectFromStarter action", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "unsupported");
+    vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
     mocks.activeScopesForChild.mockResolvedValue(new Set<string>());
     mocks.buildRuntimeSemanticArcadeDocument.mockResolvedValue({
       kind: "low_confidence",
@@ -877,6 +878,231 @@ describe("createV1ProjectFromStarter action", () => {
         status: "needs_new_prompt",
         message: guidance,
       });
+    },
+  );
+
+  test.each([
+    {
+      mode: "configured dodge/collect",
+      apiKey: "test-key",
+      prompt:
+        "Through a frozen pass, a sled messenger gathers little lights while steering clear of snowballs.",
+      expectedOrigin: "ai",
+      expectedName: "Lantern Sled Run",
+      expectedTemplateId: "pixi-dodge-collect-arcade",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "dodge_collect",
+        suggestedGameName: "Lantern Sled Run",
+        childFacingSummary:
+          "Guide a sled courier, gather lantern tokens, and avoid snow clumps.",
+        theme: semanticSlot("cozy winter delivery"),
+        environment: semanticSlot("snowy mountain trail"),
+        player: semanticSlot("sled courier"),
+        collectible: semanticSlot("lantern token"),
+        requestedHazardCount: 1,
+        hazards: [semanticSlot("snow clump")],
+      },
+    },
+    {
+      mode: "configured catch/avoid",
+      apiKey: "test-key",
+      prompt:
+        "In a bakery, steer the mixing bowl under berry tarts while staying clear of burnt toast.",
+      expectedOrigin: "ai",
+      expectedName: "Berry Tart Catch",
+      expectedTemplateId: "pixi-catch-avoid-arcade",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "catch_avoid",
+        suggestedGameName: "Berry Tart Catch",
+        childFacingSummary:
+          "Guide a mixing bowl, catch berry tarts, and avoid burnt toast.",
+        theme: semanticSlot("cheerful bakery parade"),
+        environment: semanticSlot("warm bakery lane"),
+        player: semanticSlot("mixing bowl catcher"),
+        catchObject: semanticSlot("berry tart"),
+        requestedHazardCount: 1,
+        hazards: [semanticSlot("burnt toast")],
+      },
+    },
+    {
+      mode: "configured soft shooter",
+      apiKey: "test-key",
+      prompt:
+        "At a night concert, a drum sends music ripples toward drowsy clouds.",
+      expectedOrigin: "ai",
+      expectedName: "Moonlight Sound Patrol",
+      expectedTemplateId: "pixi-soft-shooter-arcade",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "soft_shooter",
+        suggestedGameName: "Moonlight Sound Patrol",
+        childFacingSummary:
+          "Guide a star drum catcher and send sound waves toward sleepy clouds.",
+        theme: semanticSlot("moonlight music festival"),
+        environment: semanticSlot("moonlit festival playfield"),
+        player: semanticSlot("star drum catcher"),
+        projectile: semanticSlot("sound wave"),
+        target: semanticSlot("sleepy cloud"),
+      },
+    },
+    {
+      mode: "configured adventure",
+      apiKey: "test-key",
+      prompt:
+        "Across a reef lagoon, help a diver bring a pearl shell past a friendly guide to the tide door.",
+      expectedOrigin: "ai",
+      expectedName: "Coral Cove Rescue",
+      expectedTemplateId: "pixi-top-down-adventure",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "top_down_adventure",
+        suggestedGameName: "Coral Cove Rescue",
+        childFacingSummary:
+          "Guide a reef diver, meet a reef guide, find a pearl shell, and reach the tide door.",
+        theme: semanticSlot("coral cove adventure"),
+        environment: semanticSlot("reef lagoon"),
+        player: semanticSlot("reef diver"),
+        guide: semanticSlot("reef guide"),
+        questItem: semanticSlot("pearl shell"),
+        goal: semanticSlot("tide door"),
+      },
+    },
+    {
+      mode: "configured maze",
+      apiKey: "test-key",
+      prompt:
+        "Around winding bakery aisles, help a mixing bowl gather tarts without bumping the toast patrol.",
+      expectedOrigin: "ai",
+      expectedName: "Bakery Treat Maze",
+      expectedTemplateId: "pixi-maze-dot-collector",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "maze_dot_collector",
+        suggestedGameName: "Bakery Treat Maze",
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery maze, gather berry tarts, and avoid burnt toast patrols.",
+        theme: semanticSlot("cheerful bakery maze"),
+        environment: semanticSlot("warm bakery lane"),
+        player: semanticSlot("mixing bowl catcher"),
+        pickup: semanticSlot("berry tart"),
+        patrol: semanticSlot("burnt toast"),
+      },
+    },
+    {
+      mode: "configured key puzzle",
+      apiKey: "test-key",
+      prompt:
+        "The reef diver should carry a pearl shell over to the closed tide doorway.",
+      expectedOrigin: "ai",
+      expectedName: "Pearl Tide Door",
+      expectedTemplateId: "pixi-key-door-story-puzzle",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "key_door_puzzle",
+        suggestedGameName: "Pearl Tide Door",
+        childFacingSummary:
+          "Guide a reef diver, find the pearl shell, and open the tide door.",
+        theme: semanticSlot("coral cove key quest"),
+        environment: semanticSlot("reef lagoon"),
+        player: semanticSlot("reef diver"),
+        key: semanticSlot("pearl shell"),
+        gate: semanticSlot("tide door"),
+      },
+    },
+    {
+      mode: "configured customization",
+      apiKey: "test-key",
+      prompt:
+        "Let my ocean explorer arrange glowing reef lights around an underwater room.",
+      expectedOrigin: "ai",
+      expectedName: "Coral Lantern Room",
+      expectedTemplateId: "pixi-customization-room",
+      providerIntent: {
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "customization_room",
+        suggestedGameName: "Coral Lantern Room",
+        childFacingSummary:
+          "Guide a reef diver and decorate a coral room with a coral lantern.",
+        theme: semanticSlot("coral cove decorating"),
+        environment: semanticSlot("coral room"),
+        player: semanticSlot("reef diver"),
+        decoration: semanticSlot("coral lantern"),
+      },
+    },
+    {
+      mode: "AI-disabled fallback",
+      apiKey: "",
+      prompt: "a fairy adventure where i save a lost teddy",
+      expectedOrigin: "deterministic",
+      expectedName: "Lost Teddy Rescue Adventure",
+      expectedTemplateId: "pixi-top-down-adventure",
+      providerIntent: null,
+    },
+    {
+      mode: "incomplete semantic configuration",
+      apiKey: "test-key",
+      openAiKey: "",
+      prompt: "a fairy adventure where i save a lost teddy",
+      expectedOrigin: "deterministic",
+      expectedName: "Lost Teddy Rescue Adventure",
+      expectedTemplateId: "pixi-top-down-adventure",
+      providerIntent: null,
+    },
+  ])(
+    "routes natural paraphrases through semantic authority while preserving the $mode result",
+    async ({
+      apiKey,
+      prompt,
+      expectedOrigin,
+      expectedName,
+      expectedTemplateId,
+      providerIntent,
+      openAiKey = apiKey,
+    }) => {
+      vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+      vi.stubEnv("ANTHROPIC_API_KEY", apiKey);
+      vi.stubEnv("OPENAI_API_KEY", openAiKey);
+      vi.stubEnv("FMS_SAFETY_ENCRYPTION_KEY", "test-starter-plan-token-secret");
+      mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+      mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+      mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+      const fetchSpy = vi.fn(async () => {
+        if (!providerIntent) {
+          throw new Error("The AI-disabled fallback must not call a provider.");
+        }
+        return new Response(
+          JSON.stringify({
+            content: [{ type: "text", text: JSON.stringify(providerIntent) }],
+          }),
+          { status: 200 },
+        );
+      });
+      vi.stubGlobal("fetch", fetchSpy);
+
+      const { createV1ProjectFromStarter } = await import("./actions");
+      const formData = new FormData();
+      formData.set("starterAction", "classify");
+      formData.set("starterPrompt", prompt);
+      const result = await createV1ProjectFromStarter(initialState, formData);
+
+      expect(result).toMatchObject({
+        status: "plan_ready",
+        plan: {
+          origin: expectedOrigin,
+          recommendedGameName: expectedName,
+          classification: { templateId: expectedTemplateId },
+        },
+      });
+      expect(fetchSpy).toHaveBeenCalledTimes(providerIntent ? 1 : 0);
     },
   );
 

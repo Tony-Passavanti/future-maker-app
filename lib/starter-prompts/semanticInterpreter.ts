@@ -108,7 +108,79 @@ export const anthropicSemanticStarterProvider: SemanticStarterProvider = async (
   input,
 ) => {
   if (process.env.FMS_FAKE_SEMANTIC_INTERPRETER === "snowy-anchor") {
-    const normalizedPrompt = input.prompt.toLowerCase();
+    const normalizedPrompt = input.prompt.toLowerCase().trim();
+    if (
+      normalizedPrompt ===
+      "make a coral reef adventure where a diver follows a friendly guide, finds a pearl shell, and brings it to a tide door."
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "top_down_adventure",
+        suggestedGameName: "Coral Cove Rescue",
+        childFacingSummary:
+          "Guide a reef diver, follow a reef guide, find a pearl shell, and bring it to a tide door.",
+        theme: semanticDescription("coral cove adventure"),
+        environment: semanticDescription("reef lagoon"),
+        player: semanticDescription("reef diver"),
+        guide: semanticDescription("reef guide"),
+        questItem: semanticDescription("pearl shell"),
+        goal: semanticDescription("tide door"),
+      });
+    }
+    if (
+      normalizedPrompt ===
+      "build a bakery maze where a mixing bowl gathers berry tarts while avoiding burnt toast patrols."
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "maze_dot_collector",
+        suggestedGameName: "Bakery Treat Maze",
+        childFacingSummary:
+          "Guide a mixing bowl through a bakery maze, gather berry tarts, and avoid burnt toast patrols.",
+        theme: semanticDescription("cheerful bakery maze"),
+        environment: semanticDescription("warm bakery lane"),
+        player: semanticDescription("mixing bowl catcher"),
+        pickup: semanticDescription("berry tart"),
+        patrol: semanticDescription("burnt toast"),
+      });
+    }
+    if (
+      normalizedPrompt ===
+      "solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door."
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "key_door_puzzle",
+        suggestedGameName: "Pearl Tide Door",
+        childFacingSummary:
+          "Guide a reef diver, find the pearl shell, and open the tide door.",
+        theme: semanticDescription("coral cove key quest"),
+        environment: semanticDescription("reef lagoon"),
+        player: semanticDescription("reef diver"),
+        key: semanticDescription("pearl shell"),
+        gate: semanticDescription("tide door"),
+      });
+    }
+    if (
+      normalizedPrompt ===
+      "make a coral room where a reef diver decorates the space with glowing coral lanterns."
+    ) {
+      return JSON.stringify({
+        schemaVersion: 1,
+        supportDisposition: "supported",
+        family: "customization_room",
+        suggestedGameName: "Coral Lantern Room",
+        childFacingSummary:
+          "Guide a reef diver and decorate a coral room with a coral lantern.",
+        theme: semanticDescription("coral cove decorating"),
+        environment: semanticDescription("coral room"),
+        player: semanticDescription("reef diver"),
+        decoration: semanticDescription("coral lantern"),
+      });
+    }
     if (
       normalizedPrompt.includes("snowy mountain") &&
       normalizedPrompt.includes("sled courier")

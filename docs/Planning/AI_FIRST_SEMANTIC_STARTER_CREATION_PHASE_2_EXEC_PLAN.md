@@ -138,17 +138,35 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       corrections, and squash-merged as integration commit `5c9abf7`. The
       final verified head passed 1,525 tests, lint, typecheck, formatting, and
       the semantic soft-shooter browser journey.
-- [ ] S7: Extend typed interpretation and resolution to adventure, maze/puzzle,
+- [x] (2026-07-29) S7: Extended typed interpretation and resolution to adventure, maze/puzzle,
       key/door, and customization-capable starter families that are supported
-      by the current template catalog. Catalog enumeration is recorded below;
-      implementation is complete locally on
-      `feat/semantic-remaining-families`: 200 focused tests and all 1,538 unit
-      and integration tests pass, as do lint, typecheck, and formatting. Local
-      review completed with one corrected AI-path gate finding and a clean
-      follow-up review. The integration-branch PR cycle remains.
-- [ ] S8: Separate the AI-enabled semantic authority from the unchanged
-      AI-disabled regex fallback; complete cross-family evaluations, E2E
-      coverage, follow-up issue capture, and product docs.
+      by the current template catalog. PR #293 completed local and exact-head
+      GitHub review and squash-merged as integration commit `903a993`. Its
+      final head passed 200 focused tests, all 1,538 unit/integration tests,
+      lint, typecheck, and formatting.
+- [ ] (2026-07-29) S8 active on `feat/semantic-authority-evaluation`:
+      configured semantic AI is authoritative while the no-key deterministic
+      result stays unchanged. Genuine red action and browser failures were
+      captured; seven AI-family paraphrases plus the no-AI fallback now pass,
+      and adventure, maze, key/door, and customization persist their expected
+      semantic catalog roles in one browser journey. A seven-family corpus now
+      defines exact, paraphrased, reordered, misspelled, childlike, unsupported,
+      and safety inputs for live/manual evaluation; static tests verify corpus
+      completeness but do not claim model-quality results. Issue #294 records deferred
+      AI-disabled natural-language coverage without modifying fallback regex.
+      The complete 23-journey starter/My Games browser suite passes, as do 88
+      unit/integration files with 1,548 tests, lint, typecheck, changed-file
+      formatting, and `git diff --check`. Product/environment docs and the
+      Phase 2 manual runbook are updated. Local review found and corrected the
+      partial-provider configuration gap described below; follow-up review
+      returned no findings. PR #295's exact-head review found the semantic
+      action tests inherited a local OpenAI key. A clean-key red reproduced 13
+      failures; the shared test setup now supplies a dummy key while the
+      incomplete-configuration regression explicitly clears it. Follow-up
+      clean-key validation passes 88 files / 1,548 tests, lint, and typecheck.
+      One initial unrelated image-preview integration timeout passed alone and
+      in the complete rerun. Local follow-up review returned no findings;
+      GitHub rereview remains.
 - [ ] S9: Rebase from latest `main`, run full integration validation and the
       final GitHub review cycle, and leave the integration PR unmerged for Tony.
 
@@ -258,6 +276,31 @@ projectiles, doors, or maze tokens without measurements.
   interaction text stay aligned. Semantic customization rooms use a stable
   child-safe palette keyed by the selected catalog asset instead of parsing
   theme vocabulary. Deterministic builders and fallback regex remain unchanged.
+- S8 routing discovery: treating the mere presence of a deterministic starter
+  result as authority prevented configured semantic AI from seeing natural
+  paraphrases and preserved brittle vocabulary as the effective production
+  classifier. The route now chooses semantic authority based on provider
+  configuration. Both Anthropic interpretation and OpenAI runtime embeddings
+  must be configured before semantic authority is enabled; otherwise the
+  established deterministic outcome remains byte-for-behavior unchanged and
+  makes no provider call.
+- S8 browser discovery: the deterministic E2E provider originally covered only
+  the snowy, bakery catch, and moonlight shooter anchors. Four exact test-only
+  fixtures and catalog-vector mappings were sufficient to exercise the real
+  adventure, maze, key/door, and customization builders. No fuzzy matching or
+  production fallback vocabulary was added to support the browser suite.
+- S8 local-review discovery: enabling authority with only Anthropic configured
+  could show a valid semantic plan that confirmation could never fulfill because
+  runtime resolution also requires OpenAI embeddings. A genuine red partial-
+  configuration regression reproduced `attempted_unavailable`; semantic
+  authority now requires both providers, while fake E2E mode remains isolated
+  and the incomplete/no-AI configurations retain deterministic behavior.
+- S8 GitHub-review discovery: the first full suite passed locally because
+  `.env.local` supplied OpenAI configuration to older semantic action tests.
+  With `OPENAI_API_KEY` set to whitespace, 13 tests failed before reaching the
+  interpreter. The shared test setup now owns a dummy OpenAI key, and the one
+  partial-configuration case overrides it to empty. Clean-key focused coverage
+  passes 130 tests without depending on developer secrets.
 
 ## Decision Log
 
@@ -297,6 +340,10 @@ projectiles, doors, or maze tokens without measurements.
 - Decision: Preserve every locked child-safety, consent, pseudonymization, and
   encrypted-logging boundary. Reason: architecture replacement is not authority
   to change privacy or safety policy. Date: 2026-07-24.
+- Decision: Track the seven observed AI-disabled paraphrase gaps together in
+  GitHub issue #294 and leave fallback behavior unchanged in Phase 2. Reason:
+  one later design pass can define a coherent no-AI experience without
+  optimizing regex around individual evaluation phrases. Date: 2026-07-29.
 
 ## Outcomes & Retrospective
 

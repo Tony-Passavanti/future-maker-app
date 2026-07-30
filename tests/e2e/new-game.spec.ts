@@ -109,9 +109,14 @@ async function loadCurrentGameDocument(projectId: string) {
         kind?: string;
         components?: {
           arcadeObject?: { role?: string };
+          dialogue?: { lines?: string[] };
           interaction?: { action?: string; prompt?: string };
           inventoryPickup?: { itemId?: string };
-          goal?: { requiredItemId?: string; lockedPrompt?: string };
+          goal?: {
+            requiredItemId?: string;
+            lockedPrompt?: string;
+            successPrompt?: string;
+          };
           playerControl?: { speed?: number };
           visual?: {
             mode?: string;
@@ -492,6 +497,121 @@ test("New Game preview and confirm render the semantic soft-shooter set", async 
     projectile: "moonlight-music-festival-sound-wave-01",
     target: "moonlight-music-festival-sleepy-cloud-01",
   });
+});
+
+test("creates representative semantic adventure, maze, puzzle, and customization games", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const email = `semantic-remaining-${randomUUID()}@fms.local`;
+  await signUpAndOnboard(page, email);
+
+  const cases = [
+    {
+      prompt:
+        "Make a coral reef adventure where a diver follows a friendly guide, finds a pearl shell, and brings it to a tide door.",
+      gameName: "Coral Cove Rescue",
+      templateId: "pixi-top-down-adventure",
+      expectedAssets: {
+        player: "coral-cove-diver-01",
+        "helper-npc": "coral-cove-guide-01",
+        "quest-item": "pearl-shell-01",
+        "story-goal": "tide-door-01",
+      },
+    },
+    {
+      prompt:
+        "Build a bakery maze where a mixing bowl gathers berry tarts while avoiding burnt toast patrols.",
+      gameName: "Bakery Treat Maze",
+      templateId: "pixi-maze-dot-collector",
+      expectedAssets: {
+        "arcade-background": "bakery-parade-warm-bakery-lane-01",
+        player: "bakery-parade-mixing-bowl-catcher-01",
+        "dot-pellet-a": "bakery-parade-berry-tart-01",
+        "patrol-hazard": "bakery-parade-burnt-toast-01",
+      },
+    },
+    {
+      prompt:
+        "Solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
+      gameName: "Pearl Tide Door",
+      templateId: "pixi-key-door-story-puzzle",
+      expectedAssets: {
+        player: "coral-cove-diver-01",
+        "key-pickup": "pearl-shell-01",
+        "locked-gate": "tide-door-01",
+      },
+    },
+    {
+      prompt:
+        "Make a coral room where a reef diver decorates the space with glowing coral lanterns.",
+      gameName: "Coral Lantern Room",
+      templateId: "pixi-customization-room",
+      expectedAssets: {
+        player: "coral-cove-diver-01",
+        "starter-mushroom-decoration": "coral-lantern-01",
+      },
+    },
+  ] as const;
+
+  for (const semanticCase of cases) {
+    await page.goto("/my-games");
+    await page.getByRole("button", { name: /new game/i }).click();
+    const dialog = page.getByRole("dialog", { name: /start a new game/i });
+    await dialog.getByLabel(/starter idea/i).fill(semanticCase.prompt);
+    await dialog.getByRole("button", { name: /see plan/i }).click();
+    await expect(dialog.getByText("AI interpretation")).toBeVisible();
+    await expect(dialog.getByLabel(/game name/i)).toHaveValue(
+      semanticCase.gameName,
+    );
+    await dialog.getByRole("button", { name: /make it/i }).click();
+    await expect(page).toHaveURL(/\/games\/[0-9a-f-]+$/, {
+      timeout: 45_000,
+    });
+    await expect(
+      page.getByTestId("game-engine-canvas-host").locator("canvas"),
+    ).toBeVisible();
+
+    const projectId = page.url().split("/").at(-1)!;
+    const document = await loadCurrentGameDocument(projectId);
+    expect(document.metadata?.template).toBe(semanticCase.templateId);
+    const assetsById = new Map(
+      (document.assets ?? []).map((asset) => [asset.id, asset]),
+    );
+    const entities = document.scenes?.flatMap((scene) => scene.entities ?? []);
+    const catalogIdForEntity = (entityId: string) => {
+      const assetId = entities?.find((entity) => entity.id === entityId)
+        ?.components?.visual?.assetId;
+      return assetId
+        ? assetsById.get(assetId)?.source?.catalogAssetId
+        : undefined;
+    };
+    expect(
+      Object.fromEntries(
+        Object.keys(semanticCase.expectedAssets).map((entityId) => [
+          entityId,
+          catalogIdForEntity(entityId),
+        ]),
+      ),
+    ).toEqual(semanticCase.expectedAssets);
+
+    if (semanticCase.templateId === "pixi-key-door-story-puzzle") {
+      const gate = entities?.find((entity) => entity.id === "locked-gate");
+      expect(gate?.components?.goal).toMatchObject({
+        lockedPrompt: "The Tide Door needs the Pearl Shell.",
+        successPrompt: "You opened the Tide Door.",
+      });
+    }
+    if (semanticCase.templateId === "pixi-customization-room") {
+      const guide = entities?.find(
+        (entity) => entity.id === "customization-guide",
+      );
+      expect(guide?.components?.dialogue?.lines).toEqual([
+        "Decorate the Coral Room with the Coral Lantern.",
+      ]);
+      expect(document.scenes?.[0]?.themeId).toBe("semantic-customization");
+    }
+  }
 });
 
 test("creates a default single-hazard catch avoid starter", async ({
