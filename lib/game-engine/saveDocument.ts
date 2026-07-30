@@ -63,6 +63,7 @@ type CreateStarterProjectRow = {
 
 declare const trustedYoungArcadeBaselineBrand: unique symbol;
 declare const trustedYoungArcadeHazardTypeAdditionBaselineBrand: unique symbol;
+declare const trustedYoungArcadeHistoricalBaselineBrand: unique symbol;
 
 export type TrustedYoungArcadeInitialBaseline = {
   readonly [trustedYoungArcadeBaselineBrand]: true;
@@ -73,6 +74,13 @@ export type TrustedYoungArcadeHazardTypeAdditionBaseline = {
   readonly [trustedYoungArcadeHazardTypeAdditionBaselineBrand]: true;
 };
 const trustedYoungArcadeHazardTypeAdditionBaselines = new WeakMap<
+  object,
+  GameDocument
+>();
+export type TrustedYoungArcadeHistoricalBaseline = {
+  readonly [trustedYoungArcadeHistoricalBaselineBrand]: true;
+};
+const trustedYoungArcadeHistoricalBaselines = new WeakMap<
   object,
   GameDocument
 >();
@@ -95,6 +103,14 @@ export function createTrustedYoungArcadeHazardTypeAdditionBaseline(
     token,
     structuredClone(document),
   );
+  return token;
+}
+
+export function createTrustedYoungArcadeHistoricalBaseline(
+  document: GameDocument,
+): TrustedYoungArcadeHistoricalBaseline {
+  const token = Object.freeze({}) as TrustedYoungArcadeHistoricalBaseline;
+  trustedYoungArcadeHistoricalBaselines.set(token, structuredClone(document));
   return token;
 }
 
@@ -210,6 +226,7 @@ export async function saveGameDocumentForUser(
     expectedVersionId,
     trustedYoungArcadeInitialBaseline,
     trustedYoungArcadeHazardTypeAdditionBaseline,
+    trustedYoungArcadeHistoricalBaseline,
   }: {
     authUserId: string;
     activeChildId: string;
@@ -218,6 +235,7 @@ export async function saveGameDocumentForUser(
     expectedVersionId: string | null;
     trustedYoungArcadeInitialBaseline?: TrustedYoungArcadeInitialBaseline;
     trustedYoungArcadeHazardTypeAdditionBaseline?: TrustedYoungArcadeHazardTypeAdditionBaseline;
+    trustedYoungArcadeHistoricalBaseline?: TrustedYoungArcadeHistoricalBaseline;
   },
 ): Promise<SaveGameDocumentResult> {
   if (expectedVersionId !== null && !UUID_RE.test(expectedVersionId)) {
@@ -276,6 +294,11 @@ export async function saveGameDocumentForUser(
             trustedYoungArcadeHazardTypeAdditionBaseline,
           ) ?? null)
         : null,
+    trustedHistoricalDocument: trustedYoungArcadeHistoricalBaseline
+      ? (trustedYoungArcadeHistoricalBaselines.get(
+          trustedYoungArcadeHistoricalBaseline,
+        ) ?? null)
+      : null,
   });
   if (!prepared.ok) {
     return prepared;

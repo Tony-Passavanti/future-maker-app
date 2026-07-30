@@ -382,7 +382,9 @@ The current Pixi JSON editor surface shows:
   History panel immediately, without waiting for a reload
 - restoring an older History entry opens a confirmation dialog, saves that
   document as a new current append-only version, updates the live preview, and
-  leaves the older version rows intact
+  leaves the older version rows intact; protected 5-7 arcade games can restore
+  entries from before a hazard-type addition while retaining the current safe
+  player geometry, difficulty, concurrency, and movement profile
 - authored Pixi V1 documents can opt into an enabled `arcade-loop` system for
   a bounded catch/avoid loop: catch objects increase score, avoid objects reduce
   lives, reaching zero lives enters game-over, and Space/Enter/R retries with

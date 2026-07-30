@@ -362,9 +362,7 @@ describe("V1 game document restore", () => {
     const loadedHazard = loaded.document.scenes
       .flatMap((scene) => scene.entities)
       .find((entity) => entity.id === historicalHazard.id);
-    expect(loadedArcade?.hazards?.types).toEqual(
-      currentArcade?.hazards?.types,
-    );
+    expect(loadedArcade?.hazards?.types).toEqual(currentArcade?.hazards?.types);
     expect(loadedHazard?.components.spawner).toEqual(
       currentHazard?.components.spawner,
     );
@@ -392,6 +390,128 @@ describe("V1 game document restore", () => {
         .find((entity) => entity.kind === "player")?.components.playerControl
         ?.speed,
     ).toBe(220);
+  });
+
+  test("restores a young historical version from before a hazard type addition", async () => {
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: youngArcadeDocument("One Hazard Arcade"),
+      expectedVersionId: null,
+    });
+    if (!firstSave.ok) {
+      throw new Error(firstSave.error);
+    }
+
+    const hazardAdded = structuredClone(firstSave.document);
+    const addedArcade = hazardAdded.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    const originalType = addedArcade?.hazards?.types[0];
+    const reassignedMember = addedArcade?.hazards?.pool.at(-1);
+    if (!addedArcade?.hazards || !originalType || !reassignedMember) {
+      throw new Error("Expected pooled arcade hazards.");
+    }
+    addedArcade.hazards.types.push({
+      ...structuredClone(originalType),
+      id: "snow-clumps",
+      label: "Snow Clumps",
+    });
+    reassignedMember.hazardTypeId = "snow-clumps";
+
+    const currentPlayer = hazardAdded.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "player");
+    if (
+      !currentPlayer?.components.transform ||
+      !currentPlayer.components.collider
+    ) {
+      throw new Error("Expected protected player geometry.");
+    }
+    currentPlayer.components.transform.size = { width: 68, height: 52 };
+    currentPlayer.components.collider = {
+      ...currentPlayer.components.collider,
+      shape: "rectangle",
+      size: { width: 68, height: 52 },
+    };
+
+    const hazardAddedSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: hazardAdded,
+      expectedVersionId: firstSave.versionId,
+    });
+    if (!hazardAddedSave.ok) {
+      throw new Error(hazardAddedSave.error);
+    }
+
+    await admin
+      .from("child_profiles")
+      .update({ birth_year: new Date().getUTCFullYear() - 6 })
+      .eq("id", alice.childProfileId);
+    const currentSave = await saveGameDocumentForUser(admin, {
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      document: hazardAddedSave.document,
+      expectedVersionId: hazardAddedSave.versionId,
+    });
+    if (!currentSave.ok) {
+      throw new Error(currentSave.error);
+    }
+
+    const restore = await restoreVersion({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      versionId: firstSave.versionId,
+      expectedVersionId: currentSave.versionId,
+      sessionId: alice.sessionId,
+    });
+
+    expect(restore.ok).toBe(true);
+    if (!restore.ok) {
+      throw new Error(restore.error);
+    }
+    const restoredArcade = restore.document.systems.find(
+      (system) => system.id === "arcade-loop",
+    );
+    expect(restoredArcade?.hazards?.types).toHaveLength(1);
+    expect(restoredArcade?.hazards?.pool).toEqual(
+      firstSave.document.systems.find((system) => system.id === "arcade-loop")
+        ?.hazards?.pool,
+    );
+    expect(restoredArcade?.hazards?.tuning).toEqual({
+      maxConcurrent: 1,
+      movementVariety: "straight-only",
+    });
+    const restoredPlayer = restore.document.scenes
+      .flatMap((scene) => scene.entities)
+      .find((entity) => entity.kind === "player");
+    expect(restoredPlayer?.components.transform?.size).toEqual({
+      width: 68,
+      height: 52,
+    });
+    expect(restoredPlayer?.components.collider).toEqual(
+      currentSave.document.scenes
+        .flatMap((scene) => scene.entities)
+        .find((entity) => entity.kind === "player")?.components.collider,
+    );
+
+    const forwardRestore = await restoreVersion({
+      authUserId: alice.authUserId,
+      activeChildId: alice.childProfileId,
+      projectId: alice.projectId,
+      versionId: hazardAddedSave.versionId,
+      expectedVersionId: restore.versionId,
+      sessionId: alice.sessionId,
+    });
+    expect(forwardRestore).toEqual({
+      ok: false,
+      error: "Could not verify this game's age settings.",
+    });
   });
 
   test("rejects a stale restore without appending a version", async () => {

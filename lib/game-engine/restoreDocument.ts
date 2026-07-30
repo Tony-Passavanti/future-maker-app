@@ -4,7 +4,10 @@ import type { Json } from "@/types/database.types";
 
 import { normalizeGameDocument } from "./document";
 import { logV1GameVersionRestore } from "./logging";
-import { saveGameDocumentForUser } from "./saveDocument";
+import {
+  createTrustedYoungArcadeHistoricalBaseline,
+  saveGameDocumentForUser,
+} from "./saveDocument";
 import type { GameDocument, GameDocumentIssue } from "./types";
 import {
   ChildOwnershipError,
@@ -154,6 +157,8 @@ export async function restoreGameDocumentVersionForUser(
     projectId,
     document: normalized.document,
     expectedVersionId,
+    trustedYoungArcadeHistoricalBaseline:
+      createTrustedYoungArcadeHistoricalBaseline(normalized.document),
   });
   if (!saveResult.ok) {
     return saveResult;

@@ -30,12 +30,14 @@ export function prepareDocumentForAgePolicy({
   ageBand,
   trustedInitialDocument,
   trustedHazardTypeAdditionDocument,
+  trustedHistoricalDocument,
 }: {
   candidate: GameDocument;
   currentDocument: GameDocument | null;
   ageBand: StarterPromptAgeBand;
   trustedInitialDocument?: GameDocument | null;
   trustedHazardTypeAdditionDocument?: GameDocument | null;
+  trustedHistoricalDocument?: GameDocument | null;
 }): PreparedAgePolicyDocument {
   const normalizedCandidate = normalizeGameDocument(candidate);
   if (!normalizedCandidate.ok) {
@@ -89,10 +91,22 @@ export function prepareDocumentForAgePolicy({
     )
       ? normalizedTrustedAddition.document
       : null;
+  const normalizedTrustedHistorical = trustedHistoricalDocument
+    ? normalizeGameDocument(trustedHistoricalDocument)
+    : null;
+  const trustedHistorical =
+    normalizedTrustedHistorical?.ok &&
+    documentsMatch(
+      normalizedCandidate.document,
+      normalizedTrustedHistorical.document,
+    )
+      ? normalizedTrustedHistorical.document
+      : null;
   const protectedResult = restoreProtectedYoungGeometry(
     normalizedCandidate.document,
     normalizedCurrent.document,
     trustedAddition,
+    trustedHistorical,
   );
   if (!protectedResult.ok) {
     return protectedResult;
@@ -215,6 +229,7 @@ function restoreProtectedYoungGeometry(
   candidate: GameDocument,
   current: GameDocument,
   trustedHazardTypeAddition: GameDocument | null,
+  trustedHistorical: GameDocument | null,
 ): PreparedAgePolicyDocument {
   const candidateCopy = structuredClone(candidate);
   const candidateArcade = findArcadeSystem(candidateCopy);
@@ -238,10 +253,14 @@ function restoreProtectedYoungGeometry(
       currentArcade.hazards,
       trustedAdditionArcade.hazards,
     );
+  const allowsHistoricalTopology =
+    trustedHistorical !== null &&
+    isTrustedHistoricalTopologyRollback(candidateCopy, current);
 
   if (candidateArcade.hazards && currentArcade.hazards) {
     if (
       !allowsHazardTypeAddition &&
+      !allowsHistoricalTopology &&
       (!sameIds(candidateArcade.hazards.types, currentArcade.hazards.types) ||
         !sameHazardPool(
           candidateArcade.hazards.pool,
@@ -250,21 +269,27 @@ function restoreProtectedYoungGeometry(
     ) {
       return { ok: false, error: "Could not verify this game's age settings." };
     }
-    candidateArcade.hazards.seed = currentArcade.hazards.seed;
-    candidateArcade.hazards.poolCapacity = allowsHazardTypeAddition
-      ? trustedAdditionArcade.hazards!.poolCapacity
-      : currentArcade.hazards.poolCapacity;
-    candidateArcade.hazards.pool = structuredClone(
-      allowsHazardTypeAddition
-        ? trustedAdditionArcade.hazards!.pool
-        : currentArcade.hazards.pool,
-    );
+    if (!allowsHistoricalTopology) {
+      candidateArcade.hazards.seed = currentArcade.hazards.seed;
+      candidateArcade.hazards.poolCapacity = allowsHazardTypeAddition
+        ? trustedAdditionArcade.hazards!.poolCapacity
+        : currentArcade.hazards.poolCapacity;
+      candidateArcade.hazards.pool = structuredClone(
+        allowsHazardTypeAddition
+          ? trustedAdditionArcade.hazards!.pool
+          : currentArcade.hazards.pool,
+      );
+    }
     const currentTypes = new Map(
       currentArcade.hazards.types.map((type) => [type.id, type]),
     );
     for (const candidateType of candidateArcade.hazards.types) {
       const currentType = currentTypes.get(candidateType.id);
-      if (!currentType && !allowsHazardTypeAddition) {
+      if (
+        !currentType &&
+        !allowsHazardTypeAddition &&
+        !allowsHistoricalTopology
+      ) {
         return {
           ok: false,
           error: "Could not verify this game's age settings.",
@@ -311,15 +336,19 @@ function restoreProtectedYoungGeometry(
         )
       : new Set<string>();
   if (
-    (!allowsProtectedAddition &&
+    !allowsHistoricalTopology &&
+    ((!allowsProtectedAddition &&
       currentProtected.size !== candidateProtected.size) ||
-    [...currentProtected.keys()].some((id) => !candidateProtected.has(id))
+      [...currentProtected.keys()].some((id) => !candidateProtected.has(id)))
   ) {
     return { ok: false, error: "Could not verify this game's age settings." };
   }
 
   for (const [id, currentEntity] of currentProtected) {
     const candidateEntity = candidateEntities.get(id);
+    if (!candidateEntity && allowsHistoricalTopology) {
+      continue;
+    }
     if (
       !candidateEntity ||
       protectedRole(candidateEntity) !== protectedRole(currentEntity) ||
@@ -363,16 +392,20 @@ function restoreProtectedYoungGeometry(
     (id) => !currentModeExecution.has(id),
   );
   if (
-    ((!allowsProtectedAddition || newModeExecutionIds.length > 1) &&
+    !allowsHistoricalTopology &&
+    (((!allowsProtectedAddition || newModeExecutionIds.length > 1) &&
       currentModeExecution.size !== candidateModeExecution.size) ||
-    [...currentModeExecution.keys()].some(
-      (id) => !candidateModeExecution.has(id),
-    )
+      [...currentModeExecution.keys()].some(
+        (id) => !candidateModeExecution.has(id),
+      ))
   ) {
     return { ok: false, error: "Could not verify this game's age settings." };
   }
   for (const [id, currentEntity] of currentModeExecution) {
     const candidateEntity = candidateModeExecution.get(id);
+    if (!candidateEntity && allowsHistoricalTopology) {
+      continue;
+    }
     if (!candidateEntity) {
       return { ok: false, error: "Could not verify this game's age settings." };
     }
@@ -385,6 +418,55 @@ function restoreProtectedYoungGeometry(
   }
 
   return { ok: true, document: candidateCopy };
+}
+
+function isTrustedHistoricalTopologyRollback(
+  candidate: GameDocument,
+  current: GameDocument,
+): boolean {
+  const candidateArcade = findArcadeSystem(candidate);
+  const currentArcade = findArcadeSystem(current);
+  if (
+    !candidateArcade ||
+    !currentArcade ||
+    candidateArcade.mode !== currentArcade.mode ||
+    Boolean(candidateArcade.hazards) !== Boolean(currentArcade.hazards)
+  ) {
+    return false;
+  }
+  if (candidateArcade.hazards && currentArcade.hazards) {
+    const currentTypeIds = new Set(
+      currentArcade.hazards.types.map((type) => type.id),
+    );
+    const currentPoolEntityIds = new Set(
+      currentArcade.hazards.pool.map((member) => member.entityId),
+    );
+    if (
+      candidateArcade.hazards.poolCapacity >
+        currentArcade.hazards.poolCapacity ||
+      candidateArcade.hazards.types.some(
+        (type) => !currentTypeIds.has(type.id),
+      ) ||
+      candidateArcade.hazards.pool.some(
+        (member) => !currentPoolEntityIds.has(member.entityId),
+      )
+    ) {
+      return false;
+    }
+  }
+
+  const currentProtectedIds = new Set(protectedEntities(current).keys());
+  const currentModeExecutionIds = new Set(
+    modeExecutionEntities(current).keys(),
+  );
+  return (
+    [...protectedEntities(candidate).keys()].every((id) =>
+      currentProtectedIds.has(id),
+    ) &&
+    [...modeExecutionEntities(candidate).keys()].every((id) =>
+      currentModeExecutionIds.has(id),
+    )
+  );
 }
 
 function isOneTrustedHazardTypeAddition(
