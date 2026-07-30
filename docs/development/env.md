@@ -16,6 +16,7 @@ Canonical list of env vars the app reads. Keep `.env.example` in sync with this 
 | `FMS_FAKE_SEMANTIC_COMPLETENESS`        | server only     | Playwright sets `complete` for E2E       | unset                    | Deterministic semantic completeness provider for local E2E tests                                                                 |
 | `FMS_FAKE_SEMANTIC_ASSET_EMBEDDINGS`    | server only     | Playwright sets `snowy-anchor` for E2E   | unset                    | Deterministic cross-family runtime semantic asset embeddings for local E2E tests                                                 |
 | `FMS_FAKE_IMAGE_GENERATION`             | server only     | Playwright config sets `1` for E2E only  | unset                    | Deterministic fake image previews for local E2E tests                                                                            |
+| `PLAYWRIGHT_PORT`                       | test process    | Playwright command; defaults to `3000`   | unset                    | Optional local E2E server/base-URL port; supply it to the Playwright process, for example `PLAYWRIGHT_PORT=3012`                 |
 | `FMS_SAFETY_ENCRYPTION_KEY`             | server only     | `openssl rand -base64 32` → `.env.local` | Supabase Vault           | AES-GCM key for `safety_events.trigger_content_encrypted`                                                                        |
 
 ## Rules
