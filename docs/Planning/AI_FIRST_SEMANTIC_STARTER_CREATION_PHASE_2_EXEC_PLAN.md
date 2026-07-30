@@ -174,8 +174,10 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       commit or history rewrite is required. From a fresh worktree, clean-key
       validation passes 88 files /
       1,548 tests, lint, typecheck, all 23 starter/My Games browser journeys,
-      and the optimized Next.js production build. The S9 documentation PR and
-      PR #255 latest-head review remain.
+      and the optimized Next.js production build. PR #296 review found two
+      documentation corrections: add the required revision note and preserve
+      issue #292's AI-enabled scope. Follow-up review and PR #255 latest-head
+      review remain.
 
 ## Parallelization Plan
 
@@ -373,8 +375,8 @@ The remaining product boundary deliberately excludes arbitrary mechanics,
 online multiplayer/chat, public sharing or marketplaces, protected-layout
 clones, combat/injury, arbitrary keypad logic, photo uploads, and other roles
 outside the seven typed builders. Follow-up issue #292 records broader benign
-soft-shooter wording for the no-AI fallback, and issue #294 records the
-cross-family no-AI paraphrase gap.
+soft-shooter wording for the AI-enabled semantic route while keeping fallback
+unchanged, and issue #294 records the cross-family no-AI paraphrase gap.
 
 PR #255 remains the final integration PR to `main` and must remain open and
 unmerged. Phase 2 manual feedback is pending Tony's execution of
@@ -599,3 +601,8 @@ authorized autonomous S6-S9 implementation. Phase 2 now freezes the legacy
 AI-disabled fallback regex; requested improvements to that fallback become
 sanitized GitHub follow-up issues. Regex required strictly inside the
 AI-enabled path for a newly added typed family remains allowed.
+
+Revision note (2026-07-29): Recorded reviewed S6-S8 merge provenance, latest-
+main ancestry, fresh-worktree S9 verification, the Phase 2 retrospective, and
+the pending manual/live evaluation boundary so a future agent can recover the
+final integration state without overstating static model-quality evidence.
