@@ -1113,10 +1113,21 @@ export async function deleteProject(
 function semanticStarterInterpreterIsEnabledFor(prompt: string): boolean {
   const fakeMode = process.env.FMS_FAKE_SEMANTIC_INTERPRETER;
   if (fakeMode === "unsupported") return false;
-  if (fakeMode !== "snowy-anchor") return true;
+  if (fakeMode !== "snowy-anchor") {
+    return Boolean(
+      process.env.ANTHROPIC_API_KEY?.trim() &&
+      process.env.OPENAI_API_KEY?.trim(),
+    );
+  }
 
-  const normalizedPrompt = prompt.toLowerCase();
+  const normalizedPrompt = prompt.toLowerCase().trim();
   return (
+    [
+      "make a coral reef adventure where a diver follows a friendly guide, finds a pearl shell, and brings it to a tide door.",
+      "build a bakery maze where a mixing bowl gathers berry tarts while avoiding burnt toast patrols.",
+      "solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
+      "make a coral room where a reef diver decorates the space with glowing coral lanterns.",
+    ].includes(normalizedPrompt) ||
     (normalizedPrompt.includes("snowy mountain") &&
       normalizedPrompt.includes("sled courier")) ||
     (normalizedPrompt.includes("moonlight music") &&

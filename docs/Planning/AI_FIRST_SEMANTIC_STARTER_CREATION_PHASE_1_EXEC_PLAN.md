@@ -811,9 +811,13 @@ cases, provider latency, and prompts that expose missing contract fields.
 
 ## Outcomes & Retrospective
 
-Not yet implemented. At S5, record the PRs merged, evaluation results, latency,
-the exact manual-test instructions given to Tony, and any Phase 2 changes
-required by his feedback.
+Phase 1 S1-S5 completed and its repaired dodge/collect result received Tony's
+manual acceptance on 2026-07-25. Phase 1.5 then completed and was manually
+accepted on 2026-07-29. Phase 2 progress and final integration evidence are now
+owned by
+`docs/Planning/AI_FIRST_SEMANTIC_STARTER_CREATION_PHASE_2_EXEC_PLAN.md`; that
+plan extends the same typed, consent-gated semantic architecture to all seven
+available families while keeping the AI-disabled fallback unchanged.
 
 ## Context and Orientation
 

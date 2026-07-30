@@ -630,6 +630,13 @@ function snowyAnchorEmbeddingClient(
     ["star drum catcher", "moonlight-music-festival-star-drum-catcher-01"],
     ["sound wave", "moonlight-music-festival-sound-wave-01"],
     ["sleepy cloud", "moonlight-music-festival-sleepy-cloud-01"],
+    ["reef lagoon", "reef-lagoon-tileset-01"],
+    ["coral room", "reef-lagoon-tileset-01"],
+    ["reef diver", "coral-cove-diver-01"],
+    ["reef guide", "coral-cove-guide-01"],
+    ["pearl shell", "pearl-shell-01"],
+    ["tide door", "tide-door-01"],
+    ["coral lantern", "coral-lantern-01"],
   ]);
   const vectors = new Map(
     index.entries.map((entry) => [entry.catalogEntryId, entry.vector]),
