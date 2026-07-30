@@ -168,16 +168,22 @@ explicitly accepted its hazard-variety result on 2026-07-29.
       in the complete rerun. Local follow-up review returned no findings. PR
       #295's exact-head rereview found no major issues, and the slice
       squash-merged as integration commit `ecfbc80`.
-- [ ] (2026-07-29) S9 active on `chore/semantic-phase2-integration`: fetched
-      latest `origin/main` at `bc9a5a8`; the ancestry check passes and the
-      comparison is 0 main-only / 49 integration-only commits. No reconciliation
-      commit or history rewrite is required. From a fresh worktree, clean-key
-      validation passes 88 files /
-      1,548 tests, lint, typecheck, all 23 starter/My Games browser journeys,
-      and the optimized Next.js production build. PR #296 review found two
-      documentation corrections: add the required revision note and preserve
-      issue #292's AI-enabled scope. Follow-up review and PR #255 latest-head
-      review remain.
+- [x] (2026-07-30) S9 implementation and verification: PR #296 recorded the
+      initial latest-main integration
+      evidence and merged as `43b120a`. Final-PR review corrections then merged
+      through PRs #303, #304, #305, #309, and #310 as `5995d01`, `4f6afb8`,
+      `8200da4`, `80a2352`, and `453a831`. Every correction completed local and
+      exact-head GitHub review. Latest `origin/main` remains `bc9a5a8`, is an
+      ancestor of the integration head, and the comparison is 0 main-only / 55
+      integration-only commits before this evidence commit, so no reconciliation
+      commit or history rewrite is required. Implementation head `453a831`
+      passes clean-key validation with 88 files / 1,563
+      tests, lint, typecheck, all 23 starter/My Games browser journeys, and the
+      optimized Next.js production build. PR #255 has zero unresolved review
+      threads and remains open and unmerged.
+- [ ] Terminal handoff gate: after this evidence-only checkpoint merges, complete
+      PR #255's exact-head reviewer cycle, record that signal on PR #255 without
+      another repository push, and leave it open for Tony's manual verification.
 
 ## Parallelization Plan
 
@@ -310,6 +316,25 @@ projectiles, doors, or maze tokens without measurements.
   interpreter. The shared test setup now owns a dummy OpenAI key, and the one
   partial-configuration case overrides it to empty. Clean-key focused coverage
   passes 130 tests without depending on developer secrets.
+- S9 final-review discovery: review exposed four state-integrity gaps outside
+  semantic family classification. Exact concurrency and hazard-tuning setters
+  could append redundant versions, protected-young history restore could retain
+  stale hazard tuning, and an already-stale Pixi image request could reserve a
+  rate-limit slot and call the provider before inevitable rejection. PRs #303,
+  #304, #309, and #310 add focused TDD coverage and preserve the existing
+  consent, safety, signed-token, append-only-history, and optimistic-concurrency
+  boundaries.
+- S9 semantic-review discovery: repeated references to the same key across
+  provider fields were mistaken for requests for multiple keys. PR #305 replaces
+  that cross-field count with bounded AI-output token analysis. Broader definite
+  key markers and qualified acquisition phrases remain intentionally deferred
+  to issues #307 and #308 instead of expanding Phase 2 parser scope. The
+  AI-disabled fallback remains unchanged.
+- S9 verification discovery: running database-backed integration tests at the
+  same time as lint and typecheck caused one existing image-preview test to
+  exceed its five-second timeout. The test passed alone in 1.2 seconds, and the
+  complete suite then passed without competing verification processes. No
+  timeout or production behavior was changed.
 
 ## Decision Log
 
@@ -364,7 +389,7 @@ room. S6 PR #291 merged as `5c9abf7`, S7 PR #293 merged as `903a993`, and S8 PR
 vocabulary were not changed.
 
 Automated evaluation passes nine semantic-authority configuration cases, 142
-focused contract/action/generation tests, the complete 88-file / 1,548-test
+focused contract/action/generation tests, the complete 88-file / 1,563-test
 suite, and 23 integrated starter/My Games browser journeys. The final S9 run
 also passes lint, typecheck, and an optimized production build. The 49-case
 seven-family wording/refusal/safety corpus is curated for live/manual provider
@@ -606,3 +631,9 @@ Revision note (2026-07-29): Recorded reviewed S6-S8 merge provenance, latest-
 main ancestry, fresh-worktree S9 verification, the Phase 2 retrospective, and
 the pending manual/live evaluation boundary so a future agent can recover the
 final integration state without overstating static model-quality evidence.
+
+Revision note (2026-07-30): Recorded final-PR correction PRs #303-#305 and
+#309-#310, deferred semantic-parser issues #307-#308, verified implementation
+head `453a831`, 1,563-test and 23-journey final verification, latest-main
+ancestry, and the zero-unresolved-thread checkpoint before terminal PR #255
+review.
