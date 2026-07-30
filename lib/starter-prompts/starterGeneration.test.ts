@@ -56,6 +56,22 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
   });
 
+  it("keeps long distinct key descriptions out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright shiny red key and a dark shiny red key to open one gate.",
+      ),
+    ).toBe(false);
+  });
+
+  it("allows a definite generic reference to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a pearl key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
   it("allows repeated article-less references to one described key", () => {
     expect(
       isSemanticStarterInterpreterInputPolicySafeText(

@@ -2476,6 +2476,14 @@ const ADDITIONAL_KEY_REFERENCE_WORDS = new Set([
   "second",
   "third",
 ]);
+const DEFINITE_KEY_REFERENCE_WORDS = new Set([
+  "my",
+  "that",
+  "the",
+  "this",
+  "your",
+]);
+const INDEFINITE_KEY_REFERENCE_WORDS = new Set(["a", "an", "one"]);
 
 function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
   const promptWithoutMechanicLabel = normalizedPrompt.replace(
@@ -2498,20 +2506,37 @@ function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
     }
 
     const descriptorWords: string[] = [];
+    let boundaryWord: string | undefined;
     for (let descriptorIndex = index - 1; descriptorIndex >= 0; descriptorIndex -= 1) {
       const descriptorWord = words[descriptorIndex];
       if (ADDITIONAL_KEY_REFERENCE_WORDS.has(descriptorWord)) {
         return true;
       }
-      if (
-        KEY_REFERENCE_BOUNDARY_WORDS.has(descriptorWord) ||
-        descriptorWords.length === 2
-      ) {
+      if (KEY_REFERENCE_BOUNDARY_WORDS.has(descriptorWord)) {
+        boundaryWord = descriptorWord;
         break;
       }
       descriptorWords.unshift(descriptorWord);
     }
-    descriptions.push(descriptorWords.join(" ") || "$generic");
+    const description = descriptorWords.join(" ");
+    if (description) {
+      descriptions.push(description);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      DEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      descriptions.push(descriptions[descriptions.length - 1]);
+      continue;
+    }
+    if (
+      descriptions.length > 0 &&
+      INDEFINITE_KEY_REFERENCE_WORDS.has(boundaryWord ?? "")
+    ) {
+      return true;
+    }
+    descriptions.push(descriptions[descriptions.length - 1] ?? "$generic");
   }
 
   return new Set(descriptions).size > 1;
