@@ -1,0 +1,1253 @@
+{
+  "batchId": "batch-006",
+  "needs": [
+    {
+      "needId": "need-book-nook-bonus-bay",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead book-nook bonus bay with blank reading islands and rounded score lanes",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-bot-boardwalk",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead button-bot boardwalk with colorful stitch paths and blank kiosks",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-castle-circuit",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead candle castle circuit with soft wax towers and open play lanes",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-canyon-course",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead cupcake canyon course with frosting curves and clear racing space",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-driftwood-dice-docks",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead driftwood dice docks arena with safe piers and rounded pip markers",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-fort-festival",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead felt fort festival with stitched pennants and spacious game paths",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gingerbread-gear-garden",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead gingerbread gear garden with cookie paths and harmless turning wheels",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-inkwell-island-arcade",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead inkwell island arcade with paper bridges and quiet ink-blue lanes",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-junction",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead jigsaw junction with interlocking puzzle paths and empty prize platforms",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleidoscope-kiosk-kingdom",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead kaleidoscope kiosk kingdom with gentle mirrored tiles and clear routes",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-metro",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead music box metro with curved melody tracks and blank station platforms",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-promenade",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "background",
+      "description": "a low-contrast overhead paper plane promenade with folded-paper ramps and generous play lanes",
+      "tags": [
+        "background",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-bookworm-beat-booth",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a friendly bookworm beat booth arcade machine with blank round pads and no lettering",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-bounce-cabinet",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a bright button bounce arcade cabinet with oversized colorful buttons and no symbols",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-code-crane",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a cupcake code prize crane machine with an empty window and no text",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-drift-derby",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a rounded dice drift derby racing arcade machine with a blank display",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-flip-fortune",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a felt flip fortune tabletop arcade station with blank soft cards and no words",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-gobble-game",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a gingerbread gear gobble arcade machine with harmless turning cookie gears and no labels",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-ink-splash-spinner",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "an inkwell ink splash spinner arcade station with a blank circular wheel",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-jam-jukebox",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a jigsaw jam jukebox arcade cabinet with puzzle-piece speakers and no text",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-keyboard-kiosk",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a kaleidoscope keyboard kiosk arcade machine with abstract colorful keys and no labels",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-marble-run",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a music box marble run arcade machine with rolling pastel marbles and no numbers",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-pitcher",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a paper plane pitcher arcade machine with folded-paper targets and blank score dots",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-teacup-tune-toss",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a teacup tune toss arcade station with harmless cups and blank targets",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-book-nook-score-shelf",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a cozy book nook score shelf holding blank colorful trophies",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-banner-arch",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a rounded button banner entrance arch with stitched fabric trim and no lettering",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-cushion-stack",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a stack of soft cupcake-shaped floor cushions",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-pip-podium",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a rounded dice pip pedestal with colorful inset dots",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-pennant-post",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a soft felt pennant post with tiny blank flags",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-garden-bench",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "prop",
+      "description": "a gingerbread gear garden bench with rounded cookie-wheel arms",
+      "tags": [
+        "prop",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-book-badger-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling book badger arcade mascot wearing a teal cardigan and round reading glasses",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-capybara-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling button capybara arcade mascot wearing a yellow stitched vest",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-chameleon-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling candle chameleon arcade mascot wearing a tiny orange lantern hat",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-duck-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling cupcake duck arcade mascot wearing a lavender baker scarf",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-elephant-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling dice elephant arcade mascot with a mint polka-dot bow tie",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-hedgehog-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling felt hedgehog arcade mascot wearing a blue pennant cape",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gingerbread-llama-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling gingerbread llama arcade mascot wearing a red cookie-heart badge",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-inkwell-narwhal-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling inkwell narwhal arcade mascot with a small aqua ink-splash fin ribbon",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-pangolin-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling jigsaw pangolin arcade mascot wearing a purple puzzle-piece satchel",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-quokka-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling kaleidoscope quokka arcade mascot with a bright prism pin",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-seal-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling music box seal arcade mascot wearing a coral melody collar",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-yak-mascot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "npc",
+      "description": "a smiling paper plane yak arcade mascot wearing a sky-blue folded-paper visor",
+      "tags": [
+        "npc",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-bookmark-corner-tab",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small bookmark corner tab UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-stitch-border",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small button stitch border UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-wax-curl",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small candle wax curl UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-sprinkle-burst",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small cupcake sprinkle burst UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-pip-frame",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small dice pip frame UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-pennant-corner",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small felt pennant corner UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-cookie-badge",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small gingerbread gear badge UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-ink-splash-flourish",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small inkwell ink splash flourish UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-edge-trim",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small jigsaw edge trim UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-prism-corner",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small kaleidoscope prism corner UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-note-ribbon",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small music note ribbon UI decoration with no readable notation",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-fold-frame",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "ui-icon",
+      "description": "a small paper fold frame UI decoration",
+      "tags": [
+        "ui-icon",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-book-bell-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright book bell reward token with no words",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-bouquet-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright button bouquet reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-star-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright candle star reward token with a soft safe glow",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-cherry-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright cupcake cherry reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-rainbow-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright dice rainbow reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-kite-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright felt kite reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-cookie-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright gingerbread gear cookie reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-inkwell-feather-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright inkwell feather reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-medallion-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright jigsaw medallion reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-lens-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright kaleidoscope lens reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-bow-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright music box bow reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-rosette-reward",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "collectible",
+      "description": "a bright paper plane rosette reward token",
+      "tags": [
+        "collectible",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-book-stack-tumble",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft rounded book stack tumble gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-roll-bump",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft button roll bump gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-wax-puddle",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft safe candle wax puddle gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-crumb-swirl",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft cupcake crumb swirl gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-drift-bump",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a rounded dice drift bump gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-flag-flutter",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft felt flag flutter gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-cookie-turn",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a harmless gingerbread gear turn gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-ink-blot-bubble",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft inkwell ink blot bubble gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-jumble",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a rounded jigsaw jumble gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-glint-loop",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft kaleidoscope glint loop gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-whirl",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a soft music box whirl gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-gust",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "hazard",
+      "description": "a gentle paper plane gust gameplay obstacle",
+      "tags": [
+        "hazard",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-bookmark-beam",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "projectile",
+      "description": "a small bookmark beam gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-bubble-shot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "projectile",
+      "description": "a small button bubble shot gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-pulse",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "projectile",
+      "description": "a small paper plane pulse gameplay object",
+      "tags": [
+        "projectile",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-confetti-pop",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "effect",
+      "description": "a small cupcake confetti pop gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-snap-spark",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "effect",
+      "description": "a small jigsaw snap spark gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-chime-pop",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "effect",
+      "description": "a small music box chime pop gameplay effect",
+      "tags": [
+        "effect",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-book-nook-lantern",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small book nook lantern gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-button-bounce-boot",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small button bounce boot gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-candle-castle-key",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small candle castle key gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-cupcake-cushion-shield",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small cupcake cushion shield gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-dice-dash-token",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small dice dash token gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-felt-fort-glider",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small felt fort glider gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-gear-garden-winder",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small gingerbread gear garden winder gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-inkwell-splash-umbrella",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small inkwell splash umbrella gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-jigsaw-jump-spring",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small jigsaw jump spring gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-kaleido-color-compass",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small kaleidoscope color compass gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-music-box-boost-bell",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small music box boost bell gameplay power-up",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    },
+    {
+      "needId": "need-paper-plane-tailwind-fan",
+      "sourceBriefId": "brief-wonder-workshop-arcade",
+      "role": "item",
+      "description": "a small paper plane tailwind fan gameplay tool",
+      "tags": [
+        "item",
+        "arcade",
+        "overhead",
+        "child-safe",
+        "wonder-workshop"
+      ]
+    }
+  ]
+}

@@ -1078,6 +1078,349 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "book-badger-mascot",
+    "assetIds": [
+      "book-badger-mascot"
+    ],
+    "assetSources": {
+      "book-badger-mascot": "/game-engine-assets/arcade/mascots/book-badger-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/book-badger-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "book badger mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "book-bell-reward",
+    "assetIds": [
+      "book-bell-reward"
+    ],
+    "assetSources": {
+      "book-bell-reward": "/game-engine-assets/arcade/collectibles/book-bell-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/book-bell-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "book bell reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "book-nook-bonus-bay",
+    "assetIds": [
+      "book-nook-bonus-bay"
+    ],
+    "assetSources": {
+      "book-nook-bonus-bay": "/game-engine-assets/arcade/backgrounds/book-nook-bonus-bay.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/book-nook-bonus-bay.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "book nook bonus bay"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "book-nook-lantern",
+    "assetIds": [
+      "book-nook-lantern"
+    ],
+    "assetSources": {
+      "book-nook-lantern": "/game-engine-assets/arcade/items/book-nook-lantern.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/book-nook-lantern.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "book nook lantern"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "book-nook-score-shelf",
+    "assetIds": [
+      "book-nook-score-shelf"
+    ],
+    "assetSources": {
+      "book-nook-score-shelf": "/game-engine-assets/arcade/props/book-nook-score-shelf.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/book-nook-score-shelf.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "book nook score shelf"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "book-stack-tumble",
+    "assetIds": [
+      "book-stack-tumble"
+    ],
+    "assetSources": {
+      "book-stack-tumble": "/game-engine-assets/arcade/hazards/book-stack-tumble.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/book-stack-tumble.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "book stack tumble"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "bookmark-beam",
+    "assetIds": [
+      "bookmark-beam"
+    ],
+    "assetSources": {
+      "bookmark-beam": "/game-engine-assets/arcade/projectiles/bookmark-beam.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/bookmark-beam.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "bookmark beam"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "bookmark-corner-tab",
+    "assetIds": [
+      "bookmark-corner-tab"
+    ],
+    "assetSources": {
+      "bookmark-corner-tab": "/game-engine-assets/arcade/ui/bookmark-corner-tab.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/bookmark-corner-tab.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "bookmark corner tab"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "bookworm-beat-booth",
+    "assetIds": [
+      "bookworm-beat-booth"
+    ],
+    "assetSources": {
+      "bookworm-beat-booth": "/game-engine-assets/arcade/props/bookworm-beat-booth.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/bookworm-beat-booth.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "bookworm beat booth"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "broken-crate-01",
     "assetIds": [
       "broken-crate-01"
@@ -1228,6 +1571,578 @@
     "status": "accepted",
     "batchId": "batch-002",
     "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-banner-arch",
+    "assetIds": [
+      "button-banner-arch"
+    ],
+    "assetSources": {
+      "button-banner-arch": "/game-engine-assets/arcade/props/button-banner-arch.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/button-banner-arch.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button banner arch"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-bot-boardwalk",
+    "assetIds": [
+      "button-bot-boardwalk"
+    ],
+    "assetSources": {
+      "button-bot-boardwalk": "/game-engine-assets/arcade/backgrounds/button-bot-boardwalk.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/button-bot-boardwalk.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button bot boardwalk"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-bounce-boot",
+    "assetIds": [
+      "button-bounce-boot"
+    ],
+    "assetSources": {
+      "button-bounce-boot": "/game-engine-assets/arcade/items/button-bounce-boot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/button-bounce-boot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button bounce boot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-bounce-cabinet",
+    "assetIds": [
+      "button-bounce-cabinet"
+    ],
+    "assetSources": {
+      "button-bounce-cabinet": "/game-engine-assets/arcade/props/button-bounce-cabinet.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/button-bounce-cabinet.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button bounce cabinet"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-bouquet-reward",
+    "assetIds": [
+      "button-bouquet-reward"
+    ],
+    "assetSources": {
+      "button-bouquet-reward": "/game-engine-assets/arcade/collectibles/button-bouquet-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/button-bouquet-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button bouquet reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-bubble-shot",
+    "assetIds": [
+      "button-bubble-shot"
+    ],
+    "assetSources": {
+      "button-bubble-shot": "/game-engine-assets/arcade/projectiles/button-bubble-shot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/button-bubble-shot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button bubble shot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-capybara-mascot",
+    "assetIds": [
+      "button-capybara-mascot"
+    ],
+    "assetSources": {
+      "button-capybara-mascot": "/game-engine-assets/arcade/mascots/button-capybara-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/button-capybara-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "button capybara mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-roll-bump",
+    "assetIds": [
+      "button-roll-bump"
+    ],
+    "assetSources": {
+      "button-roll-bump": "/game-engine-assets/arcade/hazards/button-roll-bump.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/button-roll-bump.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button roll bump"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "button-stitch-border",
+    "assetIds": [
+      "button-stitch-border"
+    ],
+    "assetSources": {
+      "button-stitch-border": "/game-engine-assets/arcade/ui/button-stitch-border.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/button-stitch-border.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "button stitch border"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-castle-circuit",
+    "assetIds": [
+      "candle-castle-circuit"
+    ],
+    "assetSources": {
+      "candle-castle-circuit": "/game-engine-assets/arcade/backgrounds/candle-castle-circuit.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/candle-castle-circuit.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "candle castle circuit"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-castle-key",
+    "assetIds": [
+      "candle-castle-key"
+    ],
+    "assetSources": {
+      "candle-castle-key": "/game-engine-assets/arcade/items/candle-castle-key.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/candle-castle-key.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "candle castle key"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-chameleon-mascot",
+    "assetIds": [
+      "candle-chameleon-mascot"
+    ],
+    "assetSources": {
+      "candle-chameleon-mascot": "/game-engine-assets/arcade/mascots/candle-chameleon-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/candle-chameleon-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "candle chameleon mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-star-reward",
+    "assetIds": [
+      "candle-star-reward"
+    ],
+    "assetSources": {
+      "candle-star-reward": "/game-engine-assets/arcade/collectibles/candle-star-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/candle-star-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "candle star reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-wax-curl",
+    "assetIds": [
+      "candle-wax-curl"
+    ],
+    "assetSources": {
+      "candle-wax-curl": "/game-engine-assets/arcade/ui/candle-wax-curl.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/candle-wax-curl.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "candle wax curl"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "candle-wax-puddle",
+    "assetIds": [
+      "candle-wax-puddle"
+    ],
+    "assetSources": {
+      "candle-wax-puddle": "/game-engine-assets/arcade/hazards/candle-wax-puddle.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/candle-wax-puddle.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "candle wax puddle"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
   {
@@ -2993,6 +3908,349 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "cupcake-canyon-course",
+    "assetIds": [
+      "cupcake-canyon-course"
+    ],
+    "assetSources": {
+      "cupcake-canyon-course": "/game-engine-assets/arcade/backgrounds/cupcake-canyon-course.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/cupcake-canyon-course.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake canyon course"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-cherry-reward",
+    "assetIds": [
+      "cupcake-cherry-reward"
+    ],
+    "assetSources": {
+      "cupcake-cherry-reward": "/game-engine-assets/arcade/collectibles/cupcake-cherry-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/cupcake-cherry-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake cherry reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-code-crane",
+    "assetIds": [
+      "cupcake-code-crane"
+    ],
+    "assetSources": {
+      "cupcake-code-crane": "/game-engine-assets/arcade/props/cupcake-code-crane.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/cupcake-code-crane.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake code crane"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-confetti-pop",
+    "assetIds": [
+      "cupcake-confetti-pop"
+    ],
+    "assetSources": {
+      "cupcake-confetti-pop": "/game-engine-assets/arcade/effects/cupcake-confetti-pop.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/cupcake-confetti-pop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake confetti pop"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-crumb-swirl",
+    "assetIds": [
+      "cupcake-crumb-swirl"
+    ],
+    "assetSources": {
+      "cupcake-crumb-swirl": "/game-engine-assets/arcade/hazards/cupcake-crumb-swirl.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/cupcake-crumb-swirl.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake crumb swirl"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-cushion-shield",
+    "assetIds": [
+      "cupcake-cushion-shield"
+    ],
+    "assetSources": {
+      "cupcake-cushion-shield": "/game-engine-assets/arcade/items/cupcake-cushion-shield.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/cupcake-cushion-shield.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake cushion shield"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-cushion-stack",
+    "assetIds": [
+      "cupcake-cushion-stack"
+    ],
+    "assetSources": {
+      "cupcake-cushion-stack": "/game-engine-assets/arcade/props/cupcake-cushion-stack.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/cupcake-cushion-stack.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake cushion stack"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-duck-mascot",
+    "assetIds": [
+      "cupcake-duck-mascot"
+    ],
+    "assetSources": {
+      "cupcake-duck-mascot": "/game-engine-assets/arcade/mascots/cupcake-duck-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/cupcake-duck-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "cupcake duck mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "cupcake-sprinkle-burst",
+    "assetIds": [
+      "cupcake-sprinkle-burst"
+    ],
+    "assetSources": {
+      "cupcake-sprinkle-burst": "/game-engine-assets/arcade/ui/cupcake-sprinkle-burst.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/cupcake-sprinkle-burst.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "cupcake sprinkle burst"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "desert-oasis-delivery-breeze-ring-01",
     "assetIds": [
       "desert-oasis-delivery-breeze-ring-01"
@@ -3629,6 +4887,273 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "dice-dash-token",
+    "assetIds": [
+      "dice-dash-token"
+    ],
+    "assetSources": {
+      "dice-dash-token": "/game-engine-assets/arcade/items/dice-dash-token.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/dice-dash-token.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice dash token"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-drift-bump",
+    "assetIds": [
+      "dice-drift-bump"
+    ],
+    "assetSources": {
+      "dice-drift-bump": "/game-engine-assets/arcade/hazards/dice-drift-bump.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/dice-drift-bump.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice drift bump"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-drift-derby",
+    "assetIds": [
+      "dice-drift-derby"
+    ],
+    "assetSources": {
+      "dice-drift-derby": "/game-engine-assets/arcade/props/dice-drift-derby.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/dice-drift-derby.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice drift derby"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-elephant-mascot",
+    "assetIds": [
+      "dice-elephant-mascot"
+    ],
+    "assetSources": {
+      "dice-elephant-mascot": "/game-engine-assets/arcade/mascots/dice-elephant-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/dice-elephant-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "dice elephant mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-pip-frame",
+    "assetIds": [
+      "dice-pip-frame"
+    ],
+    "assetSources": {
+      "dice-pip-frame": "/game-engine-assets/arcade/ui/dice-pip-frame.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/dice-pip-frame.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice pip frame"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-pip-podium",
+    "assetIds": [
+      "dice-pip-podium"
+    ],
+    "assetSources": {
+      "dice-pip-podium": "/game-engine-assets/arcade/props/dice-pip-podium.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/dice-pip-podium.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice pip podium"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "dice-rainbow-reward",
+    "assetIds": [
+      "dice-rainbow-reward"
+    ],
+    "assetSources": {
+      "dice-rainbow-reward": "/game-engine-assets/arcade/collectibles/dice-rainbow-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/dice-rainbow-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "dice rainbow reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "dino-dance-floor",
     "assetIds": [
       "dino-dance-floor"
@@ -3889,6 +5414,44 @@
     ],
     "status": "accepted",
     "batchId": "batch-005",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "driftwood-dice-docks",
+    "assetIds": [
+      "driftwood-dice-docks"
+    ],
+    "assetSources": {
+      "driftwood-dice-docks": "/game-engine-assets/arcade/backgrounds/driftwood-dice-docks.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/driftwood-dice-docks.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "driftwood dice docks"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
     "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
@@ -4670,6 +6233,311 @@
     "status": "accepted",
     "batchId": "batch-001",
     "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-flag-flutter",
+    "assetIds": [
+      "felt-flag-flutter"
+    ],
+    "assetSources": {
+      "felt-flag-flutter": "/game-engine-assets/arcade/hazards/felt-flag-flutter.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/felt-flag-flutter.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt flag flutter"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-flip-fortune",
+    "assetIds": [
+      "felt-flip-fortune"
+    ],
+    "assetSources": {
+      "felt-flip-fortune": "/game-engine-assets/arcade/props/felt-flip-fortune.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/felt-flip-fortune.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt flip fortune"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-fort-festival",
+    "assetIds": [
+      "felt-fort-festival"
+    ],
+    "assetSources": {
+      "felt-fort-festival": "/game-engine-assets/arcade/backgrounds/felt-fort-festival.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/felt-fort-festival.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt fort festival"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-fort-glider",
+    "assetIds": [
+      "felt-fort-glider"
+    ],
+    "assetSources": {
+      "felt-fort-glider": "/game-engine-assets/arcade/items/felt-fort-glider.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/felt-fort-glider.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt fort glider"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-hedgehog-mascot",
+    "assetIds": [
+      "felt-hedgehog-mascot"
+    ],
+    "assetSources": {
+      "felt-hedgehog-mascot": "/game-engine-assets/arcade/mascots/felt-hedgehog-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/felt-hedgehog-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "felt hedgehog mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-kite-reward",
+    "assetIds": [
+      "felt-kite-reward"
+    ],
+    "assetSources": {
+      "felt-kite-reward": "/game-engine-assets/arcade/collectibles/felt-kite-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/felt-kite-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt kite reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-pennant-corner",
+    "assetIds": [
+      "felt-pennant-corner"
+    ],
+    "assetSources": {
+      "felt-pennant-corner": "/game-engine-assets/arcade/ui/felt-pennant-corner.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/felt-pennant-corner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt pennant corner"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "felt-pennant-post",
+    "assetIds": [
+      "felt-pennant-post"
+    ],
+    "assetSources": {
+      "felt-pennant-post": "/game-engine-assets/arcade/props/felt-pennant-post.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/felt-pennant-post.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "felt pennant post"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
   {
@@ -5802,6 +7670,311 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "gear-cookie-badge",
+    "assetIds": [
+      "gear-cookie-badge"
+    ],
+    "assetSources": {
+      "gear-cookie-badge": "/game-engine-assets/arcade/ui/gear-cookie-badge.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/gear-cookie-badge.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear cookie badge"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gear-cookie-reward",
+    "assetIds": [
+      "gear-cookie-reward"
+    ],
+    "assetSources": {
+      "gear-cookie-reward": "/game-engine-assets/arcade/collectibles/gear-cookie-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/gear-cookie-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear cookie reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gear-cookie-turn",
+    "assetIds": [
+      "gear-cookie-turn"
+    ],
+    "assetSources": {
+      "gear-cookie-turn": "/game-engine-assets/arcade/hazards/gear-cookie-turn.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/gear-cookie-turn.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear cookie turn"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gear-garden-bench",
+    "assetIds": [
+      "gear-garden-bench"
+    ],
+    "assetSources": {
+      "gear-garden-bench": "/game-engine-assets/arcade/props/gear-garden-bench.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/gear-garden-bench.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear garden bench"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gear-garden-winder",
+    "assetIds": [
+      "gear-garden-winder"
+    ],
+    "assetSources": {
+      "gear-garden-winder": "/game-engine-assets/arcade/items/gear-garden-winder.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/gear-garden-winder.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear garden winder"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gear-gobble-game",
+    "assetIds": [
+      "gear-gobble-game"
+    ],
+    "assetSources": {
+      "gear-gobble-game": "/game-engine-assets/arcade/props/gear-gobble-game.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/gear-gobble-game.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gear gobble game"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gingerbread-gear-garden",
+    "assetIds": [
+      "gingerbread-gear-garden"
+    ],
+    "assetSources": {
+      "gingerbread-gear-garden": "/game-engine-assets/arcade/backgrounds/gingerbread-gear-garden.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/gingerbread-gear-garden.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "gingerbread gear garden"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "gingerbread-llama-mascot",
+    "assetIds": [
+      "gingerbread-llama-mascot"
+    ],
+    "assetSources": {
+      "gingerbread-llama-mascot": "/game-engine-assets/arcade/mascots/gingerbread-llama-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/gingerbread-llama-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "gingerbread llama mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "glow-gem-01",
     "assetIds": [
       "glow-gem-01"
@@ -5882,6 +8055,273 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "ink-blot-bubble",
+    "assetIds": [
+      "ink-blot-bubble"
+    ],
+    "assetSources": {
+      "ink-blot-bubble": "/game-engine-assets/arcade/hazards/ink-blot-bubble.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/ink-blot-bubble.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "ink blot bubble"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "ink-splash-flourish",
+    "assetIds": [
+      "ink-splash-flourish"
+    ],
+    "assetSources": {
+      "ink-splash-flourish": "/game-engine-assets/arcade/ui/ink-splash-flourish.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/ink-splash-flourish.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "ink splash flourish"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "ink-splash-spinner",
+    "assetIds": [
+      "ink-splash-spinner"
+    ],
+    "assetSources": {
+      "ink-splash-spinner": "/game-engine-assets/arcade/props/ink-splash-spinner.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/ink-splash-spinner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "ink splash spinner"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "inkwell-feather-reward",
+    "assetIds": [
+      "inkwell-feather-reward"
+    ],
+    "assetSources": {
+      "inkwell-feather-reward": "/game-engine-assets/arcade/collectibles/inkwell-feather-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/inkwell-feather-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "inkwell feather reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "inkwell-island-arcade",
+    "assetIds": [
+      "inkwell-island-arcade"
+    ],
+    "assetSources": {
+      "inkwell-island-arcade": "/game-engine-assets/arcade/backgrounds/inkwell-island-arcade.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/inkwell-island-arcade.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "inkwell island arcade"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "inkwell-narwhal-mascot",
+    "assetIds": [
+      "inkwell-narwhal-mascot"
+    ],
+    "assetSources": {
+      "inkwell-narwhal-mascot": "/game-engine-assets/arcade/mascots/inkwell-narwhal-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/inkwell-narwhal-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "inkwell narwhal mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "inkwell-splash-umbrella",
+    "assetIds": [
+      "inkwell-splash-umbrella"
+    ],
+    "assetSources": {
+      "inkwell-splash-umbrella": "/game-engine-assets/arcade/items/inkwell-splash-umbrella.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/inkwell-splash-umbrella.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "inkwell splash umbrella"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "jellyfish-hazard-01",
     "assetIds": [
       "jellyfish-hazard-01"
@@ -5918,6 +8358,311 @@
     "status": "accepted",
     "batchId": "batch-002",
     "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-edge-trim",
+    "assetIds": [
+      "jigsaw-edge-trim"
+    ],
+    "assetSources": {
+      "jigsaw-edge-trim": "/game-engine-assets/arcade/ui/jigsaw-edge-trim.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/jigsaw-edge-trim.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw edge trim"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-jam-jukebox",
+    "assetIds": [
+      "jigsaw-jam-jukebox"
+    ],
+    "assetSources": {
+      "jigsaw-jam-jukebox": "/game-engine-assets/arcade/props/jigsaw-jam-jukebox.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/jigsaw-jam-jukebox.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw jam jukebox"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-jumble",
+    "assetIds": [
+      "jigsaw-jumble"
+    ],
+    "assetSources": {
+      "jigsaw-jumble": "/game-engine-assets/arcade/hazards/jigsaw-jumble.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/jigsaw-jumble.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw jumble"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-jump-spring",
+    "assetIds": [
+      "jigsaw-jump-spring"
+    ],
+    "assetSources": {
+      "jigsaw-jump-spring": "/game-engine-assets/arcade/items/jigsaw-jump-spring.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/jigsaw-jump-spring.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw jump spring"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-junction",
+    "assetIds": [
+      "jigsaw-junction"
+    ],
+    "assetSources": {
+      "jigsaw-junction": "/game-engine-assets/arcade/backgrounds/jigsaw-junction.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/jigsaw-junction.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw junction"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-medallion-reward",
+    "assetIds": [
+      "jigsaw-medallion-reward"
+    ],
+    "assetSources": {
+      "jigsaw-medallion-reward": "/game-engine-assets/arcade/collectibles/jigsaw-medallion-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/jigsaw-medallion-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw medallion reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-pangolin-mascot",
+    "assetIds": [
+      "jigsaw-pangolin-mascot"
+    ],
+    "assetSources": {
+      "jigsaw-pangolin-mascot": "/game-engine-assets/arcade/mascots/jigsaw-pangolin-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/jigsaw-pangolin-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "jigsaw pangolin mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "jigsaw-snap-spark",
+    "assetIds": [
+      "jigsaw-snap-spark"
+    ],
+    "assetSources": {
+      "jigsaw-snap-spark": "/game-engine-assets/arcade/effects/jigsaw-snap-spark.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/jigsaw-snap-spark.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "jigsaw snap spark"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
   {
@@ -6312,6 +9057,273 @@
     ],
     "status": "accepted",
     "batchId": "batch-005",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-color-compass",
+    "assetIds": [
+      "kaleido-color-compass"
+    ],
+    "assetSources": {
+      "kaleido-color-compass": "/game-engine-assets/arcade/items/kaleido-color-compass.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/kaleido-color-compass.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleido color compass"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-glint-loop",
+    "assetIds": [
+      "kaleido-glint-loop"
+    ],
+    "assetSources": {
+      "kaleido-glint-loop": "/game-engine-assets/arcade/hazards/kaleido-glint-loop.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/kaleido-glint-loop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleido glint loop"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-keyboard-kiosk",
+    "assetIds": [
+      "kaleido-keyboard-kiosk"
+    ],
+    "assetSources": {
+      "kaleido-keyboard-kiosk": "/game-engine-assets/arcade/props/kaleido-keyboard-kiosk.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/kaleido-keyboard-kiosk.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleido keyboard kiosk"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-lens-reward",
+    "assetIds": [
+      "kaleido-lens-reward"
+    ],
+    "assetSources": {
+      "kaleido-lens-reward": "/game-engine-assets/arcade/collectibles/kaleido-lens-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/kaleido-lens-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleido lens reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-prism-corner",
+    "assetIds": [
+      "kaleido-prism-corner"
+    ],
+    "assetSources": {
+      "kaleido-prism-corner": "/game-engine-assets/arcade/ui/kaleido-prism-corner.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/kaleido-prism-corner.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleido prism corner"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleido-quokka-mascot",
+    "assetIds": [
+      "kaleido-quokka-mascot"
+    ],
+    "assetSources": {
+      "kaleido-quokka-mascot": "/game-engine-assets/arcade/mascots/kaleido-quokka-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/kaleido-quokka-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "kaleido quokka mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "kaleidoscope-kiosk-kingdom",
+    "assetIds": [
+      "kaleidoscope-kiosk-kingdom"
+    ],
+    "assetSources": {
+      "kaleidoscope-kiosk-kingdom": "/game-engine-assets/arcade/backgrounds/kaleidoscope-kiosk-kingdom.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/kaleidoscope-kiosk-kingdom.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "kaleidoscope kiosk kingdom"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
     "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
@@ -8092,6 +11104,311 @@
     "usageEligibility": "internal-prototype"
   },
   {
+    "assetId": "music-box-boost-bell",
+    "assetIds": [
+      "music-box-boost-bell"
+    ],
+    "assetSources": {
+      "music-box-boost-bell": "/game-engine-assets/arcade/items/music-box-boost-bell.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/music-box-boost-bell.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box boost bell"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-bow-reward",
+    "assetIds": [
+      "music-box-bow-reward"
+    ],
+    "assetSources": {
+      "music-box-bow-reward": "/game-engine-assets/arcade/collectibles/music-box-bow-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/music-box-bow-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box bow reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-chime-pop",
+    "assetIds": [
+      "music-box-chime-pop"
+    ],
+    "assetSources": {
+      "music-box-chime-pop": "/game-engine-assets/arcade/effects/music-box-chime-pop.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "effect",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/effects/music-box-chime-pop.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "effect",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box chime pop"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-marble-run",
+    "assetIds": [
+      "music-box-marble-run"
+    ],
+    "assetSources": {
+      "music-box-marble-run": "/game-engine-assets/arcade/props/music-box-marble-run.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/music-box-marble-run.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box marble run"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-metro",
+    "assetIds": [
+      "music-box-metro"
+    ],
+    "assetSources": {
+      "music-box-metro": "/game-engine-assets/arcade/backgrounds/music-box-metro.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/music-box-metro.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box metro"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-seal-mascot",
+    "assetIds": [
+      "music-box-seal-mascot"
+    ],
+    "assetSources": {
+      "music-box-seal-mascot": "/game-engine-assets/arcade/mascots/music-box-seal-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/music-box-seal-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "music box seal mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-box-whirl",
+    "assetIds": [
+      "music-box-whirl"
+    ],
+    "assetSources": {
+      "music-box-whirl": "/game-engine-assets/arcade/hazards/music-box-whirl.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/music-box-whirl.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music box whirl"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "music-note-ribbon",
+    "assetIds": [
+      "music-note-ribbon"
+    ],
+    "assetSources": {
+      "music-note-ribbon": "/game-engine-assets/arcade/ui/music-note-ribbon.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/music-note-ribbon.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "music note ribbon"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
     "assetId": "oxygen-tank-icon-01",
     "assetIds": [
       "oxygen-tank-icon-01"
@@ -8128,6 +11445,311 @@
     "status": "accepted",
     "batchId": "batch-002",
     "licenseType": "internal-prototype-codex-image-gen-terms",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-fold-frame",
+    "assetIds": [
+      "paper-fold-frame"
+    ],
+    "assetSources": {
+      "paper-fold-frame": "/game-engine-assets/arcade/ui/paper-fold-frame.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "ui-icon",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/ui/paper-fold-frame.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 32,
+      "height": 32
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "ui-icon",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper fold frame"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-gust",
+    "assetIds": [
+      "paper-plane-gust"
+    ],
+    "assetSources": {
+      "paper-plane-gust": "/game-engine-assets/arcade/hazards/paper-plane-gust.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "hazard",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/hazards/paper-plane-gust.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 48,
+      "height": 48
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "hazard",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane gust"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-pitcher",
+    "assetIds": [
+      "paper-plane-pitcher"
+    ],
+    "assetSources": {
+      "paper-plane-pitcher": "/game-engine-assets/arcade/props/paper-plane-pitcher.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/paper-plane-pitcher.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane pitcher"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-promenade",
+    "assetIds": [
+      "paper-plane-promenade"
+    ],
+    "assetSources": {
+      "paper-plane-promenade": "/game-engine-assets/arcade/backgrounds/paper-plane-promenade.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "background",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/backgrounds/paper-plane-promenade.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 640,
+      "height": 480
+    },
+    "defaultAnchor": {
+      "x": 0,
+      "y": 0
+    },
+    "tags": [
+      "background",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane promenade"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-pulse",
+    "assetIds": [
+      "paper-plane-pulse"
+    ],
+    "assetSources": {
+      "paper-plane-pulse": "/game-engine-assets/arcade/projectiles/paper-plane-pulse.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "projectile",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/projectiles/paper-plane-pulse.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 28,
+      "height": 28
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "projectile",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane pulse"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-rosette-reward",
+    "assetIds": [
+      "paper-plane-rosette-reward"
+    ],
+    "assetSources": {
+      "paper-plane-rosette-reward": "/game-engine-assets/arcade/collectibles/paper-plane-rosette-reward.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "collectible",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/collectibles/paper-plane-rosette-reward.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 40,
+      "height": 40
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "collectible",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane rosette reward"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-tailwind-fan",
+    "assetIds": [
+      "paper-plane-tailwind-fan"
+    ],
+    "assetSources": {
+      "paper-plane-tailwind-fan": "/game-engine-assets/arcade/items/paper-plane-tailwind-fan.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "item",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/items/paper-plane-tailwind-fan.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 56,
+      "height": 56
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "item",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "paper plane tailwind fan"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "paper-plane-yak-mascot",
+    "assetIds": [
+      "paper-plane-yak-mascot"
+    ],
+    "assetSources": {
+      "paper-plane-yak-mascot": "/game-engine-assets/arcade/mascots/paper-plane-yak-mascot.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "npc",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/mascots/paper-plane-yak-mascot.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 72,
+      "height": 72
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "npc",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop",
+      "friendly"
+    ],
+    "aliases": [
+      "paper plane yak mascot"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },
   {
@@ -11305,6 +14927,44 @@
     ],
     "status": "accepted",
     "batchId": "batch-003",
+    "licenseType": "pending-codex-image-gen-internal-prototype",
+    "usageEligibility": "internal-prototype"
+  },
+  {
+    "assetId": "teacup-tune-toss",
+    "assetIds": [
+      "teacup-tune-toss"
+    ],
+    "assetSources": {
+      "teacup-tune-toss": "/game-engine-assets/arcade/props/teacup-tune-toss.png"
+    },
+    "packId": "wonder-workshop-arcade-pack",
+    "role": "prop",
+    "styleContract": "pixi-overhead-arcade-v1",
+    "src": "/game-engine-assets/arcade/props/teacup-tune-toss.png",
+    "animations": [],
+    "defaultSize": {
+      "width": 96,
+      "height": 96
+    },
+    "defaultAnchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "tags": [
+      "prop",
+      "arcade",
+      "overhead",
+      "child-safe",
+      "wonder-workshop",
+      "wonder",
+      "workshop"
+    ],
+    "aliases": [
+      "teacup tune toss"
+    ],
+    "status": "accepted",
+    "batchId": "batch-006",
     "licenseType": "pending-codex-image-gen-internal-prototype",
     "usageEligibility": "internal-prototype"
   },

@@ -569,6 +569,25 @@ describe("V1 bundled starter assets", () => {
     }
   });
 
+  it("exposes all accepted batch-006 workshop arcade assets through the runtime catalog", () => {
+    const batchEntries = findSharedAssetCatalogEntries({
+      styleContract: "pixi-overhead-arcade-v1",
+    }).filter((entry) => entry.packId === "wonder-workshop-arcade-pack");
+
+    expect(batchEntries).toHaveLength(96);
+    expect(batchEntries.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining([
+        "book-nook-bonus-bay",
+        "bookworm-beat-booth",
+        "book-badger-mascot",
+        "paper-plane-tailwind-fan",
+      ]),
+    );
+    expect(resolveBundledCatalogAsset("bookworm-beat-booth")[0]?.src).toBe(
+      "/game-engine-assets/arcade/props/bookworm-beat-booth.png",
+    );
+  });
+
   it("preserves accepted factory tags and aliases in catalog search", () => {
     const acceptedAssets = loadAcceptedFactoryAssets();
 

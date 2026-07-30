@@ -1,0 +1,20 @@
+{
+  "batchId": "batch-006",
+  "briefs": [
+    {
+      "briefId": "brief-wonder-workshop-arcade",
+      "title": "Wonder Workshop Arcade",
+      "template": "pixi-overhead-arcade-v1",
+      "ageBand": "8-10",
+      "summary": "A child-safe arcade art warehouse themed around books, buttons, felt, music, paper, and playful workshop games.",
+      "gameplay": {
+        "coreLoop": [
+          "move",
+          "collect",
+          "avoid",
+          "celebrate"
+        ]
+      }
+    }
+  ]
+}
