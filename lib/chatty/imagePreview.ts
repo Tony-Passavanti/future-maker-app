@@ -10,7 +10,11 @@ import {
 } from "@/lib/chatty/imageAssetKinds";
 import { activeScopesForChild } from "@/lib/consent/activeScopes";
 import { normalizeGameDocument } from "@/lib/game-engine/document";
-import { saveGameDocumentForUser } from "@/lib/game-engine/saveDocument";
+import {
+  GAME_DOCUMENT_CHANGED_ERROR,
+  loadGameDocumentForUser,
+  saveGameDocumentForUser,
+} from "@/lib/game-engine/saveDocument";
 import type {
   GameAssetSource,
   GameDocument,
@@ -337,6 +341,19 @@ export async function generateChattyImagePreviewForUser(
   });
   if (!activeSession.ok) {
     return activeSession;
+  }
+  if (input.expectedVersionId !== undefined) {
+    const loadedDocument = await loadGameDocumentForUser(admin, {
+      authUserId: userData.user.id,
+      activeChildId,
+      projectId: project.id,
+    });
+    if (!loadedDocument.ok) {
+      return loadedDocument;
+    }
+    if (loadedDocument.versionId !== input.expectedVersionId) {
+      return { ok: false, error: GAME_DOCUMENT_CHANGED_ERROR };
+    }
   }
   const rateLimit = await reserveImageGenerationRequest(admin, {
     pseudonymId,

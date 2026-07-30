@@ -328,7 +328,9 @@ The current Pixi JSON editor surface shows:
   collectible, hazard, and background roles; accepted image previews keep the
   existing approval gate, promote the preview to public `game-assets` storage,
   add a generated `pixi-overhead-arcade-v1` asset, and apply it to the matching
-  arcade document role; arcade object transformation prompts such as "Make
+  arcade document role; a request whose expected document version is already
+  stale fails before reserving a generation slot or calling the image provider;
+  arcade object transformation prompts such as "Make
   Space Gems be cupcakes" also open the collectible image preview path instead
   of doing a label-only rename; projectile and effect preview roles are
   rejected before promotion or save until those roles have visible document
