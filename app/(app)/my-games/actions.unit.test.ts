@@ -773,7 +773,7 @@ describe("createV1ProjectFromStarter action", () => {
     {
       family: "key_door_puzzle",
       prompt:
-        "Solve this coral cove puzzle where a reef diver finds a pearl shell key and opens a tide door.",
+        "A reef diver picks up a pearl key, then carries the pearl key to open one tide gate.",
       templateId: "pixi-key-door-story-puzzle",
       intent: {
         schemaVersion: 1,
@@ -785,13 +785,13 @@ describe("createV1ProjectFromStarter action", () => {
         theme: semanticSlot("coral cove key quest"),
         environment: semanticSlot("reef lagoon"),
         player: semanticSlot("reef diver"),
-        key: semanticSlot("pearl shell"),
-        gate: semanticSlot("tide door"),
+        key: semanticSlot("pearl key"),
+        gate: semanticSlot("tide gate"),
       },
       labels: {
         player: "reef diver",
-        questItem: "pearl shell",
-        goal: "tide door",
+        questItem: "pearl key",
+        goal: "tide gate",
       },
       guidance:
         "I couldn't find a close enough set of art for that idea. Try describing the player, setting, key, and gate another way.",
@@ -1608,6 +1608,31 @@ describe("createV1ProjectFromStarter action", () => {
     formData.set(
       "starterPrompt",
       "Make a runner game where I collect coins and avoid walls.",
+    );
+
+    await expect(
+      createV1ProjectFromStarter(initialState, formData),
+    ).resolves.toMatchObject({ status: "needs_new_prompt" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  test("does not send two distinct singular keys to the semantic interpreter", async () => {
+    vi.stubEnv("FMS_FAKE_SEMANTIC_INTERPRETER", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    mocks.activeScopesForChild.mockResolvedValue(new Set(["ai_logging"]));
+    mocks.resolveActivePseudonym.mockResolvedValueOnce("pseudonym-1");
+    mocks.createAdminClient.mockReturnValueOnce(starterPlannerAdminClient());
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("Multiple keys must not reach the provider.");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const { createV1ProjectFromStarter } = await import("./actions");
+    const formData = new FormData();
+    formData.set("starterAction", "classify");
+    formData.set(
+      "starterPrompt",
+      "A diver finds a red key and a blue key to open one tide gate.",
     );
 
     await expect(

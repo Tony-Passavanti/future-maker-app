@@ -10,11 +10,20 @@ import {
   buildStarterDocumentFromPlan,
   buildStarterPromptCreationOutcome,
   isAiStarterPlannerFallbackEligible,
+  isSemanticStarterInterpreterInputPolicySafeText,
   isStarterPlannerOutputPolicySafeText,
 } from "./starterGeneration";
 import type { StarterPromptPlan } from "./types";
 
 describe("starter prompt deterministic generation", () => {
+  it("allows repeated generic references to one key into semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find a key, then carry the key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
   it("allocates every hazard type before filling remaining pool slots by weight", () => {
     const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
       id,

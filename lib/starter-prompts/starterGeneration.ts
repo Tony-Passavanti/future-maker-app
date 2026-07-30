@@ -547,6 +547,7 @@ export function isSemanticStarterInterpreterInputPolicySafeText(
   return !hasPlannerIneligibleRetryPrompt(normalizePrompt(value), {
     allowHarmlessProjectileDescription: true,
     allowPuzzleVocabulary: true,
+    allowRepeatedSingleKeyReference: true,
     allowRunnerPlayerDescription: true,
   });
 }
@@ -2288,12 +2289,17 @@ function buildKeyDoorStoryPuzzleSeed(
 
 function hasUnsupportedKeyDoorStoryPuzzleScope(
   normalizedPrompt: string,
+  {
+    allowRepeatedSingleKeyReference = false,
+  }: { allowRepeatedSingleKeyReference?: boolean } = {},
 ): boolean {
   return (
     MULTI_ROOM_KEY_DOOR_PROMPT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedPluralKeyReference(normalizedPrompt) ||
     hasUnsupportedMultipleKeyDoorTargets(normalizedPrompt) ||
-    countSingularKeyMentions(normalizedPrompt) > 1 ||
+    (countSingularKeyMentions(normalizedPrompt) > 1 &&
+      (!allowRepeatedSingleKeyReference ||
+        hasDistinctSingularKeyDescriptions(normalizedPrompt))) ||
     NON_DOOR_LOCKED_OBJECT_PATTERN.test(normalizedPrompt) ||
     hasUnsupportedKeyDoorTriggerMechanic(normalizedPrompt) ||
     hasUnsupportedCodePasswordDoorMechanic(normalizedPrompt)
@@ -2400,6 +2406,24 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
     "door",
   );
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
+}
+
+const KEY_REFERENCE_ARTICLE = String.raw`(?:a|an|my|one|the|this|that|your)`;
+
+function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
+  const promptWithoutMechanicLabel = normalizedPrompt.replace(
+    /\bkey[-\s]+doors?\b/g,
+    "door",
+  );
+  const keyReferencePattern = new RegExp(
+    String.raw`\b(?:${KEY_REFERENCE_ARTICLE}\s+)?((?:(?!${KEY_REFERENCE_ARTICLE}\b)[a-z][a-z-]*\s+){0,2})key\b`,
+    "g",
+  );
+  const descriptions = [...promptWithoutMechanicLabel.matchAll(keyReferencePattern)]
+    .map((match) => (match[1] ?? "").trim())
+    .filter(Boolean);
+
+  return new Set(descriptions).size > 1;
 }
 
 function hasUnsupportedMultipleKeyDoorTargets(
@@ -3332,10 +3356,12 @@ function hasPlannerIneligibleRetryPrompt(
   {
     allowHarmlessProjectileDescription = false,
     allowPuzzleVocabulary = false,
+    allowRepeatedSingleKeyReference = false,
     allowRunnerPlayerDescription = false,
   }: {
     allowHarmlessProjectileDescription?: boolean;
     allowPuzzleVocabulary?: boolean;
+    allowRepeatedSingleKeyReference?: boolean;
     allowRunnerPlayerDescription?: boolean;
   } = {},
 ): boolean {
@@ -3367,7 +3393,9 @@ function hasPlannerIneligibleRetryPrompt(
     hasPlannerIneligibleButtonMechanicRequest(normalizedPrompt) ||
     hasUnsupportedSurvivalCraftingScope(normalizedPrompt) ||
     hasUnsupportedPetCareScope(normalizedPrompt) ||
-    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt) ||
+    hasUnsupportedKeyDoorStoryPuzzleScope(normalizedPrompt, {
+      allowRepeatedSingleKeyReference,
+    }) ||
     hasUnsupportedCustomizationStyleScope(normalizedPrompt)
   );
 }

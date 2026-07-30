@@ -776,6 +776,10 @@ resolves a guide, quest item, and goal; maze resolves pickups and a patrol;
 key/door resolves a key and gate; customization resolves a decoration. Their
 validated semantic labels shape entity names, prompts, and scene text while
 deterministic builders continue to own mechanics and document structure.
+The semantic key/door route permits a child to refer to the same single key
+more than once; plural keys, multiple key targets, and other unsupported puzzle
+scope still fail closed through the typed intent contract. The no-AI fallback
+policy is unchanged.
 
 When both `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are configured, semantic
 interpretation and runtime asset resolution are authoritative for eligible safe
