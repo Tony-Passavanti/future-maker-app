@@ -20,6 +20,7 @@ import {
 import { createDefaultGameDocument } from "../game-engine/defaultDocument";
 import {
   createTrustedYoungArcadeInitialBaseline,
+  GAME_DOCUMENT_CHANGED_ERROR,
   loadGameDocumentForUser,
   saveGameDocumentForUser,
 } from "../game-engine/saveDocument";
@@ -379,6 +380,52 @@ describe("generateChattyImagePreviewForUser", () => {
       response_disposition: "accepted",
       model: "gpt-image-1",
     });
+  });
+
+  test("rejects a stale Pixi preview request before reservation or generation", async () => {
+    const client = await authedClient(parent.email);
+    await grantConsent(parent, ["ai_logging"]);
+    const firstSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: createDefaultGameDocument(),
+      expectedVersionId: null,
+    });
+    if (!firstSave.ok) {
+      throw new Error(`first save failed: ${firstSave.error}`);
+    }
+    const secondSave = await saveGameDocumentForUser(admin, {
+      authUserId: parent.authUserId,
+      activeChildId: parent.childProfileId,
+      projectId: parent.projectId,
+      document: { ...firstSave.document, title: "Saved in another tab" },
+      expectedVersionId: firstSave.versionId,
+    });
+    if (!secondSave.ok) {
+      throw new Error(`second save failed: ${secondSave.error}`);
+    }
+    vi.mocked(generateImagePreview).mockClear();
+    imageStoreMocks.storeGeneratedImagePreview.mockClear();
+
+    const result = await generateChattyImagePreviewForUser(client, admin, {
+      projectId: parent.projectId,
+      prompt: "draw a glowing mushroom prop",
+      assetKind: "pixi-prop",
+      expectedVersionId: firstSave.versionId,
+    });
+    const { count: reservationCount } = await admin
+      .from("image_generation_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("pseudonym_id", parent.pseudonymId)
+      .eq("project_id", parent.projectId);
+
+    expect(result).toEqual({ ok: false, error: GAME_DOCUMENT_CHANGED_ERROR });
+    expect(reservationCount).toBe(0);
+    expect(generateImagePreview).not.toHaveBeenCalled();
+    expect(
+      imageStoreMocks.storeGeneratedImagePreview,
+    ).not.toHaveBeenCalled();
   });
 
   test("accepts a generated image as a Pixi document asset reference", async () => {
