@@ -2409,20 +2409,110 @@ function countSingularKeyMentions(normalizedPrompt: string): number {
   return promptWithoutMechanicLabel.match(/\bkey\b/g)?.length ?? 0;
 }
 
-const KEY_REFERENCE_ARTICLE = String.raw`(?:a|an|my|one|the|this|that|your)`;
+const KEY_REFERENCE_BOUNDARY_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "bring",
+  "bringing",
+  "brings",
+  "brought",
+  "carry",
+  "carried",
+  "carries",
+  "carrying",
+  "collect",
+  "collected",
+  "collecting",
+  "collects",
+  "find",
+  "finding",
+  "finds",
+  "for",
+  "found",
+  "get",
+  "gets",
+  "getting",
+  "got",
+  "grab",
+  "grabbed",
+  "grabbing",
+  "grabs",
+  "my",
+  "one",
+  "obtain",
+  "obtained",
+  "obtaining",
+  "obtains",
+  "or",
+  "pick",
+  "picked",
+  "picking",
+  "picks",
+  "take",
+  "takes",
+  "taking",
+  "the",
+  "then",
+  "this",
+  "that",
+  "to",
+  "took",
+  "up",
+  "use",
+  "used",
+  "uses",
+  "using",
+  "with",
+  "your",
+]);
+const ADDITIONAL_KEY_REFERENCE_WORDS = new Set([
+  "another",
+  "different",
+  "fifth",
+  "fourth",
+  "next",
+  "other",
+  "second",
+  "third",
+]);
 
 function hasDistinctSingularKeyDescriptions(normalizedPrompt: string): boolean {
   const promptWithoutMechanicLabel = normalizedPrompt.replace(
     /\bkey[-\s]+doors?\b/g,
     "door",
   );
-  const keyReferencePattern = new RegExp(
-    String.raw`\b(?:${KEY_REFERENCE_ARTICLE}\s+)?((?:(?!${KEY_REFERENCE_ARTICLE}\b)[a-z][a-z-]*\s+){0,2})key\b`,
-    "g",
-  );
-  const descriptions = [...promptWithoutMechanicLabel.matchAll(keyReferencePattern)]
-    .map((match) => (match[1] ?? "").trim())
-    .filter(Boolean);
+  const words = promptWithoutMechanicLabel.match(/[a-z][a-z-]*/g) ?? [];
+  const descriptions: string[] = [];
+
+  for (const [index, word] of words.entries()) {
+    if (word !== "key") {
+      continue;
+    }
+    const precedingWord = words[index - 1];
+    if (
+      precedingWord &&
+      ADDITIONAL_KEY_REFERENCE_WORDS.has(precedingWord)
+    ) {
+      return true;
+    }
+
+    const descriptorWords: string[] = [];
+    for (let descriptorIndex = index - 1; descriptorIndex >= 0; descriptorIndex -= 1) {
+      const descriptorWord = words[descriptorIndex];
+      if (ADDITIONAL_KEY_REFERENCE_WORDS.has(descriptorWord)) {
+        return true;
+      }
+      if (
+        KEY_REFERENCE_BOUNDARY_WORDS.has(descriptorWord) ||
+        descriptorWords.length === 2
+      ) {
+        break;
+      }
+      descriptorWords.unshift(descriptorWord);
+    }
+    descriptions.push(descriptorWords.join(" ") || "$generic");
+  }
 
   return new Set(descriptions).size > 1;
 }

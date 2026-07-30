@@ -32,6 +32,46 @@ describe("starter prompt deterministic generation", () => {
     ).toBe(false);
   });
 
+  it("keeps an explicit additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a key and another key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a described additional key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a red key and another red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("keeps a later ordinal key out of semantic interpretation", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Use a bright red key and fourth bright red key to open one door.",
+      ),
+    ).toBe(false);
+  });
+
+  it("allows repeated article-less references to one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Find red key, then carry red key to one gate.",
+      ),
+    ).toBe(true);
+  });
+
+  it("allows article-less acquisition and use of one described key", () => {
+    expect(
+      isSemanticStarterInterpreterInputPolicySafeText(
+        "Pick up red key, then use red key on one door.",
+      ),
+    ).toBe(true);
+  });
+
   it("allocates every hazard type before filling remaining pool slots by weight", () => {
     const makeType = (id: string, spawnWeight: number): ArcadeHazardType => ({
       id,
